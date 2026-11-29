@@ -4,6 +4,12 @@ Changelog
 Unreleased
 ----------
 
+* Move the Vue.js theme to cast-vue ``v0.0.29`` (Git tag, not on PyPI; from
+  ``3f27333``). The podcast keeps its "Subscribe" link; written blogs on the
+  same theme say "Feeds", and a post whose body starts with its cover image
+  shows that image once. Rollback in ``docs/deploy.rst`` (2026-11-29 Blog
+  feeds label and single cover).
+
 * Move the React theme to cast-react ``v0.0.12`` (from ``v0.0.11``) and the
   Vue.js theme to cast-vue ``3f27333`` (from ``7928378``; Git commit, not on
   PyPI). The two themes now look clearly different: React has a podcast-app

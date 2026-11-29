@@ -58,7 +58,7 @@ dev = [
 
 [tool.uv.sources]
 # Vue theme redesign, pinned to a commit (not on PyPI).
-cast-vue = { git = "https://github.com/ephes/cast-vue", rev = "3f2733324736b6d5704995626285c3b19eaa9e17" }
+cast-vue = { git = "https://github.com/ephes/cast-vue", tag = "v0.0.29" }
 # React theme, pinned to a release tag (not on PyPI).
 cast-react = { git = "https://github.com/ephes/cast-react", tag = "v0.0.12" }
 # Git sources for deploys (rsync sends the working tree, so the deployed

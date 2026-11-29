@@ -75,6 +75,20 @@ chromium`` and run ``just test-e2e``. Before deploying, also check the new froze
 environment with production settings and ``migrate --plan`` against PostgreSQL,
 and retain a fresh database backup and the previous commit/lock for rollback.
 
+2026-11-29 Blog feeds label and single cover (cast-vue v0.0.29)
+---------------------------------------------------------------
+
+``uv.lock`` moves cast-vue from ``3f273332`` (version ``0.0.28``) to the Git tag
+``v0.0.29`` (``157ca3ae``, not on PyPI). Nothing else in the lock changed. No
+migration and no settings change. In the Vue.js theme, written blogs without
+audio label the header link and the feed page "Feeds" instead of "Subscribe"
+(podcasts keep "Subscribe"), and a post whose body starts with its own cover
+image no longer shows that image a second time as the thumbnail beside the
+title. Templates, template tags and static bundles only.
+
+Rollback: as under "2026-11-27 React theme (cast-react v0.0.3)" below, with the
+commit before this change.
+
 2026-11-28 Theme layouts (cast-react v0.0.12, cast-vue 3f27333)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
