@@ -369,3 +369,6 @@ python_podcast/cast-private-media/
 /python_podcast/templates/cast/._persistent_player_critical.min.css.*/
 /python_podcast/static/css/.persistent-player-dock.min.css.*/
 /python_podcast/static/js/.persistent-player.min.js.*/
+
+# Local deploy staging worktree
+/deploy/
