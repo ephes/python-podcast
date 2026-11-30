@@ -56,6 +56,19 @@ JupyterLab. Both stream console output, write a color-free copy to
 checks. Processes started independently, such as with ``just postgres``,
 are stopped from their own terminal.
 
+Checkout cleanup
+----------------
+
+Run ``python commands.py clean-build`` to remove the root-level ``build``,
+``dist``, ``__pycache__`` and ``*.egg-info`` directories. Run
+``python commands.py clean-pyc`` to remove ``*.pyc``, ``*.pyo`` and editor
+backup files ending in ``~`` throughout the checkout. The traversal skips Git
+metadata, common dependency environment directories and virtual environments
+marked by ``pyvenv.cfg``. Both commands skip symlinks and report cleanup errors
+with a nonzero exit status. ``python commands.py clean`` runs both steps.
+Paths are relative to the checkout containing ``commands.py``, even when the
+script is invoked from another directory.
+
 Restore production data locally
 -------------------------------
 

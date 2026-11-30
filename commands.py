@@ -134,25 +134,44 @@ def update(upgrade: bool = typer.Option(True, "--upgrade/--no-upgrade")):
 
 @cli.command()
 def clean_build():
-    commands = [
-        ["rm", "-fr", "build/"],
-        ["rm", "-fr", "dist/"],
-        ["rm", "-fr", "*.egg-info"],
-        ["rm", "-fr", "__pycache__"],
-    ]
-    for command in commands:
-        subprocess.call(command)
+    """Remove generated build directories at the project root."""
+    try:
+        for path in get_project_root().iterdir():
+            if path.name not in {"build", "dist", "__pycache__"} and not path.name.endswith(".egg-info"):
+                continue
+            if not path.is_symlink() and path.is_dir():
+                shutil.rmtree(path)
+    except OSError as error:
+        typer.echo(f"Build cleanup failed: {error}", err=True)
+        raise typer.Exit(1) from error
 
 
 @cli.command()
 def clean_pyc():
-    commands = [
-        ["find", ".", "-name", "*.pyc", "-exec", "rm -f {} +"],
-        ["find", ".", "-name", "*.pyo", "-exec", "rm -f {} +"],
-        ["find", ".", "-name", "*~", "-exec", "rm -f {} +"],
-    ]
-    for command in commands:
-        subprocess.call(command)
+    """Remove Python bytecode and editor backups in the checkout."""
+    excluded = {".git", ".venv", "venv", "env", ".direnv", ".tox", ".nox", "node_modules", "__pypackages__"}
+
+    def raise_walk_error(error):
+        raise error
+
+    try:
+        for directory, subdirectories, files in os.walk(get_project_root(), onerror=raise_walk_error):
+            parent = Path(directory)
+            subdirectories[:] = [
+                name
+                for name in subdirectories
+                if name not in excluded
+                and not (parent / name).is_symlink()
+                and not (parent / name / "pyvenv.cfg").is_file()
+            ]
+            for name in files:
+                if name.endswith((".pyc", ".pyo", "~")):
+                    path = parent / name
+                    if not path.is_symlink() and path.is_file():
+                        path.unlink(missing_ok=True)
+    except OSError as error:
+        typer.echo(f"Bytecode cleanup failed: {error}", err=True)
+        raise typer.Exit(1) from error
 
 
 @cli.command()

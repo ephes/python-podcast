@@ -4,6 +4,10 @@ Changelog
 Unreleased
 ----------
 
+* Scope build cleanup to this checkout's generated root directories.
+* Remove bytecode and editor backups inside the checkout, skip dependency
+  environments and Git metadata, and report cleanup failures.
+
 * Refuse a PostgreSQL port conflict before starting development services and
   use the selected server port as Django's default.
 * Publish a local PostgreSQL cluster only after successful initialization and
