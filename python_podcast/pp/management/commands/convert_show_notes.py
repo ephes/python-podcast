@@ -47,7 +47,7 @@ from cast.models import Episode
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.management.base import BaseCommand, CommandError
 from django.core.serializers.json import DjangoJSONEncoder
-from django.db import OperationalError, models, router, transaction
+from django.db import Error, OperationalError, models, router, transaction
 from wagtail.models import Page, Revision
 
 from python_podcast.pp.show_notes.converter import ConvertedBlock, convert_paragraph_html
@@ -196,7 +196,17 @@ class Command(BaseCommand):
             batch = self._archive_episodes(episodes)
 
         results = []
-        for item in batch:
+        while True:
+            try:
+                item = next(batch, None)
+            except Error as exc:
+                raise CommandError(
+                    f"Episode selection interrupted ({type(exc).__name__}). "
+                    f"{self._batch_progress(results)} "
+                    "Remaining episodes in the requested scope were not processed."
+                ) from None
+            if item is None:
+                break
             if isinstance(item, EpisodeResult):
                 result = item
             else:

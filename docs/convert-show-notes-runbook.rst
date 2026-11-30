@@ -327,6 +327,12 @@ in the requested scope remain unprocessed. If stdout fails during the final
 summary, the diagnostic says that episode selection finished. Capture stderr
 separately so this diagnostic can still be delivered if stdout fails.
 
+If a database error interrupts episode selection, the diagnostic reports the
+last processed episode (if any), counts of processed and failed episodes, and
+committed revision counts. The requested scope is incomplete. The selection
+error has no episode receipt of its own, and the command exits without the
+normal final summary. Retry the original scope once selection is working again.
+
 There is no archive-wide rollback: earlier revisions remain committed.
 Retrying a normal ``--apply`` skips already converted drafts. Forced retries
 intentionally create new revisions. Process termination can prevent delivery

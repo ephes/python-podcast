@@ -13,7 +13,7 @@ from cast.models import Audio, Episode, Podcast
 from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.db import connection, connections, transaction
+from django.db import OperationalError, connection, connections, transaction
 from wagtail.coreutils import get_supported_content_language_variant
 from wagtail.models import Collection, Locale, Page, Revision, Site
 
@@ -1582,6 +1582,48 @@ def test_failure_emits_committed_progress_and_continues_independent_episodes(mon
     monkeypatch.setattr(Command, "_process_episode", original)
     monkeypatch.setattr(Episode, "save_revision", original_save)
     assert "1 changed, 2 skipped" in _run("--apply")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_archive_page_read_failure_reports_incomplete_scope(monkeypatch):
+    from python_podcast.pp.management.commands import convert_show_notes
+
+    episodes = [
+        _make_episode(
+            slug=f"selection-{number}", num=number, detail_children=[{"type": "paragraph", "value": SHOWNOTE_HTML}]
+        )
+        for number in range(4)
+    ]
+    first, last, *remaining = episodes
+    monkeypatch.setattr(convert_show_notes, "EPISODE_BATCH_SIZE", 2)
+    page_reads = 0
+
+    def fail_second_page(execute, sql, params, many, context):
+        nonlocal page_reads
+        if sql.startswith("SELECT") and f'"{Episode._meta.db_table}"' in sql and sql.endswith(" LIMIT 2"):
+            page_reads += 1
+            if page_reads == 2:
+                raise OperationalError("synthetic database error")
+        return execute(sql, params, many, context)
+
+    output = StringIO()
+    with connection.execute_wrapper(fail_second_page), pytest.raises(CommandError) as error:
+        call_command("convert_show_notes", "--apply", stdout=output)
+
+    assert page_reads == 2
+    for episode in (first, last):
+        assert f"revision {episode.revisions.get().pk}" in output.getvalue()
+    for episode in remaining:
+        assert episode.revisions.count() == 0
+        assert episode.slug not in output.getvalue()
+    assert "Summary:" not in output.getvalue()
+    diagnostic = str(error.value)
+    assert "Episode selection interrupted (OperationalError)." in diagnostic
+    assert "2 episode(s) processed, 0 failed." in diagnostic
+    assert f"Last processed: {last.slug} (pk={last.pk}, changed, revision {last.revisions.get().pk})." in diagnostic
+    assert "Revisions: 2 created, 0 published." in diagnostic
+    assert "Remaining episodes in the requested scope were not processed." in diagnostic
+    assert "synthetic database error" not in diagnostic
 
 
 @pytest.mark.django_db(transaction=True)

@@ -6,6 +6,8 @@ Unreleased
 
 * Report committed show-note conversion progress when a receipt or the final
   summary cannot be written or flushed to stdout.
+* Report the last processed episode and committed revision counts when episode
+  selection stops on a database error.
 
 * Scope build cleanup to this checkout's generated root directories.
 * Remove bytecode and editor backups inside the checkout, skip dependency
