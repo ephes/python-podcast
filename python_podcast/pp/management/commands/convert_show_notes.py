@@ -246,7 +246,14 @@ class Command(BaseCommand):
                 f"{self._batch_progress(results)} Episode selection finished."
             ) from None
 
-        errors = []
+        errors = self._outcome_errors(results)
+        if errors:
+            raise CommandError(" ".join(errors))
+
+    @staticmethod
+    def _outcome_errors(results: list[EpisodeResult]) -> list[str]:
+        """Messages for processed episodes that need attention."""
+        errors: list[str] = []
         failed = [result.slug for result in results if result.status == "failed"]
         if failed:
             errors.append(
@@ -280,8 +287,7 @@ class Command(BaseCommand):
                 f"untouched: {', '.join(edit_conflicts)}. Nothing was written for them; run the command again "
                 "to convert them from their current content."
             )
-        if errors:
-            raise CommandError(" ".join(errors))
+        return errors
 
     def _selected_episodes(
         self, episodes: models.QuerySet[Episode], selected: list[tuple[int, str]]
@@ -758,13 +764,34 @@ class Command(BaseCommand):
         return f"Revisions: {drafts_created} created, {published} published."
 
     def _batch_progress(self, results: list[EpisodeResult]) -> str:
+        """Progress for a diagnostic that replaces the final summary.
+
+        It names the last processed episode with the outcome flags its lost
+        receipt would have shown, and the attention items of all processed
+        episodes, because stdout may no longer carry them.
+        """
         failed = sum(result.status == "failed" for result in results)
         progress = f"{len(results)} episode(s) processed, {failed} failed."
         if results:
             last = results[-1]
-            revision = f", revision {last.revision_pk}" if last.revision_pk is not None else ""
-            progress += f" Last processed: {last.slug} (pk={last.pk}, {last.status}{revision})."
-        return f"{progress} {self._revision_counts(results)}"
+            details = [f"pk={last.pk}", last.status]
+            if last.revision_pk is not None:
+                details.append(f"revision {last.revision_pk}")
+            if last.published:
+                details.append("published")
+            if last.publication_scheduled:
+                details.append("publication scheduled")
+            if last.publication_unconfirmed:
+                details.append("publication unconfirmed")
+            if last.publish_conflict:
+                details.append("not published: draft has unrelated unpublished changes")
+            if last.edit_conflict:
+                details.append("edit conflict, nothing written")
+            if last.followup_error:
+                details.append(f"follow-up failed: {last.followup_error}")
+            progress += f" Last processed: {last.slug} ({', '.join(details)})."
+        parts = [progress, self._revision_counts(results), *self._outcome_errors(results)]
+        return " ".join(parts)
 
     def _report(self, result: EpisodeResult) -> None:
         self.stdout.write(f"Episode {result.slug} (pk={result.pk})")

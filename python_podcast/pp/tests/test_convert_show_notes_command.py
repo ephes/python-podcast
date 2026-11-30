@@ -1671,6 +1671,43 @@ def test_output_failure_identifies_committed_progress(failure):
         assert episodes[2].slug not in output.getvalue()
 
 
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("failure", ["receipt flush", "summary write"])
+def test_output_failure_keeps_publish_outcomes_in_diagnostic(failure):
+    clean = _make_episode(
+        slug="output-publish-clean", detail_children=[{"type": "paragraph", "value": SHOWNOTE_HTML}], num=1
+    )
+    conflicted = _make_episode(
+        slug="output-publish-conflict", detail_children=[{"type": "paragraph", "value": SHOWNOTE_HTML}], num=2
+    )
+    _run("--apply")
+    _save_overview_draft(conflicted)
+
+    class FailingOutput(StringIO):
+        def write(self, text):
+            if failure == "summary write" and text.startswith("Summary:"):
+                raise BrokenPipeError("synthetic stream error")
+            return super().write(text)
+
+        def flush(self):
+            if failure == "receipt flush" and conflicted.slug in self.getvalue():
+                raise BrokenPipeError("synthetic stream error")
+            super().flush()
+
+    with pytest.raises(CommandError) as error:
+        call_command("convert_show_notes", "--publish", stdout=FailingOutput())
+
+    diagnostic = str(error.value)
+    assert "show_note_link_list" in _detail_types(Episode.objects.get(pk=clean.pk))
+    assert _detail_types(Episode.objects.get(pk=conflicted.pk)) == ["paragraph"]
+    assert f"Last processed: {conflicted.slug} (pk={conflicted.pk}, skipped, revision " in diagnostic
+    assert "not published: draft has unrelated unpublished changes)." in diagnostic
+    assert "Revisions: 0 created, 1 published." in diagnostic
+    conflict_message = "1 episode(s) were not published because their draft contains unrelated unpublished changes"
+    assert f"{conflict_message}: {conflicted.slug}." in diagnostic
+    assert clean.slug not in diagnostic
+
+
 @pytest.mark.django_db
 def test_dry_run_report_keeps_block_counts_and_order():
     episode = _make_episode(

@@ -321,15 +321,20 @@ Other episodes still run, and the command exits nonzero. Check the listed
 revisions in the Wagtail admin before retrying.
 
 If writing or flushing an episode receipt to stdout fails, the command stops
-and reports the last processed episode, any associated revision ID, and the
-counts of episodes processed and revisions created or published. Later episodes
+and reports the last processed episode with its status, any associated revision
+ID and its publication outcome (published, scheduled, unconfirmed, not published
+because of a conflict, edit conflict or failed follow-up), the counts of
+episodes processed and revisions created or published, and the failures and
+conflicts of all processed episodes that the final summary would have listed.
+Later episodes
 in the requested scope remain unprocessed. If stdout fails during the final
 summary, the diagnostic says that episode selection finished. Capture stderr
 separately so this diagnostic can still be delivered if stdout fails.
 
 If a database error interrupts episode selection, the diagnostic reports the
-last processed episode (if any), counts of processed and failed episodes, and
-committed revision counts. The requested scope is incomplete. The selection
+last processed episode (if any), counts of processed and failed episodes,
+committed revision counts, and the failures and conflicts of the processed
+episodes. The requested scope is incomplete. The selection
 error has no episode receipt of its own, and the command exits without the
 normal final summary. Retry the original scope once selection is working again.
 

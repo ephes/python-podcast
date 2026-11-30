@@ -8,6 +8,8 @@ Unreleased
   summary cannot be written or flushed to stdout.
 * Report the last processed episode and committed revision counts when episode
   selection stops on a database error.
+* Include the last episode's publication outcome and the failures and conflicts
+  of all processed episodes in these interruption diagnostics.
 
 * Scope build cleanup to this checkout's generated root directories.
 * Remove bytecode and editor backups inside the checkout, skip dependency
