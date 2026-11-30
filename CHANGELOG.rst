@@ -4,6 +4,8 @@ Changelog
 Unreleased
 ----------
 
+* Report settled show-note conversion progress on Ctrl-C and identify any
+  episode whose outcome is unconfirmed.
 * Report committed show-note conversion progress when a receipt or the final
   summary cannot be written or flushed to stdout.
 * Report the last processed episode and committed revision counts when episode

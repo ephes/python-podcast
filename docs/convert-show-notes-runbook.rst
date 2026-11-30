@@ -338,6 +338,11 @@ episodes. The requested scope is incomplete. The selection
 error has no episode receipt of its own, and the command exits without the
 normal final summary. Retry the original scope once selection is working again.
 
+Pressing Ctrl-C during the batch reports settled progress to stderr and keeps
+the interrupt exit status (130). If the current episode has no settled result,
+the diagnostic names it as unconfirmed. Check its draft and live revisions
+before retrying, since the interruption may have arrived after its commit.
+
 There is no archive-wide rollback: earlier revisions remain committed.
 Retrying a normal ``--apply`` skips already converted drafts. Forced retries
 intentionally create new revisions. Process termination can prevent delivery

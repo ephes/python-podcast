@@ -1627,6 +1627,40 @@ def test_archive_page_read_failure_reports_incomplete_scope(monkeypatch):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_operator_interrupt_reports_only_settled_progress(monkeypatch):
+    from python_podcast.pp.management.commands.convert_show_notes import Command
+
+    first, interrupted, later = (
+        _make_episode(slug=f"interrupt-{number}", detail_children=[{"type": "paragraph", "value": SHOWNOTE_HTML}])
+        for number in range(3)
+    )
+    original = Command._process_episode
+
+    def process_episode(command, episode, **options):
+        if episode.pk == interrupted.pk:
+            raise KeyboardInterrupt
+        return original(command, episode, **options)
+
+    monkeypatch.setattr(Command, "_process_episode", process_episode)
+    output, diagnostic = StringIO(), StringIO()
+    with pytest.raises(KeyboardInterrupt):
+        call_command("convert_show_notes", "--publish", stdout=output, stderr=diagnostic)
+
+    first.refresh_from_db()
+    assert first.live_revision_id is not None
+    assert "1 episode(s) processed, 0 failed." in diagnostic.getvalue()
+    assert (
+        f"Last processed: {first.slug} (pk={first.pk}, changed, revision {first.live_revision_id}, published)."
+        in diagnostic.getvalue()
+    )
+    assert "Revisions: 1 created, 1 published." in diagnostic.getvalue()
+    assert f"Outcome unconfirmed for {interrupted.slug} (pk={interrupted.pk})." in diagnostic.getvalue()
+    assert later.slug not in output.getvalue() + diagnostic.getvalue()
+    assert "Summary:" not in output.getvalue()
+    assert interrupted.revisions.count() == later.revisions.count() == 0
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("failure", ["receipt write", "receipt flush", "summary write"])
 def test_output_failure_identifies_committed_progress(failure):
     episodes = [

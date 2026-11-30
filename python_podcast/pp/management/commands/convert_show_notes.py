@@ -39,7 +39,7 @@ import json
 import uuid
 from collections import Counter
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field, replace
 from itertools import batched
 
@@ -196,55 +196,65 @@ class Command(BaseCommand):
             batch = self._archive_episodes(episodes)
 
         results = []
-        while True:
-            try:
-                item = next(batch, None)
-            except Error as exc:
-                raise CommandError(
-                    f"Episode selection interrupted ({type(exc).__name__}). "
-                    f"{self._batch_progress(results)} "
-                    "Remaining episodes in the requested scope were not processed."
-                ) from None
-            if item is None:
-                break
-            if isinstance(item, EpisodeResult):
-                result = item
-            else:
+        item = None
+        try:
+            while True:
                 try:
-                    result = self._process_episode(item, apply=apply, publish=publish, force=force)
-                except Exception as exc:
-                    # Preserve earlier receipts and continue independent pages without exception text.
-                    result = EpisodeResult(item.slug, item.pk, "failed", reason=type(exc).__name__)
-            # Only summary flags/identities survive this episode, not its body
-            # or potentially numerous conversion warnings. Record settlement
-            # before writing a receipt so output failure can report progress.
-            results.append(
-                replace(
-                    result,
-                    before_types=[],
-                    after_types=[],
-                    warnings=result.warnings[:1],
-                    publish_conflict=result.publish_conflict[:1],
+                    item = next(batch, None)
+                except Error as exc:
+                    raise CommandError(
+                        f"Episode selection interrupted ({type(exc).__name__}). "
+                        f"{self._batch_progress(results)} "
+                        "Remaining episodes in the requested scope were not processed."
+                    ) from None
+                if item is None:
+                    break
+                if isinstance(item, EpisodeResult):
+                    result = item
+                else:
+                    try:
+                        result = self._process_episode(item, apply=apply, publish=publish, force=force)
+                    except Exception as exc:
+                        # Preserve earlier receipts and continue independent pages without exception text.
+                        result = EpisodeResult(item.slug, item.pk, "failed", reason=type(exc).__name__)
+                # Only summary flags/identities survive this episode, not its body
+                # or potentially numerous conversion warnings. Record settlement
+                # before writing a receipt so output failure can report progress.
+                results.append(
+                    replace(
+                        result,
+                        before_types=[],
+                        after_types=[],
+                        warnings=result.warnings[:1],
+                        publish_conflict=result.publish_conflict[:1],
+                    )
                 )
-            )
+                try:
+                    self._report(result)
+                    self.stdout.flush()
+                except (OSError, ValueError) as exc:
+                    raise CommandError(
+                        f"stdout failed while writing the episode receipt ({type(exc).__name__}). "
+                        f"{self._batch_progress(results)} "
+                        "Remaining episodes in the requested scope were not processed."
+                    ) from None
+
             try:
-                self._report(result)
+                self._report_summary(results, apply=apply)
                 self.stdout.flush()
             except (OSError, ValueError) as exc:
                 raise CommandError(
-                    f"stdout failed while writing the episode receipt ({type(exc).__name__}). "
-                    f"{self._batch_progress(results)} "
-                    "Remaining episodes in the requested scope were not processed."
+                    f"stdout failed while writing the summary ({type(exc).__name__}). "
+                    f"{self._batch_progress(results)} Episode selection finished."
                 ) from None
-
-        try:
-            self._report_summary(results, apply=apply)
-            self.stdout.flush()
-        except (OSError, ValueError) as exc:
-            raise CommandError(
-                f"stdout failed while writing the summary ({type(exc).__name__}). "
-                f"{self._batch_progress(results)} Episode selection finished."
-            ) from None
+        except KeyboardInterrupt:
+            message = f"Interrupted by operator. {self._batch_progress(results)}"
+            if isinstance(item, Episode) and (not results or results[-1].pk != item.pk):
+                message += f" Outcome unconfirmed for {item.slug} (pk={item.pk}). Check the episode before retrying."
+            with suppress(OSError, ValueError):
+                self.stderr.write(message)
+                self.stderr.flush()
+            raise
 
         errors = self._outcome_errors(results)
         if errors:
