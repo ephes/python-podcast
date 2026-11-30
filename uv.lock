@@ -348,8 +348,8 @@ dependencies = [
 
 [[package]]
 name = "cast-react"
-version = "0.0.12"
-source = { git = "https://github.com/ephes/cast-react?tag=v0.0.12#6a6ea776f30212fb1d42216a9368e0d5c126ae42" }
+version = "0.0.13"
+source = { git = "https://github.com/ephes/cast-react?tag=v0.0.13#33e2547e179d0a4b2c968b70325cbbeb8661844a" }
 dependencies = [
     { name = "django-cast" },
     { name = "django-vite" },
@@ -357,8 +357,8 @@ dependencies = [
 
 [[package]]
 name = "cast-vue"
-version = "0.0.29"
-source = { git = "https://github.com/ephes/cast-vue?tag=v0.0.29#157ca3ae64766c7f27f60b8920f8d472cfa4adc0" }
+version = "0.0.30"
+source = { git = "https://github.com/ephes/cast-vue?tag=v0.0.30#c8f4480e84a64b8740c5ee106715387e0c13f6c9" }
 dependencies = [
     { name = "django-cast" },
     { name = "django-vite" },
@@ -2008,8 +2008,8 @@ requires-dist = [
     { name = "argon2-cffi" },
     { name = "boto3" },
     { name = "cast-bootstrap5", git = "https://github.com/ephes/cast-bootstrap5" },
-    { name = "cast-react", git = "https://github.com/ephes/cast-react?tag=v0.0.12" },
-    { name = "cast-vue", git = "https://github.com/ephes/cast-vue?tag=v0.0.29" },
+    { name = "cast-react", git = "https://github.com/ephes/cast-react?tag=v0.0.13" },
+    { name = "cast-vue", git = "https://github.com/ephes/cast-vue?tag=v0.0.30" },
     { name = "certifi", specifier = ">=2026.10.19" },
     { name = "django-allauth" },
     { name = "django-anymail", extras = ["mailgun"] },

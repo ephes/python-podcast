@@ -75,6 +75,23 @@ chromium`` and run ``just test-e2e``. Before deploying, also check the new froze
 environment with production settings and ``migrate --plan`` against PostgreSQL,
 and retain a fresh database backup and the previous commit/lock for rollback.
 
+2026-11-30 Feed availability and visibility fixes (cast-react v0.0.13, cast-vue v0.0.30)
+----------------------------------------------------------------------------------------
+
+``uv.lock`` moves cast-react from ``v0.0.12`` (``6a6ea776``) to the Git tag
+``v0.0.13`` (``33e2547e``) and cast-vue from ``v0.0.29`` (``157ca3ae``) to the
+Git tag ``v0.0.30`` (``c8f4480e``); neither is on PyPI. Nothing else in the lock
+changed. No migration and no settings change. cast-react offers and recommends
+only feed formats that cover the whole public podcast catalogue (a mixed
+MP3/M4A catalogue no longer links an incomplete M4A feed), keeps django-cast's
+page size on reload and respects the trailing-slash setting. cast-vue requires
+django-cast 0.2.67 so linked feeds list only public posts, and fixes player
+state, archive play buttons, preview parameters, scroll restoration and a
+duplicate cover. Templates, template tags and static bundles only.
+
+Rollback: as under "2026-11-27 React theme (cast-react v0.0.3)" below, with the
+commit before this change.
+
 2026-11-29 Blog feeds label and single cover (cast-vue v0.0.29)
 ---------------------------------------------------------------
 

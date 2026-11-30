@@ -4,6 +4,12 @@ Changelog
 Unreleased
 ----------
 
+* Move the React theme to cast-react ``v0.0.13`` (from ``v0.0.12``) and the
+  Vue.js theme to cast-vue ``v0.0.30`` (from ``v0.0.29``; Git tags, not on
+  PyPI). The subscribe pages offer and recommend only feed formats that cover
+  every episode, and linked feeds list only public posts. Rollback in
+  ``docs/deploy.rst`` (2026-11-30 Feed availability and visibility fixes).
+
 * Move the Vue.js theme to cast-vue ``v0.0.29`` (Git tag, not on PyPI; from
   ``3f27333``). The podcast keeps its "Subscribe" link; written blogs on the
   same theme say "Feeds", and a post whose body starts with its cover image
