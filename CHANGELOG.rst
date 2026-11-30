@@ -4,6 +4,8 @@ Changelog
 Unreleased
 ----------
 
+* Reject forced show-note writes if the selected historical revision is
+  removed or its body changes before the write.
 * Report settled show-note conversion progress on Ctrl-C and identify any
   episode whose outcome is unconfirmed.
 * Report committed show-note conversion progress when a receipt or the final

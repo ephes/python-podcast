@@ -351,6 +351,7 @@ class Command(BaseCommand):
         # identifies that state; it is checked again, under the page lock, before
         # anything is written.
         snapshot = self._snapshot(episode) if apply else None
+        historical_revision_pk = None
         source_revision_pk = None
         source_sha256 = ""
         if force:
@@ -369,10 +370,9 @@ class Command(BaseCommand):
                 )
             if source is None:
                 return EpisodeResult(episode.slug, episode.pk, "skipped", reason="no legacy body to re-convert")
-            raw_top, source_revision_pk = source
-            source_sha256 = hashlib.sha256(
-                json.dumps(list(raw_top), sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-            ).hexdigest()
+            raw_top, historical_revision_pk = source
+            source_revision_pk = historical_revision_pk or episode.live_revision_id
+            source_sha256 = self._body_sha256(raw_top)
         else:
             raw_top = episode.get_latest_revision_as_object().body.raw_data
         detail_blocks = [block for block in raw_top if block["type"] == "detail"]
@@ -464,6 +464,12 @@ class Command(BaseCommand):
             with self._write_conversion(episode, snapshot, result) as current:
                 if current is None:
                     return self._edit_conflict(episode.pk, episode.slug)
+                if historical_revision_pk is not None and not self._historical_source_matches(
+                    current, historical_revision_pk, source_sha256
+                ):
+                    return self._edit_conflict(
+                        episode.pk, episode.slug, reason="the historical source revision changed or was removed"
+                    )
                 target = current.get_latest_revision_as_object()
                 # Checked before the conversion is merged in: whatever differs from the
                 # live page now is somebody else's pending edit.
@@ -596,12 +602,14 @@ class Command(BaseCommand):
         return True
 
     @staticmethod
-    def _edit_conflict(pk: int, slug: str) -> EpisodeResult:
+    def _edit_conflict(
+        pk: int, slug: str, *, reason: str = "the episode changed while the command was running"
+    ) -> EpisodeResult:
         return EpisodeResult(
             slug,
             pk,
             "skipped",
-            reason="changed while the command was running",
+            reason=reason,
             edit_conflict=True,
         )
 
@@ -693,7 +701,8 @@ class Command(BaseCommand):
     def _legacy_raw_top(self, episode: Episode) -> tuple[list[dict], int | None] | None:
         """Return the most recent body that has not yet been converted.
 
-        Prefers the live body when it is still legacy, otherwise scans revisions
+        Prefers the live body, paired with no historical revision ID, when it
+        is still legacy. Otherwise scans revisions
         newest-first for a body in which no detail has ``show_note_*`` blocks
         (a mixed body is not a source). Returns
         ``None`` when the history ends without a source and raises if the search
@@ -702,16 +711,15 @@ class Command(BaseCommand):
         live = episode.body.raw_data
         live_detail = [block for block in live if block["type"] == "detail"]
         if live_detail and not any(self._has_structured_notes(block) for block in live_detail):
-            return live, episode.live_revision_id
+            return live, None
 
         revisions = episode.revisions.using(episode._state.db).order_by("-created_at", "-pk").only("content")
         limit = LEGACY_REVISION_SEARCH_LIMIT
         inspected = 0
         for inspected, revision in enumerate(revisions[:limit].iterator(chunk_size=20), start=1):
-            body = revision.content.get("body")
-            if body is None:
+            raw = self._revision_raw_body(revision)
+            if raw is None:
                 continue
-            raw = json.loads(body) if isinstance(body, str) else body
             detail = [block for block in raw if block["type"] == "detail"]
             if detail and not any(self._has_structured_notes(block) for block in detail):
                 return raw, revision.pk
@@ -720,6 +728,27 @@ class Command(BaseCommand):
         if inspected == limit and revisions[limit:].exists():
             raise LegacyRevisionSearchLimitExceeded
         return None
+
+    @staticmethod
+    def _revision_raw_body(revision: Revision) -> list[dict] | None:
+        body = revision.content.get("body")
+        return json.loads(body) if isinstance(body, str) else body
+
+    @staticmethod
+    def _body_sha256(raw_top: list[dict]) -> str:
+        canonical = json.dumps(list(raw_top), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+    def _historical_source_matches(self, episode: Episode, revision_pk: int, source_sha256: str) -> bool:
+        # The write transaction already holds the episode's revision locks.
+        revision = episode.revisions.using(episode._state.db).filter(pk=revision_pk).only("content").first()
+        if revision is None:
+            return False
+        try:
+            raw = self._revision_raw_body(revision)
+        except json.JSONDecodeError:
+            return False
+        return isinstance(raw, list) and self._body_sha256(raw) == source_sha256
 
     def _convert_top(self, raw_top: list[dict]) -> tuple[list[dict], list[str], list[str], list[int]]:
         new_top: list[dict] = []
@@ -841,10 +870,7 @@ class Command(BaseCommand):
             return
 
         if result.edit_conflict:
-            self.stdout.write(
-                "  -> conflict: not converted, the episode changed while the command was running; "
-                "nothing was written"
-            )
+            self.stdout.write(f"  -> conflict: not converted, {result.reason}; nothing was written")
             return
 
         if result.status == "skipped":

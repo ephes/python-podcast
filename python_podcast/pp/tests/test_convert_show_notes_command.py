@@ -1247,6 +1247,37 @@ def test_force_does_not_replace_detail_edit_saved_during_conversion(monkeypatch)
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("change", ["delete", "replace_body"])
+@pytest.mark.parametrize("mode", ["--apply", "--publish"])
+def test_force_rejects_changed_historical_source(monkeypatch, change, mode):
+    episode = _make_episode(slug="historical-source", detail_children=[{"type": "paragraph", "value": SHOWNOTE_HTML}])
+    legacy = episode.save_revision()
+    legacy.publish()
+    _run("--slug", episode.slug, "--publish")
+    episode.refresh_from_db()
+    latest_id, live_id = episode.latest_revision_id, episode.live_revision_id
+    revision_ids = set(episode.revisions.values_list("pk", flat=True))
+
+    def change_source():
+        if change == "delete":
+            episode.revisions.filter(pk=legacy.pk).delete()
+            revision_ids.remove(legacy.pk)
+        else:
+            body = legacy.content["body"].replace("Article A", "Replaced article")
+            assert body != legacy.content["body"]
+            episode.revisions.filter(pk=legacy.pk).update(content={**legacy.content, "body": body})
+
+    _edit_after(monkeypatch, "_convert_top", change_source, slug=episode.slug)
+    output, error = _run_expecting_error("--slug", episode.slug, "--force", mode)
+
+    episode.refresh_from_db()
+    assert "historical source revision changed or was removed" in output
+    assert f"changed while the command was running and were left untouched: {episode.slug}" in error
+    assert (episode.latest_revision_id, episode.live_revision_id) == (latest_id, live_id)
+    assert set(episode.revisions.values_list("pk", flat=True)) == revision_ids
+
+
+@pytest.mark.django_db(transaction=True)
 def test_existing_conversion_draft_edited_during_publish_is_not_published(monkeypatch):
     episode = _make_episode(slug="race-draft-ep", detail_children=[{"type": "paragraph", "value": SHOWNOTE_HTML}])
     _run("--slug", "race-draft-ep", "--apply")

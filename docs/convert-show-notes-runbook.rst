@@ -290,6 +290,10 @@ equal-timestamp histories. The receipt identifies that revision (or the live
 page when there is no live revision) and the SHA-256 of canonical source-body
 JSON (sorted keys, compact separators, UTF-8). Preserve this receipt with the
 operator's command log; it identifies the input used, not a new publication.
+Before writing, the command checks the selected historical revision and its
+body digest again under the episode's revision locks. If the revision was
+removed or its body changed, the command reports a conflict and leaves the
+episode untouched.
 
 Each episode's result is emitted immediately after its transaction finishes,
 including the created revision ID. Run ``--apply`` and ``--publish`` with
