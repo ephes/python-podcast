@@ -8,6 +8,7 @@ Install the command line tools used by the development workflow:
 
 * ``uv``
 * ``just``
+* ``python3`` (3.12 or newer)
 * PostgreSQL server/client binaries such as ``postgres``, ``initdb``,
   ``createdb``, ``dropdb``, ``createuser``, and ``psql``
 * Real S3 media credentials in ``.env``:
@@ -31,6 +32,17 @@ works on a fresh machine:
 .. code-block:: console
 
    $ just dev
+
+Development process controls
+----------------------------
+
+``just dev`` runs PostgreSQL and Django, and ``just dev-all`` also starts
+JupyterLab. Both stream console output, write a color-free copy to
+``logs/dev.log``, and return the Honcho exit status. Use Ctrl-C or run
+``just cleanup`` from another terminal to stop this checkout's supervisor.
+``just dev-force`` stops that supervisor before applying the usual startup
+checks. Processes started independently, such as with ``just postgres``,
+are stopped from their own terminal.
 
 Restore production data locally
 -------------------------------

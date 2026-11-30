@@ -4,6 +4,9 @@ Changelog
 Unreleased
 ----------
 
+* Scope development cleanup and interrupts to the live supervisor for this
+  checkout, and return the Honcho exit status from both logged dev modes.
+
 * Move the React theme to cast-react ``v0.0.13`` (from ``v0.0.12``) and the
   Vue.js theme to cast-vue ``v0.0.30`` (from ``v0.0.29``; Git tags, not on
   PyPI). The subscribe pages offer and recommend only feed formats that cover
