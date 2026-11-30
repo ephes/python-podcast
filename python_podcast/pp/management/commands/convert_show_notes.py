@@ -205,10 +205,9 @@ class Command(BaseCommand):
                 except Exception as exc:
                     # Preserve earlier receipts and continue independent pages without exception text.
                     result = EpisodeResult(item.slug, item.pk, "failed", reason=type(exc).__name__)
-            self._report(result)
-            self.stdout.flush()
             # Only summary flags/identities survive this episode, not its body
-            # or potentially numerous conversion warnings.
+            # or potentially numerous conversion warnings. Record settlement
+            # before writing a receipt so output failure can report progress.
             results.append(
                 replace(
                     result,
@@ -218,8 +217,24 @@ class Command(BaseCommand):
                     publish_conflict=result.publish_conflict[:1],
                 )
             )
+            try:
+                self._report(result)
+                self.stdout.flush()
+            except (OSError, ValueError) as exc:
+                raise CommandError(
+                    f"stdout failed while writing the episode receipt ({type(exc).__name__}). "
+                    f"{self._batch_progress(results)} "
+                    "Remaining episodes in the requested scope were not processed."
+                ) from None
 
-        self._report_summary(results, apply=apply)
+        try:
+            self._report_summary(results, apply=apply)
+            self.stdout.flush()
+        except (OSError, ValueError) as exc:
+            raise CommandError(
+                f"stdout failed while writing the summary ({type(exc).__name__}). "
+                f"{self._batch_progress(results)} Episode selection finished."
+            ) from None
 
         errors = []
         failed = [result.slug for result in results if result.status == "failed"]
@@ -388,7 +403,7 @@ class Command(BaseCommand):
             return EpisodeResult(episode.slug, episode.pk, "skipped", reason="no convertible shownote HTML")
 
         # Full ordered lists for the per-episode review; handle() drops them
-        # from the retained summary record right after reporting.
+        # from the retained summary record.
         before_types = [child["type"] for block in detail_blocks for child in block["value"]]
 
         result = EpisodeResult(
@@ -726,6 +741,21 @@ class Command(BaseCommand):
         return {"type": converted.type, "value": converted.value, "id": uuid.uuid4().hex}
 
     # -- reporting ------------------------------------------------------
+    @staticmethod
+    def _revision_counts(results: list[EpisodeResult]) -> str:
+        drafts_created = sum(result.draft_created for result in results)
+        published = sum(result.published for result in results)
+        return f"Revisions: {drafts_created} created, {published} published."
+
+    def _batch_progress(self, results: list[EpisodeResult]) -> str:
+        failed = sum(result.status == "failed" for result in results)
+        progress = f"{len(results)} episode(s) processed, {failed} failed."
+        if results:
+            last = results[-1]
+            revision = f", revision {last.revision_pk}" if last.revision_pk is not None else ""
+            progress += f" Last processed: {last.slug} (pk={last.pk}, {last.status}{revision})."
+        return f"{progress} {self._revision_counts(results)}"
+
     def _report(self, result: EpisodeResult) -> None:
         self.stdout.write(f"Episode {result.slug} (pk={result.pk})")
         if result.source_sha256:
@@ -821,6 +851,4 @@ class Command(BaseCommand):
         if not apply:
             self.stdout.write("Dry run: no changes written. Re-run with --apply to create revisions.")
         else:
-            drafts_created = sum(result.draft_created for result in results)
-            published = sum(result.published for result in results)
-            self.stdout.write(f"Revisions: {drafts_created} created, {published} published.")
+            self.stdout.write(self._revision_counts(results))

@@ -4,6 +4,9 @@ Changelog
 Unreleased
 ----------
 
+* Report committed show-note conversion progress when a receipt or the final
+  summary cannot be written or flushed to stdout.
+
 * Scope build cleanup to this checkout's generated root directories.
 * Remove bytecode and editor backups inside the checkout, skip dependency
   environments and Git metadata, and report cleanup failures.

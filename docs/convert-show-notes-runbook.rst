@@ -320,8 +320,14 @@ If neither check confirms publication, the command reports
 Other episodes still run, and the command exits nonzero. Check the listed
 revisions in the Wagtail admin before retrying.
 
-There is no archive-wide rollback: earlier reported revisions remain committed.
+If writing or flushing an episode receipt to stdout fails, the command stops
+and reports the last processed episode, any associated revision ID, and the
+counts of episodes processed and revisions created or published. Later episodes
+in the requested scope remain unprocessed. If stdout fails during the final
+summary, the diagnostic says that episode selection finished. Capture stderr
+separately so this diagnostic can still be delivered if stdout fails.
+
+There is no archive-wide rollback: earlier revisions remain committed.
 Retrying a normal ``--apply`` skips already converted drafts. Forced retries
-intentionally create new revisions. Keep stdout/stderr in the operation log;
-process termination or an output-device failure cannot guarantee delivery of
-the last receipt. PostgreSQL concurrency tests remain required for row locks.
+intentionally create new revisions. Process termination can prevent delivery
+of the last receipt. PostgreSQL concurrency tests remain required for row locks.

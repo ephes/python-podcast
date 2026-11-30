@@ -1584,6 +1584,51 @@ def test_failure_emits_committed_progress_and_continues_independent_episodes(mon
     assert "1 changed, 2 skipped" in _run("--apply")
 
 
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("failure", ["receipt write", "receipt flush", "summary write"])
+def test_output_failure_identifies_committed_progress(failure):
+    episodes = [
+        _make_episode(
+            slug=f"output-{number}", num=number, detail_children=[{"type": "paragraph", "value": SHOWNOTE_HTML}]
+        )
+        for number in range(3)
+    ]
+    last = episodes[-1] if failure == "summary write" else episodes[1]
+
+    class FailingOutput(StringIO):
+        def write(self, text):
+            if failure == "receipt write" and text.startswith("  before:") and last.slug in self.getvalue():
+                raise BrokenPipeError("synthetic stream error")
+            if failure == "summary write" and text.startswith("Summary:"):
+                raise BrokenPipeError("synthetic stream error")
+            return super().write(text)
+
+        def flush(self):
+            if failure == "receipt flush" and last.slug in self.getvalue():
+                raise BrokenPipeError("synthetic stream error")
+            super().flush()
+
+    output = FailingOutput()
+    with pytest.raises(CommandError) as error:
+        call_command("convert_show_notes", "--apply", stdout=output)
+
+    reached = 3 if failure == "summary write" else 2
+    assert [episode.revisions.count() for episode in episodes] == [1] * reached + [0] * (3 - reached)
+    assert f"revision {episodes[0].revisions.get().pk}" in output.getvalue()
+    diagnostic = str(error.value)
+    assert f"stdout failed while writing the {'summary' if reached == 3 else 'episode receipt'}" in diagnostic
+    assert "BrokenPipeError" in diagnostic
+    assert "synthetic stream error" not in diagnostic
+    assert f"{last.slug} (pk={last.pk}, changed, revision {last.revisions.get().pk})" in diagnostic
+    assert f"{reached} episode(s) processed" in diagnostic
+    assert f"Revisions: {reached} created, 0 published." in diagnostic
+    if reached == 3:
+        assert "Episode selection finished." in diagnostic
+    else:
+        assert "Remaining episodes in the requested scope were not processed." in diagnostic
+        assert episodes[2].slug not in output.getvalue()
+
+
 @pytest.mark.django_db
 def test_dry_run_report_keeps_block_counts_and_order():
     episode = _make_episode(
