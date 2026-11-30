@@ -4,6 +4,9 @@ Changelog
 Unreleased
 ----------
 
+* Fall back to a full page load when streamed enhanced-navigation HTML contains
+  malformed UTF-8, leaving the current page intact until the browser takes over.
+
 * Reject forced show-note writes if the selected historical revision is
   removed or its body changes before the write.
 * Report settled show-note conversion progress on Ctrl-C and identify any

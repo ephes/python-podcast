@@ -11,7 +11,21 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="optional Node transport oracle")
 @pytest.mark.parametrize("asset", ["persistent-player.js", "persistent-player.min.js"])
-@pytest.mark.parametrize("case", ["oversize", "fragment", "modified", "owned", "base", "cleanup", "assets"])
+@pytest.mark.parametrize(
+    "case",
+    [
+        "oversize",
+        "fragment",
+        "modified",
+        "owned",
+        "base",
+        "cleanup",
+        "assets",
+        "utf8-valid",
+        "utf8-bad-continuation",
+        "utf8-truncated",
+    ],
+)
 def test_navigation_transport_and_retirement(asset, case):
     subprocess.run(
         [

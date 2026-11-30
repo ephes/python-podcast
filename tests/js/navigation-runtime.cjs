@@ -6,6 +6,7 @@ const vm = require('node:vm');
 async function main() {
   let click;
   let parsed = 0;
+  let parsedText;
   let swapped = 0;
   let cancelled = 0;
   const assigned = [];
@@ -40,17 +41,27 @@ async function main() {
       cancelled++;
     }};
   if (mode === 'base') paging.replaceWith = () => { assert.equal(window.location.href, 'https://podcast.invalid/page/b'); swapped++; };
-  const deferred = mode !== 'oversize';
+  const utf8 = mode.startsWith('utf8-');
+  const deferred = mode !== 'oversize' && !utf8;
   const retired = mode === 'fragment';
   const context = {window, document, URL, AbortController, TextDecoder,
-    DOMParser: class {parseFromString() { parsed++; return {getElementById: () => paging, querySelector: () => ({content: mode === 'assets' ? 'other-v2' : 'fixture-v1'})}; }},
+    DOMParser: class {parseFromString(text) { parsed++; parsedText = text; return {getElementById: () => paging, querySelector: () => ({content: mode === 'assets' ? 'other-v2' : 'fixture-v1'})}; }},
     fetch: (url, options) => {
       signal = options.signal;
       if (deferred) return new Promise(resolve => { release = () => resolve(
         new Response('<div id="paging-area">B</div>', {headers: {'content-type': 'text/html'}})); });
       let chunks = 0;
+      const utf8Chunks = [new TextEncoder().encode('<div id="paging-area">Gr'), Uint8Array.of(0xc3)];
+      if (mode !== 'utf8-truncated') {
+        utf8Chunks.push(Uint8Array.of(mode === 'utf8-valid' ? 0xbc : 0x28), new TextEncoder().encode('ße</div>'));
+      }
       const body = new ReadableStream({
         pull(controller) {
+          if (utf8) {
+            if (utf8Chunks.length) controller.enqueue(utf8Chunks.shift());
+            else controller.close();
+            return;
+          }
           if (chunks++ === 4) controller.close();
           else controller.enqueue(new Uint8Array(1024 * 1024).fill(32));
         },
@@ -75,14 +86,16 @@ async function main() {
   }
   // Drain promise and stream continuations, including fallback/cancellation.
   await new Promise(resolve => setTimeout(resolve, 100));
-  const admitted = deferred && !retired ? 1 : 0;
+  const admitted = (deferred && !retired) || mode === 'utf8-valid' ? 1 : 0;
+  const fallback = !admitted && !retired || mode === 'assets';
+  if (mode === 'utf8-valid') assert.equal(parsedText, '<div id="paging-area">Grüße</div>');
   assert.equal(parsed, admitted, 'unadmitted or retired HTML reached DOMParser');
   assert.equal(swapped, mode === 'assets' ? 0 : admitted);
   if (mode === 'cleanup') assert.equal(cancelled, 1, 'htmx owner was not retired');
-  assert.equal(assigned.length, !deferred || mode === 'assets' ? 1 : 0);
-  assert.equal(signal.aborted, !deferred || retired || mode === 'assets');
+  assert.equal(assigned.length, fallback ? 1 : 0);
+  assert.equal(signal.aborted, fallback || retired);
   if (!deferred) {
-    assert.equal(cancelled, 1);
+    if (mode === 'oversize') assert.equal(cancelled, 1);
     assert.equal(responseBody.locked, false);
   }
 }

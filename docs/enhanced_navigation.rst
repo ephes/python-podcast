@@ -56,7 +56,10 @@ HTML is admitted before parsing with a 2 MiB byte ceiling. Declared oversized
 responses are cancelled immediately; streamed bytes (after decompression) are
 counted before retaining each chunk, including when Content-Length is absent or
 incorrect. Oversize bodies and browsers without readable response streams use
-the same single native-navigation fallback.
+the same single native-navigation fallback. The stream must contain valid UTF-8.
+Characters may span chunks, but malformed sequences and incomplete characters at
+the end of the stream cause the same fallback before any HTML is parsed or
+swapped.
 
 A plain native same-document fragment click also retires a pending enhanced
 navigation, so its late response or deadline cannot replace the chosen page.

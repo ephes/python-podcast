@@ -643,6 +643,52 @@ def test_dock_close_after_navigation_focuses_current_content(nav, site, motion):
     expect(nav.locator("#paging-area h1")).to_be_focused()
 
 
+@pytest.mark.parametrize("ending", ["valid", "bad-continuation", "truncated"])
+def test_streamed_html_requires_valid_utf8(nav, site, ending):
+    nav.evaluate(
+        """ending => {
+        const original = document.getElementById('paging-area');
+        const prefix = '<meta name="cast-navigation-assets" content="fixture-v1">'
+            + '<div id="paging-area"><h1 id="marker">Gr';
+        const chunks = [new TextEncoder().encode(prefix), Uint8Array.of(0xc3)];
+        if (ending !== 'truncated') {
+            chunks.push(Uint8Array.of(ending === 'valid' ? 0xbc : 0x28));
+            chunks.push(new TextEncoder().encode('ße</h1></div>'));
+        }
+        const body = new ReadableStream({
+            pull(controller) {
+                if (chunks.length) controller.enqueue(chunks.shift());
+                else controller.close();
+            }
+        });
+        window.fetch = () => Promise.resolve(new Response(body, {
+            headers: {'content-type': 'text/html'}
+        }));
+        window.addEventListener('pagehide', () => {
+            sessionStorage.setItem('oldAreaIntact', String(original.isConnected &&
+                original.querySelector('#marker').textContent === 'A PAGE'));
+            sessionStorage.setItem('readerReleased', String(!body.locked));
+        });
+    }""",
+        ending,
+    )
+    nav.locator("#to-b").click()
+    if ending == "valid":
+        nav.wait_for_function("() => document.getElementById('marker').textContent === 'Grüße'")
+        assert _same_document(nav) and _audio_untouched(nav)
+        assert site.seen("/page/b", enhanced=False) == 0
+    else:
+        nav.wait_for_function(
+            "() => window.__TOKEN === undefined && !!window.__castPersistentAudioDebug",
+            timeout=NAV_TIMEOUT_MS + 2000,
+        )
+        assert nav.parsed == []
+        assert _marker(nav) == "B PAGE"
+        assert nav.evaluate("sessionStorage.getItem('oldAreaIntact')") == "true"
+        assert nav.evaluate("sessionStorage.getItem('readerReleased')") == "true"
+        assert site.seen("/page/b", enhanced=False) == 1
+
+
 @pytest.mark.parametrize("declared", [None, "1", "3145728"])
 def test_oversized_html_is_cancelled_before_parsing(nav, site, declared):
     cancelled = []

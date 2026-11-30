@@ -1061,7 +1061,7 @@
       throw new Error("Enhanced navigation requires a readable body");
     }
     var reader = response.body.getReader();
-    var decoder = new TextDecoder();
+    var decoder = new TextDecoder("utf-8", { fatal: true });
     var parts = [];
     var total = 0;
     try {
