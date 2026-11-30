@@ -33,6 +33,18 @@ works on a fresh machine:
 
    $ just dev
 
+Development startup checks the PostgreSQL listener port before launching the
+Procfile. If the port is occupied, stop the listener or configure a free port.
+Set the port in ``databases/postgres/postgresql.conf`` for an existing cluster,
+or set ``PGPORT`` in the environment or ``.env`` when the configuration leaves
+the port at its default. Django's Procfile process uses the selected port as
+its libpq default, and an explicit port in ``DATABASE_URL`` still takes precedence.
+
+``just db-init`` initializes a private staging directory and publishes it only
+after ``initdb`` succeeds. Retry the command after a failed initialization. If
+``databases/postgres`` already exists and is reported as incomplete, inspect
+it for data to recover and move it aside before retrying.
+
 Development process controls
 ----------------------------
 

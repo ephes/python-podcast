@@ -4,6 +4,11 @@ Changelog
 Unreleased
 ----------
 
+* Refuse a PostgreSQL port conflict before starting development services and
+  use the selected server port as Django's default.
+* Publish a local PostgreSQL cluster only after successful initialization and
+  give recovery instructions for an existing incomplete directory.
+
 * Scope development cleanup and interrupts to the live supervisor for this
   checkout, and return the Honcho exit status from both logged dev modes.
 

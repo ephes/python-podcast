@@ -12,26 +12,31 @@ ANSIBLE_GALAXY_CMD := env_var_or_default("ANSIBLE_GALAXY_CMD", "uvx --python 3.1
 default:
     @just --list
 
-# Check if services are already running
+# Preflight in the same .env context as the Procfile.
 check-services:
-    @echo "Checking for running services..."
-    @if lsof -n -P -iTCP:8000 -sTCP:LISTEN > /dev/null 2>&1; then \
-        echo "❌ Port 8000 already in use (Django)"; \
-        echo "   PID: $(lsof -tiTCP:8000 -sTCP:LISTEN)"; \
-        exit 1; \
+    @uvx honcho run just _check-services
+
+[private]
+_check-services:
+    #!/usr/bin/env sh
+    set -eu
+    if lsof -n -P -iTCP:8000 -sTCP:LISTEN > /dev/null 2>&1; then
+        echo "Port 8000 already in use (Django). Stop its listener and retry." >&2
+        exit 1
     fi
-    @if lsof -n -P -iTCP:5432 -sTCP:LISTEN > /dev/null 2>&1; then \
-        echo "⚠️  Port 5432 already in use (PostgreSQL)"; \
-        echo "   This might be your system PostgreSQL - checking..."; \
-        if pgrep -f "postgres -D databases/postgres" > /dev/null; then \
-            echo "   ❌ Local dev PostgreSQL already running"; \
-            echo "   PID: $(pgrep -f 'postgres -D databases/postgres')"; \
-            exit 1; \
-        else \
-            echo "   ✓ System PostgreSQL detected, will use different port"; \
-        fi; \
+    port=$(just _postgres-port)
+    if lsof -n -P "-iTCP:$port" -sTCP:LISTEN > /dev/null 2>&1; then
+        echo "Port $port already in use (PostgreSQL). Stop its listener or configure a free PostgreSQL port and retry." >&2
+        exit 1
     fi
-    @echo "✓ All clear to start services"
+
+[private]
+_postgres-port:
+    @if [ -f databases/postgres/postgresql.conf ] && [ -s databases/postgres/global/pg_control ]; then \
+        postgres -D databases/postgres -C port; \
+    else \
+        printf '%s\n' "${PGPORT:-5432}"; \
+    fi
 
 # Stop development services started from this checkout
 cleanup:
@@ -51,13 +56,7 @@ dev-force: cleanup
 
 # Initialize the local PostgreSQL data directory if it does not exist yet
 db-init:
-    @if [ ! -d databases/postgres ]; then \
-        echo "Initializing PostgreSQL data directory at databases/postgres..."; \
-        mkdir -p databases; \
-        initdb -D databases/postgres; \
-    else \
-        echo "PostgreSQL data directory already exists"; \
-    fi
+    @python3 scripts/init_dev_db.py
 
 # Start individual services
 postgres: db-init

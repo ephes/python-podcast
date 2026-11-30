@@ -42,6 +42,16 @@ def dev(tmp_path, monkeypatch):
         return subprocess.Popen([just, recipe], cwd=repo, start_new_session=True)
 
     stub("lsof", "exit 1\n")
+    stub(
+        "uvx",
+        """
+if [ "$2" = run ]; then
+    shift 2
+    exec "$@"
+fi
+exec start-honcho "$@"
+""",
+    )
     return stub, checkout, run, start
 
 
@@ -54,7 +64,10 @@ def wait_for_file(path):
 
 def test_cleanup_and_interrupt_are_checkout_scoped(dev):
     stub, checkout, run, start = dev
-    stub("uvx", 'trap "exit 130" INT\ntrap "exit 143" TERM\necho $$ > logs/child\nwhile :; do sleep 0.1; done\n')
+    stub(
+        "start-honcho",
+        'trap "exit 130" INT\ntrap "exit 143" TERM\necho $$ > logs/child\nwhile :; do sleep 0.1; done\n',
+    )
     first, second = checkout("first"), checkout("second")
     processes = []
     try:
@@ -98,7 +111,7 @@ def test_cleanup_and_interrupt_are_checkout_scoped(dev):
 def test_honcho_failure_reaches_caller_and_log(dev, recipe, args):
     stub, checkout, run, _ = dev
     stub(
-        "uvx",
+        "start-honcho",
         r"""printf '\033[31m%s\033[0m\n' "$*" >&2
 exit 23
 """,
@@ -110,3 +123,79 @@ exit 23
     assert (repo / "logs/dev.log").read_text() == "honcho " + args + "\n"
     assert not (repo / "logs/dev.pid").exists()
     assert not (repo / "logs/dev.sock").exists()
+
+
+def test_port_conflict_refuses_to_start_and_custom_port_matches_django(dev, monkeypatch):
+    stub, checkout, run, _ = dev
+    repo = checkout("ports")
+    stub("lsof", 'case "$3" in -iTCP:5432) exit 0;; *) exit 1;; esac\n')
+    stub(
+        "start-honcho",
+        """
+while IFS= read -r line; do
+    case "$line" in
+        postgres:*|django:*) sh -ec "${line#*: }" ;;
+    esac
+done < Procfile
+""",
+    )
+    stub(
+        "postgres",
+        """if [ "${3:-}" = -C ]; then
+    printf '%s\n' "${PGPORT:-5432}"
+else
+    printf '%s %s\n' "${PGPORT:-5432}" "$*" > logs/postgres
+fi
+""",
+    )
+    stub("uv", 'printf "%s %s\n" "$PGPORT" "$DATABASE_URL" > logs/django\n')
+
+    monkeypatch.delenv("PGPORT", raising=False)
+    result = run(repo, "dev")
+    assert result.returncode != 0
+    assert "Port 5432" in result.stderr
+    assert not (repo / "logs/postgres").exists()
+    assert not (repo / "logs/django").exists()
+
+    stub("initdb", 'mkdir -p "$2/global"\n echo 17 > "$2/PG_VERSION"\n echo control > "$2/global/pg_control"\n')
+    monkeypatch.setenv("PGPORT", "55432")
+    monkeypatch.setenv("DATABASE_URL", "postgres://localhost:55432/synthetic")
+    result = run(repo, "dev")
+    assert result.returncode == 0, result.stderr
+    assert (repo / "logs/postgres").read_text() == "55432 -D databases/postgres\n"
+    assert (repo / "logs/django").read_text() == "55432 postgres://localhost:55432/synthetic\n"
+
+
+def test_failed_initdb_is_retryable_and_existing_cluster_is_preserved(dev):
+    stub, checkout, run, _ = dev
+    repo = checkout("initdb")
+    data = repo / "databases/postgres"
+    stub("initdb", 'mkdir -p "$2"\ntouch "$2/partial"\nexit 23\n')
+    result = run(repo, "db-init")
+    assert result.returncode == 23, result.stderr
+    assert not data.exists()
+    assert not list(data.parent.glob(".postgres-init-*"))
+
+    stub("initdb", 'mkdir -p "$2/global"\necho 17 > "$2/PG_VERSION"\necho control > "$2/global/pg_control"\n')
+    result = run(repo, "db-init")
+    assert result.returncode == 0, result.stderr
+    assert (data / "PG_VERSION").read_text() == "17\n"
+    (data / "operator-data").write_text("preserve")
+    stub("initdb", "exit 99\n")
+    result = run(repo, "db-init")
+    assert result.returncode == 0, result.stderr
+    assert (data / "operator-data").read_text() == "preserve"
+
+
+def test_existing_incomplete_cluster_requires_manual_recovery(dev):
+    stub, checkout, run, _ = dev
+    repo = checkout("incomplete")
+    data = repo / "databases/postgres"
+    data.mkdir(parents=True)
+    (data / "PG_VERSION").write_text("17\n")
+    (data / "operator-data").write_text("preserve")
+    stub("initdb", "exit 99\n")
+    result = run(repo, "db-init")
+    assert result.returncode == 1, result.stderr
+    assert "Move" in result.stderr and "databases/postgres" in result.stderr
+    assert (data / "operator-data").read_text() == "preserve"
