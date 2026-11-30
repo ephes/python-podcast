@@ -69,7 +69,10 @@ their normal behavior without cancelling the pending navigation.
 Starting another navigation aborts the request of the previous one. An aborted,
 superseded navigation never triggers the full-load fallback; only the current
 navigation can hand over to the browser. Browsers without ``AbortController``
-keep the deadline and the fallback but cannot cancel the download.
+keep the deadline and the fallback but cannot cancel the download. Each
+navigation owns its deadline. If a synchronous swap callback starts another
+navigation, the first swap finishes connecting its content and leaves focus and
+the new deadline to the newer navigation.
 
 Other navigation owners
 -----------------------

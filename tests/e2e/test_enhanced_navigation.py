@@ -338,6 +338,41 @@ def test_stalled_response_falls_back_to_one_full_load(nav, site, link):
     assert nav.parsed == []
 
 
+@pytest.mark.parametrize("callback", ["cleanup", "process"])
+def test_swap_callback_navigation_keeps_its_deadline(nav, site, callback):
+    nav.evaluate(
+        """callback => {
+        const startNext = () => document.querySelector('#to-stall').click();
+        document.addEventListener('focusin', event => {
+            if (event.target.matches('#paging-area h1')) {
+                sessionStorage.setItem('focusedRetiredHeading', 'true');
+            }
+        });
+        window.htmx = {
+            swap(node) {
+                if (callback === 'cleanup') startNext();
+                node.remove();
+            },
+            process() {
+                if (callback === 'process') startNext();
+            }
+        };
+    }""",
+        callback,
+    )
+    nav.locator("#to-b").click()
+    nav.wait_for_function(
+        "() => window.__TOKEN === undefined && !!window.__castPersistentAudioDebug",
+        timeout=NAV_TIMEOUT_MS + 2000,
+    )
+    assert _path(nav) == "/stall"
+    assert _marker(nav) == "STALL FALLBACK PAGE"
+    assert site.seen("/stall", enhanced=True) == 1
+    assert site.seen("/stall", enhanced=False) == 1
+    assert site.seen("/page/b", enhanced=False) == 0
+    assert nav.evaluate("sessionStorage.getItem('focusedRetiredHeading')") is None
+
+
 @pytest.mark.parametrize("link", ["#to-stall", "#to-stall-body"])
 def test_superseded_navigation_is_aborted_without_fallback(nav, site, link):
     path = nav.locator(link).get_attribute("href")

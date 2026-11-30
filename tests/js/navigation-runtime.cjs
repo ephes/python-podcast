@@ -9,10 +9,11 @@ async function main() {
   let parsedText;
   let swapped = 0;
   let cancelled = 0;
+  let focused = 0;
   const assigned = [];
   const region = {getAttribute: () => null, querySelector: () => null};
   const paging = {replaceWith: () => { swapped++; }, querySelectorAll: () => [],
-    setAttribute() {}, focus() {}};
+    setAttribute() {}, focus() { focused++; }};
   const window = {
     location: {href: 'https://podcast.invalid/page/a', origin: 'https://podcast.invalid',
       assign: url => assigned.push(url)},
@@ -40,6 +41,18 @@ async function main() {
       assert.equal(JSON.stringify(spec), JSON.stringify({swapStyle: 'delete', swapDelay: 0, transition: false}));
       cancelled++;
     }};
+  const reentrant = mode.startsWith('deadline-');
+  const deadlines = new Map();
+  let deadlineId = 0;
+  let secondSignal;
+  if (reentrant) {
+    window.setTimeout = callback => { deadlines.set(++deadlineId, callback); return deadlineId; };
+    window.clearTimeout = id => deadlines.delete(id);
+    window.htmx = {
+      swap() { if (mode === 'deadline-cleanup') dispatch('/stall'); },
+      process() { if (mode === 'deadline-process' && swapped) dispatch('/stall'); }
+    };
+  }
   if (mode === 'base') paging.replaceWith = () => { assert.equal(window.location.href, 'https://podcast.invalid/page/b'); swapped++; };
   const utf8 = mode.startsWith('utf8-');
   const deferred = mode !== 'oversize' && !utf8;
@@ -47,6 +60,10 @@ async function main() {
   const context = {window, document, URL, AbortController, TextDecoder,
     DOMParser: class {parseFromString(text) { parsed++; parsedText = text; return {getElementById: () => paging, querySelector: () => ({content: mode === 'assets' ? 'other-v2' : 'fixture-v1'})}; }},
     fetch: (url, options) => {
+      if (url.endsWith('/stall')) {
+        secondSignal = options.signal;
+        return new Promise(() => {});
+      }
       signal = options.signal;
       if (deferred) return new Promise(resolve => { release = () => resolve(
         new Response('<div id="paging-area">B</div>', {headers: {'content-type': 'text/html'}})); });
@@ -86,6 +103,18 @@ async function main() {
   }
   // Drain promise and stream continuations, including fallback/cancellation.
   await new Promise(resolve => setTimeout(resolve, 100));
+  if (reentrant) {
+    assert.equal(swapped, 1, 'the first swap must finish');
+    assert.equal(secondSignal.aborted, false, 'the second request must still be in flight');
+    assert.equal(deadlines.size, 1, 'the second navigation must keep its deadline');
+    const [id, fire] = deadlines.entries().next().value;
+    deadlines.delete(id);
+    fire();
+    assert.deepEqual(assigned, ['https://podcast.invalid/stall']);
+    assert.equal(secondSignal.aborted, true);
+    assert.equal(focused, 0, 'the retired swap must not move focus');
+    return;
+  }
   const admitted = (deferred && !retired) || mode === 'utf8-valid' ? 1 : 0;
   const fallback = !admitted && !retired || mode === 'assets';
   if (mode === 'utf8-valid') assert.equal(parsedText, '<div id="paging-area">Grüße</div>');

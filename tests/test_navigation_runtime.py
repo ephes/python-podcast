@@ -24,6 +24,8 @@ ROOT = Path(__file__).resolve().parents[1]
         "utf8-valid",
         "utf8-bad-continuation",
         "utf8-truncated",
+        "deadline-cleanup",
+        "deadline-process",
     ],
 )
 def test_navigation_transport_and_retirement(asset, case):

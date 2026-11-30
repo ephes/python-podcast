@@ -1001,22 +1001,17 @@
   }
 
   var navToken = 0;
-  // The AbortController and deadline timer of the navigation in flight (if any).
-  var navController = null;
-  var navTimer = null;
+  var pendingNavigation = null;
 
-  // Abort the in-flight navigation's request and drop its deadline. Callers bump
-  // navToken first, so the aborted request's handlers see they were superseded
-  // and never fall back to a full load on behalf of a stale navigation.
+  // Clear the old deadline and relinquish ownership before abort dispatches
+  // synchronous listeners. Callers advance navToken before cancelling.
   function cancelPendingNavigation() {
-    if (navTimer !== null) {
-      window.clearTimeout(navTimer);
-      navTimer = null;
-    }
-    if (navController) {
-      var controller = navController;
-      navController = null;
-      controller.abort();
+    var navigation = pendingNavigation;
+    if (navigation) {
+      navigation.settle();
+      if (navigation.controller) {
+        navigation.controller.abort();
+      }
     }
   }
 
@@ -1093,8 +1088,13 @@
     var push = !options || options.push !== false;
     var token = ++navToken;
     cancelPendingNavigation(); // a newer navigation supersedes (and aborts) the old one
+    if (token !== navToken) {
+      return; // an abort listener started a newer navigation
+    }
     var controller = typeof AbortController === "function" ? new AbortController() : null;
-    navController = controller;
+    var navigation = { controller: controller, settle: settle };
+    var deadline = null;
+    pendingNavigation = navigation;
     // The URL the history entry / address bar must reflect. When the server
     // redirects the fetch (e.g. "/" -> "/show/"), this becomes the *final*
     // served URL: otherwise the address bar keeps the pre-redirect URL while
@@ -1102,21 +1102,17 @@
     // pagination's "?page=N") resolve against the wrong base — hitting the
     // home redirect, which drops the query string and bounces back to page 1.
     var finalUrl = url;
-    var settled = false;
-
     function isCurrent() {
-      return token === navToken && !settled;
+      return token === navToken && pendingNavigation === navigation;
     }
 
-    // Finish this navigation exactly once; a superseded navigation never does.
     function settle() {
-      settled = true;
-      if (navController === controller) {
-        navController = null;
+      if (deadline !== null) {
+        window.clearTimeout(deadline);
+        deadline = null;
       }
-      if (navTimer !== null) {
-        window.clearTimeout(navTimer);
-        navTimer = null;
+      if (pendingNavigation === navigation) {
+        pendingNavigation = null;
       }
     }
 
@@ -1129,6 +1125,9 @@
       if (controller) {
         controller.abort(); // stop downloading a response we will not use
       }
+      if (token !== navToken) {
+        return; // abort dispatch can supersede this fallback
+      }
       if (finalUrl === window.location.href) {
         // Assigning the active history URL with a fragment only scrolls; force
         // a document load so a failed popstate cannot leave stale content.
@@ -1140,7 +1139,7 @@
 
     // Whole-navigation deadline (headers AND body): a stalled response must not
     // leave the clicked destination unreachable.
-    navTimer = window.setTimeout(fullLoad, NAV_TIMEOUT_MS);
+    deadline = window.setTimeout(fullLoad, NAV_TIMEOUT_MS);
 
     var fetchOptions = { headers: { "X-Cast-Enhanced-Nav": "1" }, credentials: "same-origin" };
     if (controller) {
@@ -1206,6 +1205,9 @@
         // navigation is settled only once the swap is complete: if anything
         // below throws (e.g. pushState), the catch still does a full load.
         var adopted = document.importNode(incoming, true);
+        if (!isCurrent()) {
+          return;
+        }
         if (push) {
           window.history.pushState({ castNav: true }, "", finalUrl);
         } else if (finalUrl !== window.location.href) {
@@ -1233,7 +1235,11 @@
           document.title = doc.title;
         }
         onContentReady();
-        focusDestination(adopted, finalUrl);
+        // Cleanup, connection and processing callbacks can start a newer
+        // navigation. Finish connecting the replacement before yielding focus.
+        if (isCurrent()) {
+          focusDestination(adopted, finalUrl);
+        }
         settle();
       })
       .catch(function () {

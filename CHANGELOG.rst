@@ -6,6 +6,8 @@ Unreleased
 
 * Fall back to a full page load when streamed enhanced-navigation HTML contains
   malformed UTF-8, leaving the current page intact until the browser takes over.
+* Preserve the deadline of an enhanced navigation started from a swap callback
+  and prevent the superseded swap from moving focus.
 
 * Reject forced show-note writes if the selected historical revision is
   removed or its body changes before the write.
