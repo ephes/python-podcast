@@ -4,6 +4,12 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to the 0.2.70 release (develop ``eebb9409``, tag
+  ``0.2.70``, from ``766c225f``): gallery modal renditions and navigation
+  after image deletions, transcript and media sync robustness and smaller
+  fixes; no migration. Rollback in ``docs/deploy.rst`` (2026-12-01
+  django-cast 0.2.70).
+
 * Sync recovered minified assets before replacing live files during rollback.
 * Preserve the minifier's original error when closing its lock fails, and
   report whether assets were installed when lock close fails after success.

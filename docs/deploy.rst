@@ -75,6 +75,25 @@ chromium`` and run ``just test-e2e``. Before deploying, also check the new froze
 environment with production settings and ``migrate --plan`` against PostgreSQL,
 and retain a fresh database backup and the previous commit/lock for rollback.
 
+2026-12-01 django-cast 0.2.70
+-----------------------------
+
+``uv.lock`` moves django-cast ``develop`` from ``766c225f`` to ``eebb9409``,
+the commit tagged ``0.2.70`` (GitHub release; the PyPI upload is pending).
+Nothing else in the lock changed. django-cast adds no migration in this range
+and ships rebuilt Vite bundles (new hashes only). The 0.2.70 upgrade actions
+concern editor API clients, Voxhelm settings clients and primary/replica
+routers; this site uses none of them (no ``DATABASE_ROUTERS``).
+
+Local gates on PostgreSQL 17: prek, the Webmention tests with migrations (62
+passed), the suite without e2e on Python 3.15.2 and 3.14 (862 passed each),
+all e2e browser tests (179 passed), the core media gate (7 passed) and
+Sphinx ``-W``.
+
+Rollback: the sequence under "2026-11-18" below with the commit before this
+change, including the clean static rebuild (the older Vite manifests would
+otherwise stay behind). No database step is needed.
+
 2026-11-30 Feed availability and visibility fixes (cast-react v0.0.13, cast-vue v0.0.30)
 ----------------------------------------------------------------------------------------
 
