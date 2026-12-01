@@ -34,7 +34,7 @@ def minified_assets() -> dict[Path, str]:
     Dock rules are loaded asynchronously because the dock is hidden until the
     first explicit play action.
     """
-    css = PERSISTENT_CSS.read_text()
+    css = PERSISTENT_CSS.read_text(encoding="utf-8")
     critical_css, marker, dock_css = css.partition(DOCK_MARKER)
     if not marker:
         raise RuntimeError(f"Dock marker not found in {PERSISTENT_CSS}")
@@ -43,7 +43,7 @@ def minified_assets() -> dict[Path, str]:
     return {
         critical: cssmin(critical_css) + "\n",
         dock: cssmin(marker + dock_css) + "\n",
-        player: jsmin(PERSISTENT_JS.read_text()) + "\n",
+        player: jsmin(PERSISTENT_JS.read_text(encoding="utf-8")) + "\n",
     }
 
 
@@ -239,9 +239,21 @@ def _backup_asset(target: Path, backup: Path, generation: tuple[int, ...]) -> in
     return mode
 
 
+def _check_sources(generations: dict[Path, tuple[int, ...]]) -> None:
+    for source, generation in generations.items():
+        try:
+            current = _asset_generation(source.stat())
+        except FileNotFoundError:
+            current = None
+        if current != generation:
+            raise OSError(f"Source changed while generating assets: {source}")
+
+
 def _publish_assets(journal: Path, targets: tuple[Path, ...]) -> None:
+    sources = {path: _asset_generation(path.stat()) for path in (PERSISTENT_CSS, PERSISTENT_JS)}
     assets = {target: text.encode("utf-8") for target, text in minified_assets().items()}
     if all(_matches_output(target, assets[target]) for target in targets):
+        _check_sources(sources)
         return
 
     journal.mkdir(mode=0o700)
@@ -275,6 +287,8 @@ def _publish_assets(journal: Path, targets: tuple[Path, ...]) -> None:
         for target, generation in generations.items():
             if _current_generation(target) != generation:
                 raise OSError(f"Asset changed while backing up {target}")
+
+        _check_sources(sources)
 
         # Only this phase can leave published assets needing a rollback.
         pending = transaction / "pending"

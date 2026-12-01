@@ -238,6 +238,56 @@ def test_minifier_rejects_short_candidate_write(asset_dir, monkeypatch):
     assert {target: target.read_bytes() for target in assets} == assets
 
 
+@pytest.mark.parametrize("change_at", ["generation", "staging"])
+def test_minifier_rejects_source_replacement_before_publication(asset_dir, monkeypatch, change_at):
+    from scripts import minify_static
+
+    css = asset_dir / "source.css"
+    js = asset_dir / "source.js"
+    targets = tuple(asset_dir / name for name in ("critical.css", "dock.css", "player.js"))
+    monkeypatch.setattr(minify_static, "PERSISTENT_CSS", css)
+    monkeypatch.setattr(minify_static, "PERSISTENT_JS", js)
+    monkeypatch.setattr(minify_static, "_asset_targets", lambda: targets)
+    for target in targets:
+        target.write_bytes(b"previous")
+    css.write_text(f".play {{ color: red; }}\n{DOCK_MARKER} */\n.dock {{ color: red; }}", encoding="utf-8")
+    js.write_text('const label = "café";\n', encoding="utf-8")
+    replacement = css.with_suffix(".new")
+    replacement.write_text(
+        f'.play {{ content: "café"; }}\n{DOCK_MARKER} */\n.dock {{ color: blue; }}', encoding="utf-8"
+    )
+    read_text = Path.read_text
+    sync = minify_static._sync
+
+    def replace_during_generation(path, *args, **kwargs):
+        if path == js:
+            replacement.replace(css)
+        return read_text(path, *args, **kwargs)
+
+    def replace_during_staging(path):
+        if path.name == "candidate" and replacement.exists():
+            replacement.replace(css)
+        sync(path)
+
+    with monkeypatch.context() as staging:
+        if change_at == "generation":
+            staging.setattr(Path, "read_text", replace_during_generation)
+        else:
+            staging.setattr(minify_static, "_sync", replace_during_staging)
+        with pytest.raises(OSError, match="Source changed.*source.css"):
+            minify_static.main()
+
+    assert tuple(target.read_bytes() for target in targets) == (b"previous",) * 3
+    assert set(asset_dir.iterdir()) == {css, js, *targets}
+    assert not (asset_dir.parent / ".minify-static-transaction").exists()
+    minify_static.main()
+    assert tuple(target.read_bytes() for target in targets) == (
+        '.play{content:"café"}\n'.encode(),
+        b".dock{color:blue}\n",
+        'const label="café";\n'.encode(),
+    )
+
+
 @pytest.mark.parametrize("change", ["missing", "different-bytes"])
 def test_minifier_skips_transaction_only_for_identical_outputs(asset_dir, monkeypatch, change):
     import os

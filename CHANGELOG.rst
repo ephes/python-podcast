@@ -4,7 +4,8 @@ Changelog
 Unreleased
 ----------
 
-* Preserve generated player assets when a candidate write is incomplete.
+* Preserve generated player assets when a candidate write is incomplete or a
+  CSS or JavaScript source changes during generation or staging.
 
 * Fall back to a full page load when streamed enhanced-navigation HTML contains
   malformed UTF-8, leaving the current page intact until the browser takes over.

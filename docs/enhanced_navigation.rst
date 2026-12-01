@@ -280,7 +280,10 @@ After changing ``persistent-player.js`` or ``persistent-player.css``, run
 reads, publication and recovery. A second invocation exits immediately with an
 error. Retry after the first finishes and leave the lock file in place.
 After recovery, the minifier compares the generated UTF-8 bytes to the current
-outputs. If all three match exactly, it skips the publication transaction.
+outputs. It records both source generations before reading the CSS and JS as
+UTF-8 and rechecks them before marking a publication pending or reporting
+that the outputs are current. If either source changed, rerun with stable
+sources. If all three outputs match exactly, it skips the transaction.
 When any output is missing or differs, it stages all three assets and byte-exact
 recovery copies alongside their destinations. A short candidate write aborts
 staging before the pending marker is written. It copies existing outputs in
