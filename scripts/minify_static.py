@@ -165,8 +165,8 @@ def _finish_transaction(transaction: Path, targets: tuple[Path, ...]) -> None:
                     restored = backup.with_name("restore")
                     restored.unlink(missing_ok=True)
                     shutil.copy(backup, restored)
+                    _sync(restored)
                     os.replace(restored, target)
-                    _sync(target)
                 _sync(target.parent)
             except BaseException as error:
                 scratch = _scratch(target, transaction)

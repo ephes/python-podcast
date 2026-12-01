@@ -561,10 +561,14 @@ def test_minifier_retries_rollback_after_output_parent_sync_fails(asset_dir, mon
     sync = minify_static._sync
     rolling_back = False
     parent_syncs = []
+    rollback_steps = []
 
     def fail_publication(source, target):
         nonlocal rolling_back
         replace(source, target)
+        if source.name == "restore":
+            assert target.read_text() == "previous"
+            rollback_steps.append("replace restore")
         if source.name == "candidate" and target == existing:
             # A power loss can leave both names visible after a cross-directory rename.
             source.write_text("new")
@@ -573,6 +577,11 @@ def test_minifier_retries_rollback_after_output_parent_sync_fails(asset_dir, mon
             raise OSError("synthetic publication failure")
 
     def fail_first_rollback_parent_sync(path):
+        if path.name == "restore":
+            assert path.read_text() == "previous"
+            sync(path)
+            rollback_steps.append("sync restore")
+            return
         if rolling_back and path in (absent_parent, asset_dir):
             parent_syncs.append(path)
             if path == asset_dir and parent_syncs.count(path) == 1:
@@ -586,6 +595,7 @@ def test_minifier_retries_rollback_after_output_parent_sync_fails(asset_dir, mon
     assert "synthetic rollback sync failure" in " ".join(getattr(error.value, "__notes__", ()))
     (transaction,) = journal.iterdir()
     assert (transaction / "pending").exists()
+    assert rollback_steps == ["sync restore", "replace restore"]
     assert (minify_static._scratch(existing, transaction) / "backup").read_text() == "previous"
     assert (minify_static._scratch(absent, transaction) / "absent").exists()
 
@@ -596,6 +606,7 @@ def test_minifier_retries_rollback_after_output_parent_sync_fails(asset_dir, mon
     with pytest.raises(RuntimeError, match="stop after recovery"):
         minify_static.main()
     assert parent_syncs[:4] == [absent_parent, asset_dir, absent_parent, asset_dir]
+    assert rollback_steps == ["sync restore", "replace restore"] * 2
     assert existing.read_text() == "previous"
     assert not journal.exists()
     assert set(asset_dir.iterdir()) == {existing}

@@ -305,9 +305,9 @@ that were previously absent. Before changing any output, rollback checks every
 scratch directory for exactly one recovery record. It accepts a regular backup
 file or an empty regular absence marker, each with a single link. If any record
 is missing, conflicting or invalid, rollback leaves all outputs, the pending
-marker and the recovery files in place. Publication and rollback both sync
-the resulting files and their parent directories before removing the pending
-marker. Recovery files remain available until the marker removal itself has
+marker and the recovery files in place. Rollback syncs each restored copy before
+replacing the live file. Publication and rollback both sync the output parent
+directories before removing the pending marker. Recovery files remain available until the marker removal itself has
 been synced. If the marker is gone on restart, the minifier keeps the current
 generation and syncs the journal before clearing the remaining recovery files.
 

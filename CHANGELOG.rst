@@ -4,6 +4,8 @@ Changelog
 Unreleased
 ----------
 
+* Sync recovered minified assets before replacing live files during rollback.
+
 * Preserve generated player assets when a candidate write is incomplete or a
   CSS or JavaScript source changes during generation or staging.
 
