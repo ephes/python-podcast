@@ -42,12 +42,20 @@ async function main() {
       cancelled++;
     }};
   const reentrant = mode.startsWith('deadline-');
+  const pendingCancel = mode.startsWith('pending-cancel-');
+  let rejectCancel;
+  const cancel = () => {
+    cancelled++;
+    return new Promise((resolve, reject) => { rejectCancel = reject; });
+  };
   const deadlines = new Map();
   let deadlineId = 0;
   let secondSignal;
-  if (reentrant) {
+  if (reentrant || pendingCancel) {
     window.setTimeout = callback => { deadlines.set(++deadlineId, callback); return deadlineId; };
     window.clearTimeout = id => deadlines.delete(id);
+  }
+  if (reentrant) {
     window.htmx = {
       swap() { if (mode === 'deadline-cleanup') dispatch('/stall'); },
       process() { if (mode === 'deadline-process' && swapped) dispatch('/stall'); }
@@ -55,7 +63,7 @@ async function main() {
   }
   if (mode === 'base') paging.replaceWith = () => { assert.equal(window.location.href, 'https://podcast.invalid/page/b'); swapped++; };
   const utf8 = mode.startsWith('utf8-');
-  const deferred = mode !== 'oversize' && !utf8;
+  const deferred = mode !== 'oversize' && !utf8 && !pendingCancel;
   const retired = mode === 'fragment';
   const context = {window, document, URL, AbortController, TextDecoder,
     DOMParser: class {parseFromString(text) { parsed++; parsedText = text; return {getElementById: () => paging, querySelector: () => ({content: mode === 'assets' ? 'other-v2' : 'fixture-v1'})}; }},
@@ -67,6 +75,17 @@ async function main() {
       signal = options.signal;
       if (deferred) return new Promise(resolve => { release = () => resolve(
         new Response('<div id="paging-area">B</div>', {headers: {'content-type': 'text/html'}})); });
+      if (mode === 'pending-cancel-read-error') {
+        return Promise.resolve({
+          ok: true,
+          headers: new Headers({'content-type': 'text/html'}),
+          body: {getReader: () => ({
+            read: () => Promise.reject(new Error('synthetic read failure')),
+            cancel,
+            releaseLock() { responseBody.locked = false; }
+          })}
+        });
+      }
       let chunks = 0;
       const utf8Chunks = [new TextEncoder().encode('<div id="paging-area">Gr'), Uint8Array.of(0xc3)];
       if (mode !== 'utf8-truncated') {
@@ -82,10 +101,12 @@ async function main() {
           if (chunks++ === 4) controller.close();
           else controller.enqueue(new Uint8Array(1024 * 1024).fill(32));
         },
-        cancel() { cancelled++; }
+        cancel() { return pendingCancel ? cancel() : cancelled++; }
       });
       responseBody = body;
-      return Promise.resolve(new Response(body, {headers: {'content-type': 'text/html'}}));
+      const headers = {'content-type': 'text/html'};
+      if (mode === 'pending-cancel-declared') headers['content-length'] = String(3 * 1024 * 1024);
+      return Promise.resolve(new Response(body, {headers}));
     }};
   vm.runInNewContext(fs.readFileSync(process.argv[2], 'utf8'), context);
   const dispatch = (href, options = {}) => {
@@ -96,6 +117,7 @@ async function main() {
     click(event);
     return event;
   };
+  if (mode === 'pending-cancel-read-error') responseBody = {locked: true};
   dispatch('/page/b');
   if (deferred) {
     if (['fragment', 'modified', 'owned'].includes(mode)) assert.equal(dispatch('#comments', {modified: mode === 'modified', owned: mode === 'owned'}).defaultPrevented, undefined);
@@ -103,6 +125,18 @@ async function main() {
   }
   // Drain promise and stream continuations, including fallback/cancellation.
   await new Promise(resolve => setTimeout(resolve, 100));
+  if (pendingCancel) {
+    assert.equal(cancelled, 1, 'refused body must be cancelled');
+    assert.deepEqual(assigned, ['https://podcast.invalid/page/b'], 'fallback must run before cancellation settles');
+    assert.equal(deadlines.size, 0, 'fallback must retire the deadline');
+    assert.equal(signal.aborted, true);
+    assert.equal(responseBody.locked, false);
+    assert.equal(parsed, 0);
+    rejectCancel(new Error('synthetic cancellation failure'));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(assigned.length, 1, 'cleanup rejection must not trigger another fallback');
+    return;
+  }
   if (reentrant) {
     assert.equal(swapped, 1, 'the first swap must finish');
     assert.equal(secondSignal.aborted, false, 'the second request must still be in flight');

@@ -15,6 +15,9 @@ ROOT = Path(__file__).resolve().parents[1]
     "case",
     [
         "oversize",
+        "pending-cancel-declared",
+        "pending-cancel-streamed",
+        "pending-cancel-read-error",
         "fragment",
         "modified",
         "owned",

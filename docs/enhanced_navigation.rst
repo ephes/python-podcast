@@ -59,7 +59,8 @@ incorrect. Oversize bodies and browsers without readable response streams use
 the same single native-navigation fallback. The stream must contain valid UTF-8.
 Characters may span chunks, but malformed sequences and incomplete characters at
 the end of the stream cause the same fallback before any HTML is parsed or
-swapped.
+swapped. For a refused body, stream cancellation starts immediately and the
+native fallback proceeds while cancellation is pending.
 
 A plain native same-document fragment click also retires a pending enhanced
 navigation, so its late response or deadline cannot replace the chosen page.

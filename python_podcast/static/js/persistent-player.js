@@ -1043,12 +1043,22 @@
     }
   }
 
+  function cancelNavigationBody(stream) {
+    if (!stream || typeof stream.cancel !== "function") {
+      return;
+    }
+    try {
+      // The cancellation hook can reject or stay pending independently of navigation.
+      Promise.resolve(stream.cancel()).catch(function () {});
+    } catch (error) {
+      // A synchronous cleanup error must not replace the admission outcome.
+    }
+  }
+
   async function readNavigationHtml(response) {
     var declared = Number(response.headers.get("content-length"));
     if (declared > NAV_MAX_BYTES) {
-      if (response.body) {
-        await response.body.cancel();
-      }
+      cancelNavigationBody(response.body);
       throw new Error("Enhanced navigation HTML exceeds byte budget");
     }
     // Never fall back to text(): it buffers an unbounded body before admission.
@@ -1073,11 +1083,7 @@
         parts.push(decoder.decode(chunk.value, { stream: true }));
       }
     } catch (error) {
-      try {
-        await reader.cancel();
-      } catch (cancelError) {
-        // Preserve the read/admission error even if cancellation also fails.
-      }
+      cancelNavigationBody(reader);
       throw error;
     } finally {
       reader.releaseLock();
