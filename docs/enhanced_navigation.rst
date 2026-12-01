@@ -280,6 +280,10 @@ After changing ``persistent-player.js`` or ``persistent-player.css``, run
 ``just minify-static``. A checkout-local ``.minify-static.lock`` covers source
 reads, publication and recovery. A second invocation exits immediately with an
 error. Retry after the first finishes and leave the lock file in place.
+If closing the lock fails after an earlier error, the earlier error remains
+primary and includes the close failure as a note. If generation completed, the
+close error reports whether the command installed assets or found all outputs
+already current.
 After recovery, the minifier compares the generated UTF-8 bytes to the current
 outputs. It records both source generations before reading the CSS and JS as
 UTF-8 and rechecks them before marking a publication pending or reporting
@@ -307,9 +311,10 @@ file or an empty regular absence marker, each with a single link. If any record
 is missing, conflicting or invalid, rollback leaves all outputs, the pending
 marker and the recovery files in place. Rollback syncs each restored copy before
 replacing the live file. Publication and rollback both sync the output parent
-directories before removing the pending marker. Recovery files remain available until the marker removal itself has
-been synced. If the marker is gone on restart, the minifier keeps the current
-generation and syncs the journal before clearing the remaining recovery files.
+directories before removing the pending marker. The recovery files stay in
+place until the marker removal itself has been synced. If the marker is gone on
+restart, the minifier keeps the current generation and syncs the journal before
+clearing the remaining recovery files.
 
 Before recovery or staging, the command checks all output paths. It lists
 every symlink, hard-linked file or other non-regular output and exits with the

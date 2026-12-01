@@ -60,9 +60,19 @@ def main() -> None:
         targets = _asset_targets()
         _check_outputs(targets)
         _recover(journal, targets)
-        _publish_assets(journal, targets)
-    finally:
-        os.close(lock_fd)
+        installed = _publish_assets(journal, targets)
+    except BaseException as error:
+        try:
+            os.close(lock_fd)
+        except OSError as close_error:
+            error.add_note(f"Could not close the minifier lock: {close_error}")
+        raise
+    else:
+        try:
+            os.close(lock_fd)
+        except OSError as error:
+            status = "were installed" if installed else "were already current"
+            raise RuntimeError(f"Assets {status}. Could not close the minifier lock: {error}") from error
 
 
 def _check_outputs(targets: tuple[Path, ...]) -> None:
@@ -249,12 +259,13 @@ def _check_sources(generations: dict[Path, tuple[int, ...]]) -> None:
             raise OSError(f"Source changed while generating assets: {source}")
 
 
-def _publish_assets(journal: Path, targets: tuple[Path, ...]) -> None:
+def _publish_assets(journal: Path, targets: tuple[Path, ...]) -> bool:
+    """Return whether this publication installed a new set of assets."""
     sources = {path: _asset_generation(path.stat()) for path in (PERSISTENT_CSS, PERSISTENT_JS)}
     assets = {target: text.encode("utf-8") for target, text in minified_assets().items()}
     if all(_matches_output(target, assets[target]) for target in targets):
         _check_sources(sources)
-        return
+        return False
 
     journal.mkdir(mode=0o700)
     transaction = journal / uuid4().hex
@@ -311,6 +322,7 @@ def _publish_assets(journal: Path, targets: tuple[Path, ...]) -> None:
     _recover(journal, targets)
     for target in targets:
         print(f"wrote {target.relative_to(ROOT)}")
+    return True
 
 
 if __name__ == "__main__":

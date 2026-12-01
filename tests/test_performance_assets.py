@@ -829,6 +829,57 @@ def test_minifier_cleanup_failure_does_not_hide_publication_interrupt(asset_dir,
     assert target.read_text() == "previous"
 
 
+@pytest.mark.parametrize("outcome", ["failed", "installed", "current"])
+def test_minifier_reports_outcome_when_lock_close_fails(asset_dir, monkeypatch, outcome):
+    import os
+
+    from scripts import minify_static
+
+    target = asset_dir / "asset"
+    target.write_text("new" if outcome == "current" else "previous")
+    monkeypatch.setattr(minify_static, "_asset_targets", lambda: (target,))
+    monkeypatch.setattr(minify_static, "minified_assets", lambda: {target: "new"})
+    lock_path = asset_dir.parent / ".minify-static.lock"
+    lock_fd = None
+    original_open = os.open
+    original_close = os.close
+    close_failure = OSError("synthetic lock close failure")
+
+    def track_open(path, *args, **kwargs):
+        nonlocal lock_fd
+        fd = original_open(path, *args, **kwargs)
+        if path == lock_path:
+            lock_fd = fd
+        return fd
+
+    def fail_lock_close(fd):
+        original_close(fd)
+        if fd == lock_fd:
+            raise close_failure
+
+    monkeypatch.setattr(os, "open", track_open)
+    monkeypatch.setattr(os, "close", fail_lock_close)
+    if outcome == "failed":
+        staging_failure = OSError("synthetic staged write failure")
+
+        def fail_write(path, data):
+            raise staging_failure
+
+        monkeypatch.setattr(Path, "write_bytes", fail_write)
+        with pytest.raises(OSError, match="staged write failure") as error:
+            minify_static.main()
+        assert error.value is staging_failure
+        assert any(str(close_failure) in note for note in error.value.__notes__)
+        assert target.read_text() == "previous"
+    else:
+        status = "were installed" if outcome == "installed" else "were already current"
+        with pytest.raises(RuntimeError, match=rf"Assets {status}.*lock") as error:
+            minify_static.main()
+        assert error.value.__cause__ is close_failure
+        assert target.read_text() == "new"
+    assert not (asset_dir.parent / ".minify-static-transaction").exists()
+
+
 @pytest.mark.parametrize("pause_at", [2, 3, "kill", "kill-new"], ids=["publish", "restore", "kill", "kill-new"])
 def test_minifier_excludes_other_process_until_recovery(tmp_path, pause_at):
     css = tmp_path / "python_podcast/static/css/persistent-player.css"

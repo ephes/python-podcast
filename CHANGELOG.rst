@@ -5,6 +5,8 @@ Unreleased
 ----------
 
 * Sync recovered minified assets before replacing live files during rollback.
+* Preserve the minifier's original error when closing its lock fails, and
+  report whether assets were installed when lock close fails after success.
 
 * Preserve generated player assets when a candidate write is incomplete or a
   CSS or JavaScript source changes during generation or staging.
