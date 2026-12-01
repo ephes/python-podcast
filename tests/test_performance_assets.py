@@ -205,6 +205,39 @@ def test_minifier_success_publishes_expected_set(asset_dir, monkeypatch):
     assert all(target.stat().st_mode & 0o444 == 0o444 for target in targets)
 
 
+def test_minifier_rejects_short_candidate_write(asset_dir, monkeypatch):
+    from scripts import minify_static
+
+    assets = {asset_dir / f"asset-{number}": f"café {number}\n".encode() for number in range(3)}
+    baseline = {target: f"old {number}\n".encode() for number, target in enumerate(assets)}
+    for target, content in baseline.items():
+        target.write_bytes(content)
+    monkeypatch.setattr(minify_static, "_asset_targets", lambda: tuple(assets))
+    monkeypatch.setattr(
+        minify_static, "minified_assets", lambda: {path: data.decode() for path, data in assets.items()}
+    )
+    write_bytes = Path.write_bytes
+    second_payload = tuple(assets.values())[1]
+
+    def short_write(path, data):
+        if path.name == "candidate" and data == second_payload:
+            # Write one fewer byte than expected, even though the count equals
+            # the number of characters in the source string.
+            return write_bytes(path, data[:-1])
+        return write_bytes(path, data)
+
+    with monkeypatch.context() as staging:
+        staging.setattr(Path, "write_bytes", short_write)
+        with pytest.raises(OSError, match="Short write"):
+            minify_static.main()
+
+    assert {target: target.read_bytes() for target in assets} == baseline
+    assert set(asset_dir.iterdir()) == set(assets)
+    assert not (asset_dir.parent / ".minify-static-transaction").exists()
+    minify_static.main()
+    assert {target: target.read_bytes() for target in assets} == assets
+
+
 @pytest.mark.parametrize("change", ["missing", "different-bytes"])
 def test_minifier_skips_transaction_only_for_identical_outputs(asset_dir, monkeypatch, change):
     import os

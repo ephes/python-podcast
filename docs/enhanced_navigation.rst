@@ -282,7 +282,8 @@ error. Retry after the first finishes and leave the lock file in place.
 After recovery, the minifier compares the generated UTF-8 bytes to the current
 outputs. If all three match exactly, it skips the publication transaction.
 When any output is missing or differs, it stages all three assets and byte-exact
-recovery copies alongside their destinations. It copies existing outputs in
+recovery copies alongside their destinations. A short candidate write aborts
+staging before the pending marker is written. It copies existing outputs in
 bounded chunks from an open regular file and checks each backup's size and
 the source metadata before and after copying. It also rechecks the output
 paths after staging. A detected external edit or replacement aborts staging

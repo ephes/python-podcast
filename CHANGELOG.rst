@@ -4,6 +4,8 @@ Changelog
 Unreleased
 ----------
 
+* Preserve generated player assets when a candidate write is incomplete.
+
 * Fall back to a full page load when streamed enhanced-navigation HTML contains
   malformed UTF-8, leaving the current page intact until the browser takes over.
 * Preserve the deadline of an enhanced navigation started from a swap callback

@@ -263,7 +263,9 @@ def _publish_assets(journal: Path, targets: tuple[Path, ...]) -> None:
                 absent.touch()
                 _sync(absent)
             candidate = scratch / "candidate"
-            candidate.write_bytes(assets[target])
+            payload = assets[target]
+            if candidate.write_bytes(payload) != len(payload):
+                raise OSError(f"Short write while staging {target}")
             candidate.chmod(mode)
             _sync(candidate)
             _sync(scratch)
