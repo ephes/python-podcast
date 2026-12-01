@@ -90,6 +90,17 @@ passed), the suite without e2e on Python 3.15.2 and 3.14 (862 passed each),
 all e2e browser tests (179 passed), the core media gate (7 passed) and
 Sphinx ``-W``.
 
+Deployed ``7da0ea6`` over ``40a81e6`` on 2026-12-01 at 14:02 (owner release
+approval in chat the same day). No task result was ``READY`` or ``RUNNING``
+before it; ``just pyinfra-check python_podcast production`` showed only the
+source sync; ops-control ran at ``6f635abb``. Verified after it: the host's
+``uv.lock`` and the installed ``django_cast-0.2.70`` name ``eebb9409``; both
+units are active with new PIDs and ``NRestarts=0``; ``manage.py check``
+shows only the two allauth deprecation warnings; ``/show/``, an episode, the
+MP3 and M4A feeds, ``/cms/login/``, ``robots.txt`` and
+``/.well-known/nodeinfo`` answered 200 and the episode page serves the new
+player bundle; the journal of both units held no warning after the restart.
+
 Rollback: the sequence under "2026-11-18" below with the commit before this
 change, including the clean static rebuild (the older Vite manifests would
 otherwise stay behind). No database step is needed.
