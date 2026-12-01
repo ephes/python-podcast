@@ -1154,6 +1154,7 @@
     fetch(url, fetchOptions)
       .then(function (response) {
         if (!isCurrent()) {
+          cancelNavigationBody(response.body);
           return null; // superseded by a newer navigation, or already handed back
         }
         var requested = new URL(url, window.location.href);

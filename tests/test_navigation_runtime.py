@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
         "pending-cancel-declared",
         "pending-cancel-streamed",
         "pending-cancel-read-error",
+        "late-superseded",
         "fragment",
         "modified",
         "owned",

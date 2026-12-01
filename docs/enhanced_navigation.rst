@@ -67,13 +67,13 @@ navigation, so its late response or deadline cannot replace the chosen page.
 Modified clicks and links owned by htmx, forms, downloads or another target keep
 their normal behavior without cancelling the pending navigation.
 
-Starting another navigation aborts the request of the previous one. An aborted,
-superseded navigation never triggers the full-load fallback; only the current
-navigation can hand over to the browser. Browsers without ``AbortController``
-keep the deadline and the fallback but cannot cancel the download. Each
-navigation owns its deadline. If a synchronous swap callback starts another
-navigation, the first swap finishes connecting its content and leaves focus and
-the new deadline to the newer navigation.
+Starting another navigation aborts the previous request when the browser
+supports transport abort. Only the current navigation can hand over to the
+browser. If a response arrives after its navigation has retired, the unused
+body is cancelled before reading headers, including in browsers without
+``AbortController``. Each navigation owns its deadline. If a synchronous swap
+callback starts another navigation, the first swap finishes connecting its
+content and leaves focus and the deadline to the newer navigation.
 
 Other navigation owners
 -----------------------

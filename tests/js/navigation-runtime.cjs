@@ -63,9 +63,12 @@ async function main() {
   }
   if (mode === 'base') paging.replaceWith = () => { assert.equal(window.location.href, 'https://podcast.invalid/page/b'); swapped++; };
   const utf8 = mode.startsWith('utf8-');
+  const superseded = mode === 'late-superseded';
+  let staleReads = 0;
+  let staleHeaders = 0;
   const deferred = mode !== 'oversize' && !utf8 && !pendingCancel;
   const retired = mode === 'fragment';
-  const context = {window, document, URL, AbortController, TextDecoder,
+  const context = {window, document, URL, AbortController: superseded ? undefined : AbortController, TextDecoder,
     DOMParser: class {parseFromString(text) { parsed++; parsedText = text; return {getElementById: () => paging, querySelector: () => ({content: mode === 'assets' ? 'other-v2' : 'fixture-v1'})}; }},
     fetch: (url, options) => {
       if (url.endsWith('/stall')) {
@@ -73,6 +76,17 @@ async function main() {
         return new Promise(() => {});
       }
       signal = options.signal;
+      if (superseded && url.endsWith('/page/c')) {
+        return Promise.resolve(new Response('<div id="paging-area">C</div>', {headers: {'content-type': 'text/html'}}));
+      }
+      if (superseded) {
+        return new Promise(resolve => {
+          release = () => resolve({
+            body: new ReadableStream({pull() { staleReads++; }, cancel}, {highWaterMark: 0}),
+            get headers() { staleHeaders++; return new Headers({'content-type': 'text/html'}); }
+          });
+        });
+      }
       if (deferred) return new Promise(resolve => { release = () => resolve(
         new Response('<div id="paging-area">B</div>', {headers: {'content-type': 'text/html'}})); });
       if (mode === 'pending-cancel-read-error') {
@@ -119,12 +133,31 @@ async function main() {
   };
   if (mode === 'pending-cancel-read-error') responseBody = {locked: true};
   dispatch('/page/b');
+  if (superseded) {
+    dispatch('/page/c');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(swapped, 1, 'the newer response must own the swap');
+  }
   if (deferred) {
     if (['fragment', 'modified', 'owned'].includes(mode)) assert.equal(dispatch('#comments', {modified: mode === 'modified', owned: mode === 'owned'}).defaultPrevented, undefined);
     release();
   }
   // Drain promise and stream continuations, including fallback/cancellation.
   await new Promise(resolve => setTimeout(resolve, 100));
+  if (superseded) {
+    assert.equal(signal, undefined);
+    assert.equal(cancelled, 1, 'the unused body must be cancelled without a transport abort');
+    assert.equal(staleReads, 0);
+    assert.equal(staleHeaders, 0);
+    assert.equal(parsed, 1);
+    assert.equal(parsedText, '<div id="paging-area">C</div>');
+    assert.equal(swapped, 1);
+    assert.equal(window.location.href, 'https://podcast.invalid/page/c');
+    rejectCancel(new Error('synthetic stale cancellation failure'));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(assigned, []);
+    return;
+  }
   if (pendingCancel) {
     assert.equal(cancelled, 1, 'refused body must be cancelled');
     assert.deepEqual(assigned, ['https://podcast.invalid/page/b'], 'fallback must run before cancellation settles');

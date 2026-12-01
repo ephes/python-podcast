@@ -9,6 +9,8 @@ Unreleased
 
 * Start the full-page fallback immediately when enhanced navigation rejects
   a response body whose cancellation is still pending.
+* Cancel unread response bodies that arrive after an enhanced navigation has
+  been superseded, including when transport abort is unavailable.
 * Fall back to a full page load when streamed enhanced-navigation HTML contains
   malformed UTF-8, leaving the current page intact until the browser takes over.
 * Preserve the deadline of an enhanced navigation started from a swap callback
