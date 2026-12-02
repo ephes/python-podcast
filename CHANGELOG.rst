@@ -4,6 +4,11 @@ Changelog
 Unreleased
 ----------
 
+* Remove the unused cookiecutter-django Docker setup (``compose/``) and
+  its Docker pages ``docs/docker_ec2.rst`` and ``docs/pycharm/``. Deployments go
+  through ops-control. ``scripts/prod_backup.py`` and ``docs/install.rst`` say
+  that the legacy backup producer needed that setup.
+
 * Relock django-cast to the 0.2.70 release (develop ``eebb9409``, tag
   ``0.2.70``, from ``766c225f``): gallery modal renditions and navigation
   after image deletions, transcript and media sync robustness and smaller

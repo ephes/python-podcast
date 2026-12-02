@@ -195,9 +195,10 @@ See ``docs/deploy.rst`` for source selection and prerequisites.
 Docker
 ^^^^^^
 
-See detailed `cookiecutter-django Docker documentation`_.
-
-.. _`cookiecutter-django Docker documentation`: http://cookiecutter-django.readthedocs.io/en/latest/deployment-with-docker.html
+The site does not run in Docker. The cookiecutter-django Docker setup
+(``compose/``, its EC2 and PyCharm notes) was removed on 2026-12-02; it had not
+been used since production moved to Ansible and then ops-control deploys.
+Deployments go through ops-control (above).
 
 Webmentions
 -----------

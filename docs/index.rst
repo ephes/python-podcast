@@ -15,11 +15,9 @@ Contents:
    deploy
    login_rate_limits
    enhanced_navigation
-   docker_ec2
    convert-show-notes-runbook
    known-speaker-runbook
    fediverse
-   pycharm/configuration
 
 
 

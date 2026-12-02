@@ -140,7 +140,10 @@ Legacy transfer helper
 
 Prefer ``commands.py production-db-to-local`` for current installations. The
 independent ``python -m scripts.prod_to_local`` helper is retained for the legacy
-``site/scripts/prod_backup.py`` producer. Importing it performs no work. It reads
+``site/scripts/prod_backup.py`` producer. That producer needs the
+cookiecutter Docker setup (``compose/``, ``production.yml``), which was removed on
+2026-12-02 and unused since production moved to Ansible and then ops-control
+deploys, so it no longer works against the live site. Importing it performs no work. It reads
 ``PRODUCTION_HOST``, ``PRODUCTION_USERNAME``, ``DATABASE_NAME`` and ``POSTGRES_USER``
 from the environment (or ``.env`` when explicitly run). Database names follow the
 maintained restore allowance: lowercase letters/digits/underscores, starting with
