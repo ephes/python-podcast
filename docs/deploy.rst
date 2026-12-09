@@ -86,6 +86,38 @@ chromium`` and run ``just test-e2e``. Before deploying, also check the new froze
 environment with production settings and ``migrate --plan`` against PostgreSQL,
 and retain a fresh database backup and the previous commit/lock for rollback.
 
+2026-12-09 django-cast 0ef9514f and the newsletter (kept off)
+-------------------------------------------------------------
+
+``579f3c7`` relocks django-cast ``develop`` from ``eebb9409`` to ``0ef9514f``
+(nothing else in the lock changed) and adds the newsletter integration of
+``docs/newsletter.rst``. django-cast adds the migration
+``cast.0095_newsletter`` (new tables only). The newsletter stays off on both
+hosts: no sender is allowed in the mailgun-relay policy yet, and turning it on
+sends real confirmation mails. Local gates on PostgreSQL 17: prek on the
+changed files, ``makemigrations --check`` and ``migrate`` on SQLite, the suite
+without e2e (869 passed, 1 skipped; the four tests in
+``tests/test_dev_recipes.py`` fail in the agent environment on ``bd8ec91`` as
+well and are unrelated), Sphinx ``-W``.
+
+Deployed ``579f3c7`` on 2026-12-09 to staging (18:12 UTC, last recorded
+deploy there ``c479cb3``) and then to production (18:14 UTC, over ``12effdc``;
+the range also ships ``bd8ec91``, docs and update checks only) with ``just deploy-one python_podcast
+staging`` and ``just deploy-one python_podcast production`` from ops-control
+``f82335dd``; both ``pyinfra-check`` plans changed only the source sync. A
+production database backup ran before (Echoport run 8231); no task result was
+``READY`` or ``RUNNING``. Verified on both hosts: the host's ``uv.lock``
+names ``0ef9514f``, ``0095_newsletter`` is applied, no newsletter settings
+row exists (off by default) and no subscriber; web and worker units active with
+``NRestarts=0`` and no warning in their journals; ``/show/`` answers 200
+without a signup form, ``/cast/newsletter/subscribe/show/`` answers 404 and
+the privacy policy has the "Newsletter" section; on production an episode page
+and the feed answered 200.
+
+Rollback: the sequence under "2026-11-18" below with ``12effdc``. The newsletter
+tables can stay; to remove them, run ``migrate cast 0094_previous_transcript_version`` before deploying the
+old commit (restore point: Echoport run 8231).
+
 2026-12-09 pp theme title and canonical
 ---------------------------------------
 

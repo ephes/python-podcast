@@ -65,17 +65,24 @@ Per environment, staging first:
    expired unconfirmed signups only on a later signup for the same podcast or
    through this command, and the privacy policy promises automatic deletion
    after the seven days. ops-control has no such timer yet.
-5. In the Wagtail admin (**Settings → Newsletter settings**) set the sender,
+5. Staging is a nightly copy of production, and its restore scrub
+   (ops-control ``pyinfra_support/staging_copies.py``) empties only sessions
+   and comment data. Before production has subscribers, the scrub also deletes
+   the newsletter subscribers, issues and deliveries and turns
+   ``cast_newslettersettings.enabled`` off; otherwise staging gets real
+   addresses and production's enabled settings. ops-control has no such step
+   yet.
+6. In the Wagtail admin (**Settings → Newsletter settings**) set the sender,
    the imprint URL (``https://python-podcast.de/impressum/``), the privacy URL
    (``https://python-podcast.de/datenschutzerklaerung/#newsletter``), language
    ``de`` and
    *Only when an editor presses "Send newsletter"*. Then tick
    **Newsletter enabled**.
-6. Sign up on ``/show/`` with an address you control and confirm it. Open an
+7. Sign up on ``/show/`` with an address you control and confirm it. Open an
    episode's **Newsletter** action and use **Send test mail** to check the
    sender and the ``List-Unsubscribe`` headers. The test mail's unsubscribe
    link carries a placeholder token and removes nothing.
-7. On staging only, with your address as the only confirmed subscriber, use
+8. On staging only, with your address as the only confirmed subscriber, use
    **Send newsletter** for one episode, follow the unsubscribe link in that
    mail and check that the address is gone from **Newsletter subscribers**.
    On production, check removal with the subscriber list after unsubscribing
