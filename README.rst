@@ -148,6 +148,10 @@ See ``docs/enhanced_navigation.rst`` for the strict transcript-fetch oracle.
 Dependency security updates (Unreleased)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+The lockfile updates Django from 6.1.2 to 6.1.4, the
+`December security release <https://www.djangoproject.com/weblog/2026/dec/02/security-releases/>`_.
+Production picks up the patch on the next site deploy using this lockfile.
+
 The lockfile updates Tornado from 6.5.10 to 6.6 for folded-header and chunked-body
 denial of service (GHSA-pcg2-g6cj-q92c, GHSA-r4j5-9xpp-3985) and unsafe
 capture-based redirects (GHSA-pw9p-v7r6-gx4p). Tornado is pulled in by the

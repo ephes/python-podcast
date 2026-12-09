@@ -4,6 +4,9 @@ Changelog
 Unreleased
 ----------
 
+* Update the production lockfile to Django 6.1.4 for the December security
+  fixes and test the minimum patch level on the 6.1 line.
+
 * Clear all cell outputs and execution counts in
   ``notebooks/accesslog.ipynb`` and ``notebooks/access_log_utf8_bug.ipynb``.
   The outputs listed visitor IP addresses (with geolocation) from an access log.
