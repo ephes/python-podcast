@@ -75,6 +75,32 @@ chromium`` and run ``just test-e2e``. Before deploying, also check the new froze
 environment with production settings and ``migrate --plan`` against PostgreSQL,
 and retain a fresh database backup and the previous commit/lock for rollback.
 
+2026-12-09 Django 6.1.4
+-----------------------
+
+``uv.lock`` moves Django from 6.1.2 to 6.1.4 (Django security release of
+2026-12-02); the lock on the host differed from ``c479cb3`` only in the Django
+entry. Django 6.1.4 ships the same app migration files as 6.1.2, and the site
+adds none. Local gates on PostgreSQL 17: prek, the Webmention tests with
+migrations (62 passed), the suite without e2e (863 passed, 1 skipped) and all
+e2e browser tests (``just test-e2e``, 179 passed).
+
+Deployed ``c479cb3`` over ``7da0ea6`` (the last recorded deploy; the host's
+``uv.lock`` matched it) on 2026-12-09 to staging (13:21 UTC) and then to
+production (13:23 UTC) from ops-control with ``just deploy-one python_podcast
+staging`` and then ``just deploy-one python_podcast`` (exact command; without a HOST
+argument ops-control deploys this service to production). The range also ships
+``3a7a33a`` (removal of the unused cookiecutter Docker setup and its docs) and
+``445764f`` (cleared notebook outputs); neither affects the running site.
+Verified on both hosts: ``django-6.1.4.dist-info`` installed;
+``showmigrations --plan`` shows 364 applied and none pending, as before the
+deploy; both units active with ``NRestarts=0`` one minute after the restart;
+no warning in either journal; ``/show/`` and an episode page answered 200.
+
+Rollback: the sequence under "2026-11-18" below with ``445764f`` (its
+``uv.lock`` equals the one deployed before, Django 6.1.2). No database step is
+needed; the deploy applied no migration.
+
 2026-12-01 django-cast 0.2.70
 -----------------------------
 
