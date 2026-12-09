@@ -21,6 +21,13 @@
   {% endif %}
 {% endblock robots %}
 
+{# Posts and episodes point to their absolute detail URL, without query #}
+{# parameters such as tracking tags. #}
+{% block meta %}
+  {{ block.super }}
+  <link rel="canonical" href="{{ absolute_page_url }}">
+{% endblock meta %}
+
 {# Provide a complete <title> (the pp base block contains the <title> tag, so #}
 {# emitting plain text here would replace it and leave the page title-less). #}
 {% block title %}<title>{{ page.title }}</title>{% endblock title %}

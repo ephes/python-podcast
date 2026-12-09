@@ -3,6 +3,7 @@ Base settings to build other settings files upon.
 """
 
 import environ
+from django.utils.csp import CSP
 
 ROOT_DIR = environ.Path(__file__) - 3  # (python_podcast/config/settings/base.py - 3 = python_podcast/)
 APPS_DIR = ROOT_DIR.path("python_podcast")
@@ -31,6 +32,7 @@ DJANGO_APPS = [
     "django.contrib.staticfiles",
     # 'django.contrib.humanize', # Handy template tags
     "django.contrib.admin",
+    "django.contrib.sitemaps",
 ]
 THIRD_PARTY_APPS = [
     "crispy_forms",  # Form layouts
@@ -52,6 +54,7 @@ THIRD_PARTY_APPS = [
     "wagtail.contrib.forms",
     "wagtail.contrib.settings",
     "wagtail.contrib.redirects",
+    "wagtail.contrib.sitemaps",
     "wagtail.embeds",
     "wagtail.sites",
     "wagtail.users",
@@ -84,6 +87,8 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 MIDDLEWARE = [
     "python_podcast.core.webmention_discovery.WebmentionDiscoveryMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Content-Security-Policy-Report-Only (SECURE_CSP_REPORT_ONLY below)
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -489,3 +494,36 @@ INDIEWEB_RATE_LIMITS = {
 }
 # Status-token holders see verification status only, without submitted URLs.
 INDIEWEB_WEBMENTION_STATUS_PUBLIC = True
+
+# CONTENT SECURITY POLICY
+# ------------------------------------------------------------------------------
+# A first, measured policy: browsers report violations to /csp-report/
+# (python_podcast.core.csp) and block nothing. Tighten it from the logged
+# reports before switching any directive to SECURE_CSP (docs/csp.rst).
+PODLOVE_CDN = "https://cdn.podlove.org"
+PLAUSIBLE = "https://plausible.io"
+# Media files: CloudFront (AWS_S3_CUSTOM_DOMAIN) for images and audio, and the
+# bucket host of MEDIA_URL.
+CSP_MEDIA_SOURCES = [f"https://{AWS_S3_CUSTOM_DOMAIN}", f"https://{AWS_STORAGE_BUCKET_NAME}.s3.amazonaws.com"]
+SECURE_CSP_REPORT_ONLY = {
+    "default-src": [CSP.SELF],
+    # Theme and player bundles (Vite manifests) are served from /static/.
+    "script-src": [CSP.SELF, PLAUSIBLE, PODLOVE_CDN],
+    # The themes load their deferred stylesheets with onload="this.media='all'";
+    # allow exactly that handler.
+    "script-src-attr": [CSP.UNSAFE_HASHES, "'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='"],
+    "style-src": [CSP.SELF, CSP.UNSAFE_INLINE, PODLOVE_CDN],
+    "img-src": [CSP.SELF, "data:", "https:"],
+    "media-src": [CSP.SELF, *CSP_MEDIA_SOURCES],
+    "font-src": [CSP.SELF, "data:", PODLOVE_CDN],
+    "connect-src": [CSP.SELF, PLAUSIBLE, PODLOVE_CDN, *CSP_MEDIA_SOURCES],
+    "frame-src": [CSP.SELF, PODLOVE_CDN],
+    "object-src": [CSP.NONE],
+    "base-uri": [CSP.SELF],
+    # The Wagtail page preview frames the site from its own origin.
+    "frame-ancestors": [CSP.SELF],
+    "form-action": [CSP.SELF],
+    "report-uri": ["/csp-report/"],
+}
+# Per gunicorn worker; see python_podcast/core/csp.py.
+CSP_REPORT_LOG_LIMIT_PER_MINUTE = env.int("CSP_REPORT_LOG_LIMIT_PER_MINUTE", default=30)

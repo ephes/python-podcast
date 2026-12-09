@@ -1,6 +1,16 @@
 from django.http import HttpRequest, HttpResponse
+from django.urls import reverse
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_http_methods
+from wagtail.models import Site
+
+
+def sitemap_url(request: HttpRequest) -> str:
+    """Absolute sitemap URL on the Wagtail site's host, like the sitemap entries."""
+    site = Site.find_for_request(request)
+    if site is None:
+        return request.build_absolute_uri(reverse("sitemap"))
+    return f"{site.root_url}{reverse('sitemap')}"
 
 
 @require_http_methods(["GET", "HEAD"])
@@ -21,6 +31,8 @@ def robots_txt(request: HttpRequest) -> HttpResponse:
             "Disallow: /*?*&tag_facets=",
             "Disallow: /*?category_facets=",
             "Disallow: /*?*&category_facets=",
+            "",
+            f"Sitemap: {sitemap_url(request)}",
         ]
     )
     return HttpResponse(f"{content}\n", content_type="text/plain; charset=utf-8")

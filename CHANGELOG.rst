@@ -4,6 +4,19 @@ Changelog
 Unreleased
 ----------
 
+* Finish issue #27 in the pp theme: posts without an episode get a canonical
+  link, follow-up list pages (``?page=2``) point to themselves instead of
+  page 1, and transcripts render with a pp template whose canonical is the
+  episode transcript URL (``/transcripts/html/<pk>/`` without an episode is
+  ``noindex``). Add ``/sitemap.xml`` with the live, public pages, without
+  shows marked ``noindex`` and their pages and without the redirecting site
+  root, and name it in robots.txt. See ``docs/seo.rst``.
+
+* Send a ``Content-Security-Policy-Report-Only`` header on every response
+  (PP-6) and log the violation reports posted to ``/csp-report/`` with size,
+  per-request and per-minute limits. Nothing is blocked yet. See
+  ``docs/csp.rst``.
+
 * Relock django-cast to develop ``d46a0a64`` (from ``0ef9514f``): gallery
   signatures stay correct when two changes to the same gallery's images run
   at once on PostgreSQL (the gallery row is locked before the membership is

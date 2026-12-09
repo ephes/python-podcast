@@ -7,9 +7,12 @@ from django.views.generic import RedirectView, TemplateView
 from wagtail import urls as wagtail_urls
 from wagtail.admin import urls as wagtailadmin_urls
 from wagtail.api.v2.views import PagesAPIViewSet
+from wagtail.contrib.sitemaps.views import sitemap
 from wagtail.documents import urls as wagtaildocs_urls
 
+from python_podcast.core import csp
 from python_podcast.core import views as core_views
+from python_podcast.core.sitemaps import IndexablePagesSitemap
 from python_podcast.pp import views as pp_views
 from python_podcast.users import password_reset
 
@@ -27,6 +30,10 @@ PagesAPIViewSet.schema = None
 urlpatterns = [
     path("indieweb/", include("python_podcast.core.webmention_urls")),
     path("robots.txt", core_views.robots_txt, name="robots_txt"),
+    # Content-Security-Policy-Report-Only reports (docs/csp.rst)
+    path("csp-report/", csp.csp_report, name="csp_report"),
+    # Indexable Wagtail pages only, see docs/seo.rst
+    path("sitemap.xml", sitemap, {"sitemaps": {"pages": IndexablePagesSitemap}}, name="sitemap"),
     # path("", TemplateView.as_view(template_name="pages/home.html"), name="home"),
     path("", RedirectView.as_view(url="/show/"), name="home"),
     path(

@@ -19,6 +19,8 @@ Contents:
    known-speaker-runbook
    fediverse
    newsletter
+   seo
+   csp
 
 
 

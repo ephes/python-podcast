@@ -827,7 +827,7 @@ Wagtail 8.1 upgrade considerations, checked for this site:
 * Pages with an ``ajax_template`` now send ``Vary: X-Requested-With``. No page
   model of this site or django-cast defines one.
 * Sitemaps include all locales with ``WAGTAIL_I18N_ENABLED``, which is off;
-  the site serves no Wagtail sitemap.
+  the sitemap (``docs/seo.rst``) lists the default locale only.
 * Redirects are only auto-created when live pages move or are renamed, not
   drafts (``WAGTAILREDIRECTS_AUTO_CREATE = "always"`` restores the old
   behaviour). The default is kept.
