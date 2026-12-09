@@ -1,5 +1,4 @@
 import logging
-from tempfile import SpooledTemporaryFile
 
 import sentry_sdk
 from sentry_sdk.integrations.django import DjangoIntegration

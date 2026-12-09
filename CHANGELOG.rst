@@ -4,6 +4,17 @@ Changelog
 Unreleased
 ----------
 
+* Move the S3 media storage class to ``python_podcast.core.storage`` and point
+  the ``default``, ``production`` and ``cast_public_transcripts`` aliases at
+  it. The aliases named ``config.settings.local.CustomS3Boto3Storage``, so the
+  first use of a storage in staging or production imported the development
+  settings, which set ``debug`` in the shared template options to ``True``.
+  The storage properties stay the same (``public-read``, no overwrite of
+  existing keys). The class no longer carries the ``_save_content`` override,
+  which django-storages 1.14 never calls. A test resolves the three aliases
+  with synthetic production settings in a fresh process and checks that
+  template debug stays off.
+
 * Relock django-cast to develop ``0ef9514f`` (0.2.71 development, from
   ``eebb9409``): the newsletter with double opt-in and one-click unsubscribe,
   and the December Django security minimums. Adds migrations for the

@@ -324,48 +324,13 @@ AWS_EXPIRY = 60 * 60 * 24 * 7
 control = "max-age=%d, s-maxage=%d, must-revalidate" % (AWS_EXPIRY, AWS_EXPIRY)
 AWS_S3_OBJECT_PARAMETERS = {"CacheControl": control}
 
-from storages.backends.s3boto3 import S3Boto3Storage
-
-
-class CustomS3Boto3Storage(S3Boto3Storage):
-    """
-    This is our custom version of S3Boto3Storage that fixes a bug in
-    boto3 where the passed in file is closed upon upload.
-
-    https://github.com/boto/boto3/issues/929
-    https://github.com/matthewwithanm/django-imagekit/issues/391
-    """
-
-    file_overwrite = False
-    default_acl = "public-read"
-
-    def _save_content(self, obj, content, parameters):
-        """
-        We create a clone of the content file as when this is passed to boto3
-        it wrongly closes the file upon upload where as the storage backend
-        expects it to still be open
-        """
-        # Seek our content back to the start
-        content.seek(0, os.SEEK_SET)
-
-        # Create a temporary file that will write to disk after a specified size
-        content_autoclose = SpooledTemporaryFile()
-
-        # Write our original content into our copy that will be closed by boto3
-        content_autoclose.write(content.read())
-
-        # Upload the object which will auto close the content_autoclose instance
-        super()._save_content(obj, content_autoclose, parameters)
-
-        # Cleanup if this is fixed upstream our duplicate should always close
-        if not content_autoclose.closed:
-            content_autoclose.close()
-
-
+# Backends must live outside config.settings: Django imports them by dotted
+# path at runtime, and importing a settings module there re-runs its
+# assignments (local.py, for example, turns on template debug).
 STORAGES = {
-    "default": {"BACKEND": "config.settings.local.CustomS3Boto3Storage"},
+    "default": {"BACKEND": "python_podcast.core.storage.CustomS3Boto3Storage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
-    "production": {"BACKEND": "config.settings.local.CustomS3Boto3Storage"},
+    "production": {"BACKEND": "python_podcast.core.storage.CustomS3Boto3Storage"},
     "backup": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
         "OPTIONS": {
@@ -375,7 +340,7 @@ STORAGES = {
     # Published transcript artifacts (Podlove/WebVTT/DOTe) are intentionally
     # public for this podcast: feeds link to Django transcript endpoints and the
     # underlying objects already live in the public media bucket.
-    "cast_public_transcripts": {"BACKEND": "config.settings.local.CustomS3Boto3Storage"},
+    "cast_public_transcripts": {"BACKEND": "python_podcast.core.storage.CustomS3Boto3Storage"},
     # Private, non-public-served storage for django-cast contributor voice
     # references and the known-speaker suggestion sidecar. These must never be
     # publicly reachable, so they live on the server filesystem (not the public
