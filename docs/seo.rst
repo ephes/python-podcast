@@ -25,9 +25,9 @@ one ``<link rel="canonical">``:
   without an episode. Both themes render that URL with ``noindex, follow``
   and without a canonical link, because it has no episode to point to.
 
-``bootstrap5`` comes from cast-bootstrap5; ``python_podcast/templates/cast/
-bootstrap5/blog_list_of_posts.html`` and ``transcript.html`` extend its
-templates for the list and transcript rules. The list URL comes from the
+``bootstrap5`` comes from cast-bootstrap5. For the list and transcript rules,
+two templates in ``python_podcast/templates/cast/bootstrap5/`` extend its
+templates: ``blog_list_of_posts.html`` and ``transcript.html``. The list URL comes from the
 ``pp_list_canonical_url`` tag (``python_podcast/pp/templatetags/pp_seo.py``)
 in both themes.
 
