@@ -86,6 +86,46 @@ chromium`` and run ``just test-e2e``. Before deploying, also check the new froze
 environment with production settings and ``migrate --plan`` against PostgreSQL,
 and retain a fresh database backup and the previous commit/lock for rollback.
 
+2026-12-09 django-cast d46a0a64 (gallery signature lock, editor placeholders)
+-----------------------------------------------------------------------------
+
+``cea6bee`` moves django-cast ``develop`` from ``0ef9514f`` to ``d46a0a64`` in
+``uv.lock`` (one line) and adds the CHANGELOG entry. The range ships three
+django-cast commits: the gallery row lock before signature refreshes (a
+demonstrated PostgreSQL race of two changes to one gallery), editor API
+placeholders for stored paragraphs with inline media, and the explicit SHA-256
+Voxhelm token fingerprint. No migration, settings, template, static file or
+other dependency change.
+
+Local gates: pytest on PostgreSQL 17 (Python 3.15.2): 874 passed, 1 skipped.
+
+Deployed ``cea6bee`` over ``6054911`` on 2026-12-09 to staging (20:00 UTC)
+and production (20:05 UTC) with ``just deploy-one python_podcast <host>`` from
+ops-control ``8c392667``, with ``PROJECTS_ROOT`` at the parent of a clean
+detached checkout of ``cea6bee``, each under the shared deploy lock of the host
+held from the baseline check to the end of verification. Under the lock,
+before deploy-one: all 362 tracked files of ``6054911`` matched on the host
+(the only exact match among the recent commits); a file-level rsync dry run
+with the deploy's excludes transferred only ``CHANGELOG``, ``uv.lock`` and
+``docs/deploy.rst``; ``just pyinfra-check`` showed the source sync and the
+steps it triggers (uv sync, migrate without migrations, collectstatic, search
+index, restarts). No task result was ``READY`` or ``RUNNING``; the db worker
+was stopped before deploy-one and no ``RUNNING`` row appeared. Results:
+staging 22 and production 22 changed operations, no error. Verified on both hosts: ``uv.lock`` names ``d46a0a64`` and the venv's
+django-cast ``direct_url.json`` names commit ``d46a0a64``; web and worker run
+with new PIDs started after the deploy, ``NRestarts=0``, and the journals of
+the new invocations hold no warning; ``/`` redirected to ``/show/``; ``/show/``, an episode, the mp3 feed,
+``/cms/login/`` and ``robots.txt`` answered 200.
+
+Rollback to ``6054911``, under the shared deploy lock of each host: stop
+``python-podcast-db-worker.service`` (no task was ``READY`` or ``RUNNING`` before this
+deploy; requeue a ``RUNNING`` row left by the stop only for an idempotent
+task), then ``just pyinfra-check python_podcast <host>`` and ``just deploy-one python_podcast
+<host>`` with ``PROJECTS_ROOT`` at the parent of a clean detached checkout of
+``6054911``. Verify the venv's django-cast ``direct_url.json`` names
+``0ef9514f``, new PIDs for both units and the smoke checks. No database or
+static step: the range has no migration and no static file change.
+
 2026-12-09 S3 storage backend outside the settings package
 ----------------------------------------------------------
 
