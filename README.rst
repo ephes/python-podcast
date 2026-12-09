@@ -18,6 +18,18 @@ Moved to settings_.
 
 .. _settings: http://cookiecutter-django.readthedocs.io/en/latest/settings.html
 
+Episode titles and bookmarks
+---------------------------
+
+In the ``pp`` theme, the episode “Testfolge” appears in browser tabs and
+bookmarks as “Testfolge (python-podcast)”. Set the SEO title in Wagtail's
+Promote tab to replace the episode name in that label. The episode list also
+uses its SEO title when set and its page title otherwise.
+
+Episode pages point to their absolute detail URL as canonical, including when
+a visitor follows a link with tracking parameters. Both the list and its
+episodes use the show's ``noindex`` setting for their robots directive.
+
 Basic Commands
 --------------
 

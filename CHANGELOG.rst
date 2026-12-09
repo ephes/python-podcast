@@ -4,6 +4,11 @@ Changelog
 Unreleased
 ----------
 
+* In the pp theme, use the SEO or page title with the ``(python-podcast)``
+  suffix for episode bookmarks and publish the canonical episode URL without
+  query parameters. The episode list falls back to its page title when its
+  SEO title is empty.
+
 * Clear all cell outputs and execution counts in
   ``notebooks/accesslog.ipynb`` and ``notebooks/access_log_utf8_bug.ipynb``.
   The outputs listed visitor IP addresses (with geolocation) from an access log.
