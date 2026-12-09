@@ -4,6 +4,17 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to develop ``d46a0a64`` (from ``0ef9514f``): gallery
+  signatures stay correct when two changes to the same gallery's images run
+  at once on PostgreSQL (the gallery row is locked before the membership is
+  read; an add that races with an image deletion or with clearing an image's
+  galleries can still leave another gallery's signature stale), and the
+  editor API returns stored paragraphs
+  with inline media as placeholders that keep them unchanged on PATCH. The
+  Voxhelm token fingerprint is now an explicit SHA-256 HMAC; a Voxhelm
+  settings page opened before the deploy asks for a reload when it changes
+  the token. No migration.
+
 * Move the S3 media storage class to ``python_podcast.core.storage`` and point
   the ``default``, ``production`` and ``cast_public_transcripts`` aliases at
   it. The aliases named ``config.settings.local.CustomS3Boto3Storage``, so the
