@@ -4,6 +4,13 @@ Changelog
 Unreleased
 ----------
 
+* Clear all cell outputs and execution counts in
+  ``notebooks/accesslog.ipynb`` and ``notebooks/access_log_utf8_bug.ipynb``.
+  The outputs listed visitor IP addresses (with geolocation) from an access log.
+  Two commented-out lines in ``accesslog.ipynb`` now use the documentation
+  address ``192.0.2.1``. Older commits still contain the data; the history was
+  not rewritten.
+
 * Remove the unused cookiecutter-django Docker setup (``compose/``) and
   its Docker pages ``docs/docker_ec2.rst`` and ``docs/pycharm/``. Deployments go
   through ops-control. ``scripts/prod_backup.py`` and ``docs/install.rst`` say
