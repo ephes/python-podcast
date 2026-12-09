@@ -12,8 +12,8 @@ Unreleased
   shows marked ``noindex`` and their pages and without the redirecting site
   root, and name it in robots.txt. See ``docs/seo.rst``.
 
-* Send a ``Content-Security-Policy-Report-Only`` header on every response
-  (PP-6) and log the violation reports posted to ``/csp-report/`` with size,
+* Send a ``Content-Security-Policy-Report-Only`` header on the responses of
+  the Django views (PP-6) and log the violation reports posted to ``/csp-report/`` with size,
   per-request and per-minute limits. Nothing is blocked yet. See
   ``docs/csp.rst``.
 

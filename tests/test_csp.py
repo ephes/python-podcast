@@ -264,7 +264,10 @@ def test_oversized_reports_are_refused_without_logging(client, csp_log):
     assert csp_log.records == []
 
 
-def test_report_logging_is_rate_limited(client, csp_log, settings):
+def test_report_logging_is_rate_limited(client, csp_log, settings, monkeypatch):
+    from python_podcast.core import csp
+
+    monkeypatch.setattr(csp.time, "monotonic", lambda: 120.0)  # one minute throughout
     settings.CSP_REPORT_LOG_LIMIT_PER_MINUTE = 3
     payload = {"csp-report": {"document-uri": "https://python-podcast.de/", "effective-directive": "img-src"}}
     for _ in range(10):
@@ -315,11 +318,12 @@ def test_locations_keep_only_known_same_origin_prefixes(client, csp_log, documen
     assert "SECRET" not in message
 
 
-def test_concurrent_admissions_respect_the_budget(settings):
+def test_concurrent_admissions_respect_the_budget(settings, monkeypatch):
     import threading
 
     from python_podcast.core import csp
 
+    monkeypatch.setattr(csp.time, "monotonic", lambda: 120.0)  # one minute throughout
     settings.CSP_REPORT_LOG_LIMIT_PER_MINUTE = 5
     csp._budget.reset()
     results = []
@@ -403,3 +407,11 @@ def test_production_settings_report_and_do_not_enforce(tmp_path):
         "media_src": ["'self'", "https://cdn.example.invalid", "https://test-only.s3.amazonaws.com"],
         "report_uri": ["/csp-report/"],
     }
+
+
+def test_report_endpoint_opts_out_of_atomic_requests(settings):
+    from python_podcast.core import csp
+
+    assert settings.DATABASES["default"]["ATOMIC_REQUESTS"]
+    assert "default" in csp.csp_report._non_atomic_requests
+    assert csp.csp_report.csrf_exempt

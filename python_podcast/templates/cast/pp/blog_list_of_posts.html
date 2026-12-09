@@ -2,6 +2,7 @@
 {% load wagtailcore_tags %}
 {% load django_vite %}
 {% load static %}
+{% load pp_seo %}
 
 {% block robots %}
   {% if blog.noindex %}
@@ -13,9 +14,9 @@
 
 {% block meta %}
   {{ block.super }}
-  {# Follow-up pages (?page=N) are their own canonical page. Filtered lists #}
-  {# are closed to crawlers in robots.txt and point to the unfiltered list. #}
-  <link rel="canonical" href="{{ canonical_url }}{% if page_number > 1 and not has_active_filters %}?page={{ page_number }}{% endif %}">
+  {# Follow-up pages (?page=N) are their own canonical page, filtered lists #}
+  {# point to the unfiltered list (docs/seo.rst). #}
+  <link rel="canonical" href="{% pp_list_canonical_url %}">
 {% endblock %}
 
 {% block title %}<title>{{ page.seo_title|default:page.title }}</title>{% endblock %}

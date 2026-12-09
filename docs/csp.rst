@@ -1,13 +1,16 @@
 Content Security Policy (report-only)
 =====================================
 
-Every response carries a ``Content-Security-Policy-Report-Only`` header built
-by Django's ``ContentSecurityPolicyMiddleware`` from ``SECURE_CSP_REPORT_ONLY``
-in ``config/settings/base.py`` (PP-6). Browsers **block nothing** under this
+Every response of the Django views (pages, feeds, admin) carries a
+``Content-Security-Policy-Report-Only`` header built by Django's
+``ContentSecurityPolicyMiddleware`` from ``SECURE_CSP_REPORT_ONLY`` in
+``config/settings/base.py`` (PP-6). Static files served by WhiteNoise and the
+HTTP-to-HTTPS redirects of ``SecurityMiddleware`` are answered before the
+middleware and carry no header. Browsers **block nothing** under this
 policy; they report what it would block. The site sets no enforcing policy
 (``SECURE_CSP`` stays empty). A view that sets its own
 ``Content-Security-Policy`` header keeps it; the middleware does not overwrite
-it. Static files served by WhiteNoise get no CSP header.
+it.
 
 The first policy:
 
@@ -70,7 +73,8 @@ as origins only. User info, query strings and fragments are never logged.
 Each worker process logs at most ``CSP_REPORT_LOG_LIMIT_PER_MINUTE`` reports
 per minute (default 30); one notice marks the rest of that worker's minute as
 suppressed. The budget is counted in memory, so the endpoint never writes to
-the cache or the database.
+the cache or the database, and it opts out of ``ATOMIC_REQUESTS`` so a report
+opens no database connection.
 
 Reading the reports on staging or production::
 

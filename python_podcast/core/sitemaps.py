@@ -13,7 +13,7 @@ Locations use the Wagtail ``Site`` hostname, like the canonical links of the
 pages. See docs/seo.rst.
 """
 
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from django.db.models import Q
 from django.urls import Resolver404, resolve
@@ -40,7 +40,9 @@ class IndexablePagesSitemap(Sitemap):
 
 def _served_by_wagtail(location: str) -> bool:
     try:
-        match = resolve(urlsplit(location).path)
+        # Locations are percent-encoded (Unicode slugs); Django resolves the
+        # decoded request path.
+        match = resolve(unquote(urlsplit(location).path))
     except Resolver404:
         return False
     return match.func is wagtail_views.serve

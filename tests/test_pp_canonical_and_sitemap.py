@@ -72,6 +72,10 @@ def test_episode_has_one_canonical(client, show):
         ({"page": "2", "utm_source": "test"}, "http://testserver/show/?page=2"),
         ({"page": "3"}, "http://testserver/show/?page=3"),
         ({"page": "2", "tag_facets": "python"}, "http://testserver/show/"),
+        ({"page": "2", "date_after": "2020-01-01"}, "http://testserver/show/"),
+        ({"page": "2", "date_before": "2099-01-01"}, "http://testserver/show/"),
+        ({"page": "2", "search": "Beitrag"}, "http://testserver/show/"),
+        ({"page": "2", "date_after": "", "tag_facets": ""}, "http://testserver/show/?page=2"),
     ],
 )
 def test_list_follow_up_pages_are_their_own_canonical(client, show, query, expected):
@@ -144,10 +148,13 @@ def test_sitemap_lists_only_indexable_live_pages(client, site_root, show):
     archive.add_child(instance=Episode(title="Alt", slug="alt", owner=owner))
     # A sibling of the noindex show stays listed.
     site_root.add_child(instance=Podcast(title="Archiv 2", slug="archiv-2", template_base_dir="pp", owner=owner))
+    # Unicode slugs are percent-encoded in the sitemap and still served by Wagtail.
+    show.add_child(instance=Post(title="Über Python", slug="über-python", owner=owner))
 
     # The site root "/" redirects to /show/, so Wagtail never serves it.
     assert sitemap_locations(client) == {
         "http://testserver/show/",
         "http://testserver/show/folge/",
         "http://testserver/archiv-2/",
+        "http://testserver/show/%C3%BCber-python/",
     }

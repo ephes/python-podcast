@@ -14,9 +14,11 @@ Every page the ``pp`` theme renders for a show has exactly one
   parameters such as ``utm_source``;
 * the episode list points to itself. Follow-up pages (``?page=2``) point to
   themselves with only the ``page`` parameter, page 1 points to the list
-  without parameters. Filtered lists (``tag_facets``, ``category_facets``,
-  ``date_facets``) point to the unfiltered list; robots.txt closes them to
-  crawlers anyway;
+  without parameters. Filtered lists point to the unfiltered list: any
+  non-empty parameter of the list's filters counts, including the facets
+  (``tag_facets``, ``category_facets``, ``date_facets``, which robots.txt
+  closes to crawlers), the date range (``date_after``, ``date_before``),
+  ``search`` and the ordering ``o``. Tracking parameters are ignored;
 * the episode transcript ``/<show>/<episode>/transcript/`` points to itself.
   The same transcript is also reachable as ``/transcripts/html/<pk>/``
   without an episode. The ``pp`` theme renders that URL with
