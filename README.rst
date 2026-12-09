@@ -19,7 +19,7 @@ Moved to settings_.
 .. _settings: http://cookiecutter-django.readthedocs.io/en/latest/settings.html
 
 Episode titles and bookmarks
----------------------------
+----------------------------
 
 In the ``pp`` theme, the episode “Testfolge” appears in browser tabs and
 bookmarks as “Testfolge (python-podcast)”. Set the SEO title in Wagtail's
