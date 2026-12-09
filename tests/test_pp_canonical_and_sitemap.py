@@ -76,6 +76,8 @@ def test_episode_has_one_canonical(client, show):
         ({"page": "2", "date_before": "2099-01-01"}, "http://testserver/show/"),
         ({"page": "2", "search": "Beitrag"}, "http://testserver/show/"),
         ({"page": "2", "date_after": "", "tag_facets": ""}, "http://testserver/show/?page=2"),
+        ({"page": "2", "search_source": "x"}, "http://testserver/show/?page=2"),
+        ("page=2&search=Beitrag&search=", "http://testserver/show/?page=2"),
     ],
 )
 def test_list_follow_up_pages_are_their_own_canonical(client, show, query, expected):
@@ -84,7 +86,8 @@ def test_list_follow_up_pages_are_their_own_canonical(client, show, query, expec
         post.tags.add("python")
         post.save_revision().publish()
 
-    assert canonicals(client.get("/show/", query)) == [expected]
+    response = client.get(f"/show/?{query}") if isinstance(query, str) else client.get("/show/", query)
+    assert canonicals(response) == [expected]
 
 
 @pytest.fixture

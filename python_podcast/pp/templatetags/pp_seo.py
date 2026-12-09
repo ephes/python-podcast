@@ -10,16 +10,20 @@ register = template.Library()
 
 
 def _filters_active(request: Any, filterset: Any) -> bool:
-    """True when a query parameter of the list's filterset has a value.
+    """True when a filter of the list receives a non-empty value.
 
-    Range filters use suffixed parameters (``date_after``, ``date_before``), so a
-    parameter counts when it is a filter name or starts with ``<name>_``.
+    The values are read through the filter form's widgets, like the filterset
+    itself does: range filters read ``date_after`` and ``date_before``, a
+    repeated parameter counts with its last value, and parameters the form
+    does not read (tracking tags) are ignored.
     """
-    names = list(getattr(filterset, "filters", None) or ())
-    for key, values in request.GET.lists():
-        if not any(value for value in values):
-            continue
-        if any(key == name or key.startswith(f"{name}_") for name in names):
+    form = getattr(filterset, "form", None)
+    if form is None:
+        return False
+    for name, field in form.fields.items():
+        value = field.widget.value_from_datadict(request.GET, {}, form.add_prefix(name))
+        values = value if isinstance(value, (list, tuple)) else [value]
+        if any(item not in (None, "") for item in values):
             return True
     return False
 

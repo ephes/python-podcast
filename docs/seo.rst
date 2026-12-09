@@ -14,8 +14,9 @@ Every page the ``pp`` theme renders for a show has exactly one
   parameters such as ``utm_source``;
 * the episode list points to itself. Follow-up pages (``?page=2``) point to
   themselves with only the ``page`` parameter, page 1 points to the list
-  without parameters. Filtered lists point to the unfiltered list: any
-  non-empty parameter of the list's filters counts, including the facets
+  without parameters. Filtered lists point to the unfiltered list: a filter
+  counts when its form widget reads a non-empty value, as the filterset does
+  (the last value of a repeated parameter), including the facets
   (``tag_facets``, ``category_facets``, ``date_facets``, which robots.txt
   closes to crawlers), the date range (``date_after``, ``date_before``),
   ``search`` and the ordering ``o``. Tracking parameters are ignored;
