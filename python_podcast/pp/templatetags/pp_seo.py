@@ -8,36 +8,29 @@ from django import template
 
 register = template.Library()
 
+# Parameters that never change the list: campaign and click tracking.
+TRACKING_PARAMETERS = frozenset({"fbclid", "gclid", "mc_cid", "mc_eid", "msclkid"})
 
-def _filters_active(request: Any, filterset: Any) -> bool:
-    """True when a filter of the list receives a non-empty value.
 
-    The values are read through the filter form's widgets, like the filterset
-    itself does: range filters read ``date_after`` and ``date_before``, a
-    repeated parameter counts with its last value, and parameters the form
-    does not read (tracking tags) are ignored.
+def _only_paginated(request: Any) -> bool:
+    """True when the query holds nothing but ``page`` and tracking parameters.
+
+    Any other parameter, even an empty one, may filter, search or order the
+    list, so the page is not treated as a plain follow-up page.
     """
-    form = getattr(filterset, "form", None)
-    if form is None:
-        return False
-    for name, field in form.fields.items():
-        value = field.widget.value_from_datadict(request.GET, {}, form.add_prefix(name))
-        values = value if isinstance(value, (list, tuple)) else [value]
-        if any(item not in (None, "") for item in values):
-            return True
-    return False
+    return all(key == "page" or key.startswith("utm_") or key in TRACKING_PARAMETERS for key in request.GET.keys())
 
 
 @register.simple_tag(takes_context=True)
 def pp_list_canonical_url(context: Any) -> str:
-    """The list URL, with ``?page=N`` for unfiltered follow-up pages.
+    """The list URL, with ``?page=N`` for plain follow-up pages.
 
-    Filtered lists, including searches and orderings, point to the unfiltered
-    list; robots.txt closes the facet filters to crawlers.
+    Lists with other parameters (filters, searches, orderings) point to the
+    unfiltered list; robots.txt closes the facet filters to crawlers.
     """
     url = context["canonical_url"]
     page_number = context.get("page_number") or 1
     request = context.get("request")
-    if page_number > 1 and request is not None and not _filters_active(request, context.get("filterset")):
+    if page_number > 1 and request is not None and _only_paginated(request):
         return f"{url}?page={page_number}"
     return url

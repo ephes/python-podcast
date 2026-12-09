@@ -14,12 +14,11 @@ Every page the ``pp`` theme renders for a show has exactly one
   parameters such as ``utm_source``;
 * the episode list points to itself. Follow-up pages (``?page=2``) point to
   themselves with only the ``page`` parameter, page 1 points to the list
-  without parameters. Filtered lists point to the unfiltered list: a filter
-  counts when its form widget reads a non-empty value, as the filterset does
-  (the last value of a repeated parameter), including the facets
-  (``tag_facets``, ``category_facets``, ``date_facets``, which robots.txt
-  closes to crawlers), the date range (``date_after``, ``date_before``),
-  ``search`` and the ordering ``o``. Tracking parameters are ignored;
+  without parameters. Only ``page`` and tracking parameters (``utm_*``,
+  ``gclid``, ``fbclid``, ``msclkid``, ``mc_cid``, ``mc_eid``) are allowed for
+  that; a list with any other parameter, even an empty one, points to the
+  unfiltered list. That covers the facets (closed to crawlers in robots.txt),
+  the date range, searches and orderings;
 * the episode transcript ``/<show>/<episode>/transcript/`` points to itself.
   The same transcript is also reachable as ``/transcripts/html/<pk>/``
   without an episode. The ``pp`` theme renders that URL with
