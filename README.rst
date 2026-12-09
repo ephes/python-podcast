@@ -29,8 +29,8 @@ uses its SEO title when set and its page title otherwise.
 Posts and episode pages point to their absolute detail URL as canonical,
 including when a visitor follows a link with tracking parameters. Both the list
 and its episodes use the show's ``noindex`` setting for their robots directive.
-Follow-up list pages, transcripts and ``/sitemap.xml`` are described in
-``docs/seo.rst``.
+Follow-up list pages, transcripts (also in the default ``bootstrap5`` theme)
+and ``/sitemap.xml`` are described in ``docs/seo.rst``.
 
 Basic Commands
 --------------

@@ -1,14 +1,15 @@
 Canonical links and sitemap
 ===========================
 
-Search engines should index each page of the ``pp`` theme under one URL
-(issue #27). The theme and ``/sitemap.xml`` follow these rules.
+Search engines should index each page of the show under one URL
+(issue #27). The site's default theme ``bootstrap5`` (what crawlers see), the
+``pp`` theme and ``/sitemap.xml`` follow these rules.
 
 Canonical links
 ---------------
 
-Every page the ``pp`` theme renders for a show has exactly one
-``<link rel="canonical">``:
+Every page the ``bootstrap5`` and ``pp`` themes render for a show has exactly
+one ``<link rel="canonical">``:
 
 * posts and episodes point to their absolute detail URL, without query
   parameters such as ``utm_source``;
@@ -21,9 +22,14 @@ Every page the ``pp`` theme renders for a show has exactly one
   the date range, searches and orderings;
 * the episode transcript ``/<show>/<episode>/transcript/`` points to itself.
   The same transcript is also reachable as ``/transcripts/html/<pk>/``
-  without an episode. The ``pp`` theme renders that URL with
-  ``noindex, follow`` and without a canonical link, because it has no episode
-  to point to.
+  without an episode. Both themes render that URL with ``noindex, follow``
+  and without a canonical link, because it has no episode to point to.
+
+``bootstrap5`` comes from cast-bootstrap5; ``python_podcast/templates/cast/
+bootstrap5/blog_list_of_posts.html`` and ``transcript.html`` extend its
+templates for the list and transcript rules. The list URL comes from the
+``pp_list_canonical_url`` tag (``python_podcast/pp/templatetags/pp_seo.py``)
+in both themes.
 
 Page and episode canonicals use the hostname of the Wagtail ``Site``. The
 transcript canonical uses the request host, like the "View transcript" link on
@@ -36,7 +42,8 @@ Robots directive
 ----------------
 
 A show's ``noindex`` setting (Wagtail's Promote tab) applies to the show,
-its posts and episodes and their transcripts.
+its posts and episodes and their transcripts. ``pp`` writes ``index, follow``
+on indexable pages, ``bootstrap5`` writes no robots tag there.
 
 Sitemap
 -------

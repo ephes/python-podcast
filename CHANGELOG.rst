@@ -4,15 +4,16 @@ Changelog
 Unreleased
 ----------
 
-* Finish issue #27 in the pp theme: posts without an episode get a canonical
-  link, follow-up list pages (``?page=2``) point to themselves instead of
-  page 1 when the query holds only ``page`` and tracking parameters (any other
+* Finish issue #27 in the pp theme and in the default bootstrap5 theme. In
+  pp, posts without an episode get a canonical link. In both themes,
+  follow-up list pages (``?page=2``) point to themselves instead of page 1
+  when the query holds only ``page`` and tracking parameters (any other
   parameter, even an empty one, keeps the unfiltered list as canonical), and
-  transcripts render with a pp template whose canonical is the
-  episode transcript URL (``/transcripts/html/<pk>/`` without an episode is
-  ``noindex``). Add ``/sitemap.xml`` with the live, public pages, without
-  shows marked ``noindex`` and their pages and without the redirecting site
-  root, and name it in robots.txt. See ``docs/seo.rst``.
+  transcripts point to the episode transcript URL as canonical
+  (``/transcripts/html/<pk>/`` without an episode is ``noindex``); pp gets
+  its own transcript template. Add ``/sitemap.xml`` with the live, public
+  pages, without shows marked ``noindex`` and their pages and without the
+  redirecting site root, and name it in robots.txt. See ``docs/seo.rst``.
 
 * Send a ``Content-Security-Policy-Report-Only`` header on the responses of
   the Django views (PP-6) and log the violation reports posted to ``/csp-report/`` with size,

@@ -1,4 +1,7 @@
-"""Canonical links of the pp theme and the sitemap (issue #27, see docs/seo.rst)."""
+"""Canonical links of the pp and bootstrap5 themes and the sitemap (issue #27, docs/seo.rst).
+
+bootstrap5 is the site's default theme, pp the python-podcast theme visitors can select.
+"""
 
 import json
 import xml.etree.ElementTree as ET
@@ -32,10 +35,18 @@ def site_root(db, settings, monkeypatch):
     return home
 
 
+THEMES = pytest.mark.parametrize("theme", ["pp", "bootstrap5"])
+
+
 @pytest.fixture
-def show(site_root):
+def theme():
+    return "pp"
+
+
+@pytest.fixture
+def show(site_root, theme):
     owner = UserFactory()
-    show = site_root.add_child(instance=Podcast(title="Show", slug="show", template_base_dir="pp", owner=owner))
+    show = site_root.add_child(instance=Podcast(title="Show", slug="show", template_base_dir=theme, owner=owner))
     return show
 
 
@@ -50,6 +61,7 @@ def robots(response):
     return [tag["content"] for tag in head.select('meta[name="robots"]')]
 
 
+@THEMES
 def test_post_without_episode_has_one_canonical(client, show):
     show.add_child(instance=Post(title="Ankündigung", slug="ankuendigung", owner=show.owner))
 
@@ -58,6 +70,7 @@ def test_post_without_episode_has_one_canonical(client, show):
     assert canonicals(response) == ["http://testserver/show/ankuendigung/"]
 
 
+@THEMES
 def test_episode_has_one_canonical(client, show):
     show.add_child(instance=Episode(title="Folge", slug="folge", owner=show.owner))
 
@@ -80,6 +93,7 @@ def test_episode_has_one_canonical(client, show):
         ({"page": "2", "gclid": "x", "utm_medium": "mail"}, "http://testserver/show/?page=2"),
     ],
 )
+@THEMES
 def test_list_follow_up_pages_are_their_own_canonical(client, show, query, expected):
     for num in range(12):  # three pages of five posts
         post = show.add_child(instance=Post(title=f"Beitrag {num}", slug=f"beitrag-{num}", owner=show.owner))
@@ -104,24 +118,27 @@ def episode_with_transcript(show, monkeypatch):
     return episode, transcript
 
 
-def test_episode_transcript_points_to_itself(client, episode_with_transcript):
+@THEMES
+def test_episode_transcript_points_to_itself(client, theme, episode_with_transcript):
     response = client.get("/show/folge/transcript/", {"utm_source": "test"})
 
     assert canonicals(response) == ["http://testserver/show/folge/transcript/"]
-    assert robots(response) == ["index, follow"]
+    assert robots(response) == (["index, follow"] if theme == "pp" else [])
     assert "Hallo" in response.content.decode()
 
 
-def test_transcript_without_episode_stays_out_of_the_index(client, episode_with_transcript):
+@THEMES
+def test_transcript_without_episode_stays_out_of_the_index(client, theme, episode_with_transcript):
     _, transcript = episode_with_transcript
 
-    # Without a post the site theme applies; select pp for this request.
-    response = client.get(f"/transcripts/html/{transcript.pk}/", {"theme": "pp"})
+    # Without a post the site theme applies; select the theme for this request.
+    response = client.get(f"/transcripts/html/{transcript.pk}/", {"theme": theme})
 
     assert canonicals(response) == []
     assert robots(response) == ["noindex, follow"]
 
 
+@THEMES
 def test_transcript_of_noindex_show_is_noindex(client, show, episode_with_transcript):
     show.noindex = True
     show.save_revision().publish()

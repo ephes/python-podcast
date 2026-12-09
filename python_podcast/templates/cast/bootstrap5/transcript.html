@@ -1,0 +1,14 @@
+{% extends "cast/bootstrap5/transcript.html" %}
+
+{# Same rules as the pp transcript (docs/seo.rst): the episode transcript URL #}
+{# is canonical; /transcripts/html/<pk>/ without an episode stays out of the #}
+{# index. #}
+{% block meta %}
+  {{ block.super }}
+  {% if not episode or blog.noindex %}
+    <meta name="robots" content="noindex, follow">
+  {% endif %}
+  {% if episode and episode_transcript_url %}
+    <link rel="canonical" href="{{ episode_transcript_url }}">
+  {% endif %}
+{% endblock meta %}

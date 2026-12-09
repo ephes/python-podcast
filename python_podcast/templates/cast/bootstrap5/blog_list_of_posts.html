@@ -1,6 +1,17 @@
 {% extends "cast/bootstrap5/blog_list_of_posts.html" %}
 {% load wagtailcore_tags %}
 {% load cast_audio_player %}
+{% load pp_seo %}
+
+{# Follow-up pages (?page=N) are their own canonical page, lists with other #}
+{# parameters point to the unfiltered list (docs/seo.rst). The upstream meta #}
+{# block renders canonical_url, so it gets the list URL of this page. #}
+{% block meta %}
+  {% pp_list_canonical_url as list_canonical_url %}
+  {% with canonical_url=list_canonical_url %}
+    {{ block.super }}
+  {% endwith %}
+{% endblock meta %}
 
 {% block hero_canvas %}<canvas id="heroCanvas"></canvas>{% endblock hero_canvas %}
 
