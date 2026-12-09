@@ -86,6 +86,31 @@ chromium`` and run ``just test-e2e``. Before deploying, also check the new froze
 environment with production settings and ``migrate --plan`` against PostgreSQL,
 and retain a fresh database backup and the previous commit/lock for rollback.
 
+2026-12-09 S3 storage backend outside the settings package
+----------------------------------------------------------
+
+``6054911`` moves ``CustomS3Boto3Storage`` to ``python_podcast.core.storage``.
+The ``default``, ``production`` and ``cast_public_transcripts`` aliases named
+``config.settings.local``, so resolving a storage on a host imported the
+development settings and set template ``debug`` to ``True``. No migration and
+no lock change. Local checks: prek on the changed files,
+``tests/test_transcript_storage_config.py`` and ``tests/test_production_*.py``
+(38 passed, 4 skipped).
+
+Deployed ``6054911`` on 2026-12-09 to staging (19:21 UTC, over ``579f3c7``)
+and then to production (19:23 UTC, over ``579f3c7``; the range also ships the
+docs commit ``7b826d8``) with ``just deploy-one python_podcast staging`` and
+``just deploy-one python_podcast production`` from ops-control ``e6236138``;
+both ``pyinfra-check`` plans changed only the source sync. No database backup:
+code only. Verified on both hosts: web and worker units active with
+``NRestarts=0`` and no warning in their journals; with the host settings module
+the three aliases resolve to ``python_podcast.core.storage.CustomS3Boto3Storage``,
+template ``debug`` and the engine's debug stay ``False`` after resolving them
+and ``config.settings.local`` is not imported; ``/show/`` and the mp3 feed
+answer 200.
+
+Rollback: the sequence under "2026-11-18" below with ``7b826d8``.
+
 2026-12-09 django-cast 0ef9514f and the newsletter (kept off)
 -------------------------------------------------------------
 
