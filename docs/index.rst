@@ -18,6 +18,7 @@ Contents:
    convert-show-notes-runbook
    known-speaker-runbook
    fediverse
+   newsletter
 
 
 

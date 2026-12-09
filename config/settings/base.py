@@ -143,6 +143,9 @@ TASKS = {
         "BACKEND": "django_tasks_db.DatabaseBackend",
     },
 }
+# Newsletter confirmation mails and mailings run on the transcript worker
+# (python-podcast-db-worker), so signups do not wait for the mail server.
+CAST_NEWSLETTER_TASK_BACKEND = "cast_transcripts"
 
 # GENERAL
 # ------------------------------------------------------------------------------

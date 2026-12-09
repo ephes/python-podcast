@@ -1,4 +1,5 @@
 {% load wagtailcore_tags %}
+{% load pp_newsletter %}
 {# Blog index identity + filter. Lives INSIDE #paging-area (included by both #}
 {# blog_list_of_posts.html and the htmx paging partial) so it stays correct #}
 {# under both list pagination and enhanced cross-page navigation, instead of #}
@@ -13,6 +14,20 @@
     <h2>Feed</h2>
     <a href="{% url "cast:latest_entries_feed" slug=blog.slug %}">Link to RSS feed</a>
   </section>
+  {# Renders nothing while the site's newsletter is off (Wagtail: Settings > #}
+  {# Newsletter settings) or the podcast has view restrictions, so the show #}
+  {# page carries no signup offer then. #}
+  {% pp_newsletter_signup_form blog as newsletter_form %}
+  {% if newsletter_form %}
+    <section class="pp-newsletter" aria-labelledby="pp-newsletter-heading">
+      <h2 id="pp-newsletter-heading" lang="de">Neue Folgen per Mail</h2>
+      {{ newsletter_form }}
+      <p class="pp-newsletter-privacy" lang="de">
+        Die Adresse wird nur für diesen Newsletter verwendet. Was gespeichert und wann es gelöscht wird, steht unter
+        <a href="{% url "dsgvo" %}#newsletter">Newsletter in der Datenschutzerklärung</a>.
+      </p>
+    </section>
+  {% endif %}
 </header>
 {% if filterset %}
   <hr>

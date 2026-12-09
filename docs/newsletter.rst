@@ -1,0 +1,86 @@
+Newsletter
+==========
+
+The site uses django-cast's newsletter (double opt-in, one-click unsubscribe,
+no tracking; see ``docs/features/newsletter.rst`` in django-cast). Listeners
+get one mail per new episode of the podcast they subscribed to.
+
+What this site adds
+-------------------
+
+* ``python_podcast/templates/cast/pp/_blog_header.html`` puts the signup form
+  of the current podcast under the heading "Neue Folgen per Mail", with a short
+  privacy note and a link to the "Newsletter" section of the privacy policy
+  (``/datenschutzerklaerung/#newsletter``). The header is part of the full
+  page and of the htmx paging partial, so paging keeps the form. While the
+  newsletter is off, or when the podcast has view restrictions (django-cast's
+  signup page answers 404 for those), ``pp_newsletter_signup_form`` renders
+  nothing and the section is left out.
+* ``python_podcast/templates/cast/pp/newsletter/base.html`` renders the
+  signup, confirmation and unsubscribe pages in the pp layout (``noindex``).
+  The pp layout declares ``en-US`` for the whole site, German pages
+  included; page titles keep that. The signup form carries the language of
+  the template django-cast rendered, the page content that language when
+  django-cast has all newsletter pages in it.
+  Other themes fall back to django-cast's standalone shell.
+* ``CAST_NEWSLETTER_TASK_BACKEND = "cast_transcripts"`` (``config/settings/base.py``):
+  confirmation mails and mailings run on the existing transcript worker
+  (``python-podcast-db-worker``, ``db_worker --backend cast_transcripts``),
+  which ops-control deploys and restarts with the site. Tests run the alias
+  with the immediate backend.
+* The privacy policy (``pages/dsgvo.html``) describes the stored data, the
+  pending period (``CAST_NEWSLETTER_PENDING_DAYS``, 7 days, after which
+  unconfirmed signups are deleted automatically) and the signup
+  rate window (``CAST_NEWSLETTER_SIGNUP_RATE_WINDOW``, at most one hour);
+  ``tests/test_newsletter.py`` fails if these defaults change.
+
+Mail goes through the project's mail backend (Anymail's Mailgun backend,
+``MAILGUN_API_URL`` pointing at the self-hosted mailgun-relay in production).
+The signup rate limit uses the file-based cache, whose ``add`` is not atomic;
+django-cast logs that the limit is best effort.
+
+State
+-----
+
+The newsletter is **off** on staging and production ("Newsletter enabled" is
+unticked in **Settings → Newsletter settings**). It stays off until a sender
+address is allowed for the site in the mailgun-relay policy: turning it on
+also enables the signup page, and every signup sends a real confirmation mail
+from the configured sender. A signup-only mode without mail does not exist.
+
+Turning it on
+-------------
+
+Per environment, staging first:
+
+1. The relay policy (ops-control, ``allowed_from_addresses`` of the site's
+   token) allows the chosen sender, and its domain has SPF and DKIM with
+   ``List-Unsubscribe`` and ``List-Unsubscribe-Post`` among the signed
+   headers. Production and staging use different senders.
+2. The owners have checked the "Newsletter" section of the privacy policy,
+   in particular whether it should name the mail delivery route.
+3. The worker runs: ``systemctl status python-podcast-db-worker``.
+4. ``python manage.py newsletter_cleanup`` runs at least daily on the host
+   (for example a systemd timer from ops-control). django-cast deletes
+   expired unconfirmed signups only on a later signup for the same podcast or
+   through this command, and the privacy policy promises automatic deletion
+   after the seven days. ops-control has no such timer yet.
+5. In the Wagtail admin (**Settings → Newsletter settings**) set the sender,
+   the imprint URL (``https://python-podcast.de/impressum/``), the privacy URL
+   (``https://python-podcast.de/datenschutzerklaerung/#newsletter``), language
+   ``de`` and
+   *Only when an editor presses "Send newsletter"*. Then tick
+   **Newsletter enabled**.
+6. Sign up on ``/show/`` with an address you control and confirm it. Open an
+   episode's **Newsletter** action and use **Send test mail** to check the
+   sender and the ``List-Unsubscribe`` headers. The test mail's unsubscribe
+   link carries a placeholder token and removes nothing.
+7. On staging only, with your address as the only confirmed subscriber, use
+   **Send newsletter** for one episode, follow the unsubscribe link in that
+   mail and check that the address is gone from **Newsletter subscribers**.
+   On production, check removal with the subscriber list after unsubscribing
+   from the first real mailing.
+
+To turn it off again, untick **Newsletter enabled**: the form disappears from
+the show page and the signup page answers 404; links in mails already sent
+keep working.

@@ -4,6 +4,17 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to develop ``0ef9514f`` (0.2.71 development, from
+  ``eebb9409``): the newsletter with double opt-in and one-click unsubscribe,
+  and the December Django security minimums. Adds migrations for the
+  newsletter tables.
+* Offer "Neue Folgen per Mail" on the show page of the pp theme once the
+  newsletter is enabled in Wagtail's newsletter settings, render the
+  confirmation and unsubscribe pages in the pp layout, run newsletter tasks
+  on the transcript worker (``cast_transcripts``) and describe the newsletter
+  in the privacy policy. The newsletter stays off until a sender is allowed;
+  see ``docs/newsletter.rst``.
+
 * ``docs/deploy.rst`` runs the dependency-update test suite on PostgreSQL;
   the show-notes row-lock tests fail on SQLite.
 

@@ -50,3 +50,22 @@ h1, h2, h3, h4, h5, h6 {
     margin-inline: 0.45em;
     color: var(--cast-text-light, #8a8a8a);
 }
+
+/* django-cast newsletter: signup on the show page and its confirmation and
+   unsubscribe pages (cast/pp/newsletter/base.html). */
+.pp-newsletter input[type="email"],
+.cast-newsletter input[type="email"] {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 24rem;
+    font: inherit;
+}
+
+.cast-newsletter-note,
+.pp-newsletter-privacy {
+    font-size: 0.875rem;
+}
+
+.cast-newsletter-error {
+    color: #b91c1c;
+}
