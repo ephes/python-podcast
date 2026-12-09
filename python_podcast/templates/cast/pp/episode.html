@@ -1,7 +1,10 @@
 {% extends "./post.html" %}
 
+{% block title %}<title>{{ page.seo_title|default:page.title }} (python-podcast)</title>{% endblock title %}
+
 {% block meta %}
   {{ block.super }}
+  <link rel="canonical" href="{{ absolute_page_url }}">
   {% if episode.podcast_audio %}
     <!-- Twitter Player Card -->
     <!-- Implement in your own template for now -->
