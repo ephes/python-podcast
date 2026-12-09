@@ -31,9 +31,10 @@ templates: ``blog_list_of_posts.html`` and ``transcript.html``. The list URL com
 ``pp_list_canonical_url`` tag (``python_podcast/pp/templatetags/pp_seo.py``)
 in both themes.
 
-Page and episode canonicals use the hostname of the Wagtail ``Site``. The
-transcript canonical uses the request host, like the "View transcript" link on
-the episode page.
+All canonical links use the hostname of the Wagtail ``Site``.
+``python-podcast.com`` and ``pythonpodcast.de`` serve the site without a
+redirect and fall back to the default site, so their pages name
+``python-podcast.de`` as canonical.
 
 The flat pages (about, impressum, privacy policy) are Django templates outside
 the show and carry no canonical link.

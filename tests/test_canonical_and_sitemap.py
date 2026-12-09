@@ -128,6 +128,16 @@ def test_episode_transcript_points_to_itself(client, theme, episode_with_transcr
 
 
 @THEMES
+def test_transcript_canonical_names_the_site_host_on_alias_domains(client, settings, theme, episode_with_transcript):
+    settings.ALLOWED_HOSTS = ["testserver", "alias.example"]
+
+    response = client.get("/show/folge/transcript/", HTTP_HOST="alias.example")
+
+    assert canonicals(response) == ["http://testserver/show/folge/transcript/"]
+    assert canonicals(client.get("/show/folge/", HTTP_HOST="alias.example")) == ["http://testserver/show/folge/"]
+
+
+@THEMES
 def test_transcript_without_episode_stays_out_of_the_index(client, theme, episode_with_transcript):
     _, transcript = episode_with_transcript
 

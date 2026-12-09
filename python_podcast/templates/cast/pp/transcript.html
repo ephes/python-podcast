@@ -1,5 +1,6 @@
 {% extends "./base.html" %}
 {% load i18n %}
+{% load pp_seo %}
 
 {# Two URLs render a transcript: /<blog>/<episode>/transcript/ (with the #}
 {# episode) and /transcripts/html/<pk>/ (without it). The episode URL is the #}
@@ -15,8 +16,8 @@
 
 {% block meta %}
   {{ block.super }}
-  {% if episode and episode_transcript_url %}
-    <link rel="canonical" href="{{ episode_transcript_url }}">
+  {% if episode %}
+    <link rel="canonical" href="{% pp_site_url episode.get_transcript_url %}">
   {% endif %}
 {% endblock meta %}
 
