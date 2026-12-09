@@ -6,7 +6,9 @@ Unreleased
 
 * Finish issue #27 in the pp theme: posts without an episode get a canonical
   link, follow-up list pages (``?page=2``) point to themselves instead of
-  page 1, and transcripts render with a pp template whose canonical is the
+  page 1 when the query holds only ``page`` and tracking parameters (any other
+  parameter, even an empty one, keeps the unfiltered list as canonical), and
+  transcripts render with a pp template whose canonical is the
   episode transcript URL (``/transcripts/html/<pk>/`` without an episode is
   ``noindex``). Add ``/sitemap.xml`` with the live, public pages, without
   shows marked ``noindex`` and their pages and without the redirecting site
