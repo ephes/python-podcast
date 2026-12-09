@@ -4,6 +4,9 @@ Changelog
 Unreleased
 ----------
 
+* ``docs/deploy.rst`` runs the dependency-update test suite on PostgreSQL;
+  the show-notes row-lock tests fail on SQLite.
+
 * Update the production lockfile to Django 6.1.4 for the December security
   fixes and test the minimum patch level on the 6.1 line.
 

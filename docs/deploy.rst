@@ -56,16 +56,27 @@ and can therefore include unreleased changes. Refresh within the constraints in
 ``pyproject.toml`` with ``uv lock --upgrade`` and ``uv sync --locked``; use
 ``uv lock --upgrade-package django-cast`` for a focused Cast update.
 
-Run isolated application and migration checks in Bash or Zsh::
+Run isolated migration checks in Bash or Zsh::
 
     (
         export DATABASE_URL=sqlite:///:memory:
         export LEGACY_DATABASE_URL=sqlite:///:memory:
         export DJANGO_SETTINGS_MODULE=config.settings.test
-        uv run --locked pytest --create-db
         uv run --locked python manage.py makemigrations --check --dry-run
         uv run --locked python manage.py migrate --noinput
     )
+
+Run the test suite against a disposable PostgreSQL server, as CI does, with
+two distinct databases for the two aliases (for example
+``DATABASE_URL=postgres://postgres@localhost:5432/python_podcast`` and
+``LEGACY_DATABASE_URL=postgres://postgres@localhost:5432/python_podcast_legacy``)
+and ``DJANGO_SETTINGS_MODULE=config.settings.test``::
+
+    uv run --locked pytest --create-db -m "not e2e"
+
+The row-lock tests in
+``python_podcast/pp/tests/test_convert_show_notes_command.py`` need
+PostgreSQL and fail on SQLite.
 
 Default pytest discovery includes both ``python_podcast`` and ``tests`` and
 excludes browser tests through the existing marker setting. Add future test
@@ -74,6 +85,35 @@ locked Playwright version; install it with ``uv run --locked playwright install
 chromium`` and run ``just test-e2e``. Before deploying, also check the new frozen
 environment with production settings and ``migrate --plan`` against PostgreSQL,
 and retain a fresh database backup and the previous commit/lock for rollback.
+
+2026-12-09 pp theme title and canonical
+---------------------------------------
+
+``e1e538c`` gives episode pages in the pp theme the title ``<SEO or page
+title> (python-podcast)`` and an absolute canonical URL without query
+parameters; the episode list falls back to its page title when its SEO title
+is empty. ``12effdc`` fixes a README heading. No migration, no lockfile
+change. Local gates on PostgreSQL 17: prek, the Webmention tests with
+migrations (62 passed), the suite without e2e (865 passed, 1 skipped) and
+``tests/e2e/test_dock_transitions.py`` plus
+``tests/e2e/test_enhanced_navigation.py`` (162 passed). With SQLite as
+``DATABASE_URL`` the four row-lock tests in
+``python_podcast/pp/tests/test_convert_show_notes_command.py`` fail on
+``c479cb3`` as well; on PostgreSQL they pass. The dependency checks above now
+run the suite on PostgreSQL.
+
+Deployed ``12effdc`` over ``c479cb3`` to production only (13:43 UTC) with
+``just deploy-one python_podcast production`` from ops-control ``e1c5befe``.
+Staging was not deployed: with that ops-control its plan would also have
+rolled out the staging Basic Auth route of ``841191f3`` (PP-1), whose rollout
+belongs to separate work. The production plan contained no route or unit
+change. Verified: both units active with ``NRestarts=0``, no warning in their
+journals, ``/show/`` and ``/show/python-315/`` answered 200, the episode title
+carries the ``(python-podcast)`` suffix and its canonical link is
+``https://python-podcast.de/show/python-315/`` also when the request has a
+query string; ``/show/`` has the title ``Python Podcast``.
+
+Rollback: deploy ``c479cb3``; no database step is needed.
 
 2026-12-09 Django 6.1.4
 -----------------------
