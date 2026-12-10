@@ -375,6 +375,18 @@ def test_deep_artwork_checks_png_integrity():
         assert "damaged" in podcast_feed_check._inspect_artwork(BytesIO(damaged), "cover", deep=True)
 
 
+def test_deep_artwork_requires_png_palette_for_indexed_color():
+    buffer = BytesIO()
+    PILImage.new("P", (1400, 1400), 1).save(buffer, format="PNG")
+    data = buffer.getvalue()
+    inspect = podcast_feed_check._inspect_artwork
+    assert inspect(BytesIO(data), "cover", deep=True) is None
+    plte = data.index(b"PLTE") - 4
+    length = int.from_bytes(data[plte:][:4], "big")
+    end = plte + 12 + length
+    assert "damaged" in inspect(BytesIO(data[:plte] + data[end:]), "cover", deep=True)
+
+
 def test_deep_artwork_detects_incomplete_png_zlib_stream():
     data = image_bytes(1400, 1400, "PNG")
     idat = data.index(b"IDAT")
