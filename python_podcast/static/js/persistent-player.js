@@ -1090,6 +1090,22 @@
     }
   }
 
+  // The <title> can carry its own language (pp newsletter pages in their
+  // fallback language): take it over with the text, drop a stale one.
+  function syncTitleLanguage(doc) {
+    var live = document.head && document.head.querySelector("title");
+    if (!live) {
+      return;
+    }
+    var incoming = doc.head && doc.head.querySelector("title");
+    var lang = incoming && incoming.getAttribute("lang");
+    if (lang) {
+      live.setAttribute("lang", lang);
+    } else {
+      live.removeAttribute("lang");
+    }
+  }
+
   function navigateTo(url, options) {
     var push = !options || options.push !== false;
     var token = ++navToken;
@@ -1241,6 +1257,7 @@
         if (doc.title) {
           document.title = doc.title;
         }
+        syncTitleLanguage(doc);
         onContentReady();
         // Cleanup, connection and processing callbacks can start a newer
         // navigation. Finish connecting the replacement before yielding focus.

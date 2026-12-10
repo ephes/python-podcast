@@ -16,7 +16,7 @@ Unreleased
   cannot fill, the flat pages and the rate limit page use the site default
   theme, or ``bootstrap5`` when that is ``plain`` or ``react`` too. Newsletter
   pages label their title and text with the language of the template
-  django-cast rendered (``en`` for its fallback). See README “Episode titles
+  django-cast rendered (``en`` for its fallback); enhanced navigation takes the title language over with the title. See README “Episode titles
   and bookmarks”.
 
 * Finish issue #27 in the pp theme and in the default bootstrap5 theme. In
