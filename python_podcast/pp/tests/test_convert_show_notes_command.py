@@ -1918,7 +1918,8 @@ def test_archive_stage_continuation_keeps_an_explicit_settings_module():
     output = _run("--limit", "1", "--settings", "config.settings.test")
 
     continuation = output.split("Continue: python manage.py convert_show_notes ")[1].strip().split()
-    assert continuation[-2:] == ["--settings", "config.settings.test"]
+    # The joined form keeps a dash-prefixed value from parsing as another option.
+    assert continuation[-1] == "--settings=config.settings.test"
     assert continuation[:4] == ["--limit", "1", "--after-id", str(first.pk)]
 
 

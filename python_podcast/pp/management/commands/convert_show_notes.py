@@ -312,7 +312,7 @@ class Command(BaseCommand):
                         mode = " --publish" if publish else " --apply" if apply else ""
                         # Keep an explicit settings module so the next stage writes to the same database.
                         django_options = "".join(
-                            f" --{name} {shlex.quote(options[name])}"
+                            f" --{name}={shlex.quote(options[name])}"
                             for name in ("settings", "pythonpath")
                             if options.get(name)
                         )
