@@ -2,7 +2,8 @@ Canonical links and sitemap
 ===========================
 
 Search engines should index each page of the show under one URL
-(issue #27). The site's default theme ``bootstrap5`` (what crawlers see), the
+(issue #27), and podcast apps should find the podcast feed from the site
+address. The site's default theme ``bootstrap5`` (what crawlers see), the
 ``pp`` theme and ``/sitemap.xml`` follow these rules.
 
 Canonical links
@@ -38,6 +39,44 @@ redirect and fall back to the default site, so their pages name
 
 The flat pages (about, impressum, privacy policy) are Django templates outside
 the show and carry no canonical link.
+
+Feed autodiscovery
+------------------
+
+Podcast apps and feed readers that are given the site address
+(``https://python-podcast.de/show/``) look for
+``<link rel="alternate">`` in the page head and usually take the first one.
+The blog feed ``/show/feed/rss.xml`` has no enclosures, so it must not come
+first. Every page of a show in ``bootstrap5`` and ``pp`` (list, posts,
+episodes, transcripts; in ``bootstrap5`` also the subscribe page
+``/show/feed/``) lists, in this order:
+
+#. the podcast feed in MP3 (``/show/feed/podcast/mp3/rss.xml``),
+#. the podcast feed in M4A (``/show/feed/podcast/m4a/rss.xml``),
+#. the blog's RSS feed (``/show/feed/rss.xml``),
+#. the blog's Atom feed (``/show/feed/atom.xml``).
+
+A blog that is not a podcast lists only its RSS and Atom feeds. The OGA and
+Opus feeds stay reachable from the subscribe page but are not announced:
+MP3 plays everywhere, M4A is the smaller alternative. The links come from the
+``pp_feed_alternates`` tag (``python_podcast/pp/templatetags/pp_seo.py``),
+rendered by ``templates/cast/_feed_alternates.html`` in the ``additionalheaders``
+block of ``bootstrap5`` and the ``feed_alternates`` block of ``pp``. Like the
+canonical links, they use the hostname of the Wagtail ``Site``.
+
+The list header of ``pp`` links the MP3 podcast feed and the subscribe page
+``/show/feed/`` under “Abonnieren”. ``pp`` has no subscribe page template of
+its own, so django-cast renders that page in its ``plain`` theme.
+
+cast-bootstrap5 itself writes no alternate links; the project template adds
+them. Once the theme does, drop the include from
+``templates/cast/bootstrap5/base.html`` so the links are not listed twice.
+
+Check after a deploy::
+
+    curl -s https://python-podcast.de/show/ | grep 'rel="alternate"'
+
+The first match must be the MP3 podcast feed.
 
 Robots directive
 ----------------

@@ -131,6 +131,13 @@ def test_episode_transcript_points_to_itself(client, theme, episode_with_transcr
 
 
 @THEMES
+def test_episode_transcript_announces_the_podcast_feed_first(client, theme, episode_with_transcript):
+    head = BeautifulSoup(client.get("/show/folge/transcript/").content, "html.parser").head
+    alternates = [tag["href"] for tag in head.select('link[rel~="alternate"]')]
+    assert alternates[0] == "http://testserver/show/feed/podcast/mp3/rss.xml"
+
+
+@THEMES
 def test_transcript_canonical_names_the_site_host_on_alias_domains(client, settings, theme, episode_with_transcript):
     settings.ALLOWED_HOSTS = ["testserver", "alias.example"]
 

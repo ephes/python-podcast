@@ -1,0 +1,6 @@
+{% load pp_seo %}
+{# Feed autodiscovery (docs/seo.rst): podcast feeds first, then the blog feeds. #}
+{% pp_feed_alternates as feed_alternates %}
+{% for feed in feed_alternates %}
+  <link rel="alternate" type="{{ feed.type }}" title="{{ feed.title }}" href="{{ feed.href }}">
+{% endfor %}

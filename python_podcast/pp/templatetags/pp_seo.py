@@ -1,4 +1,4 @@
-"""Canonical URLs for the pp and bootstrap5 themes (docs/seo.rst) and the pp site language."""
+"""Canonical URLs, feed autodiscovery links (docs/seo.rst) and the pp site language."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from typing import Any
 
 from django import template
 from django.conf import settings
+from django.urls import reverse
 from wagtail.models import Site
 
 register = template.Library()
@@ -38,6 +39,13 @@ def pp_list_canonical_url(context: Any) -> str:
     return url
 
 
+def _site_root_url(request: Any) -> str:
+    site = Site.find_for_request(request)
+    if site is None:
+        return request.build_absolute_uri("/").rstrip("/")
+    return site.root_url
+
+
 @register.simple_tag(takes_context=True)
 def pp_site_url(context: Any, path: str) -> str:
     """Absolute URL of ``path`` on the Wagtail site's host, like page canonicals.
@@ -45,11 +53,59 @@ def pp_site_url(context: Any, path: str) -> str:
     Alias domains that serve the site without a redirect resolve to the default
     site, so their canonical links name the main host.
     """
-    request = context["request"]
-    site = Site.find_for_request(request)
-    if site is None:
-        return request.build_absolute_uri(path)
-    return f"{site.root_url}{path}"
+    return f"{_site_root_url(context['request'])}{path}"
+
+
+# Podcast feeds listed for autodiscovery, in this order. Podcast apps take the
+# first alternate link, so it is the MP3 feed every app can play.
+AUTODISCOVERY_AUDIO_FORMATS = ("mp3", "m4a")
+
+
+def _is_podcast(blog: Any) -> bool:
+    """True for a podcast, also when ``blog`` is the plain Blog row of one.
+
+    Post and episode pages get their blog through the parent page's ``blog``
+    accessor, a ``Blog`` instance even for a podcast. Its content type still
+    names the podcast class (no query: content types are cached).
+    """
+    if getattr(blog, "is_podcast", False):
+        return True
+    return bool(getattr(getattr(blog, "specific_class", None), "is_podcast", False))
+
+
+@register.simple_tag(takes_context=True)
+def pp_feed_alternates(context: Any) -> list[dict[str, str]]:
+    """Feed autodiscovery links for the pages of a blog or podcast.
+
+    Podcasts list their podcast feeds first (MP3, then M4A), so apps that are
+    given the site address find a feed with enclosures. Then the blog's RSS
+    and Atom feeds follow, which carry no audio. Pages without a blog in the
+    context (flat pages, error pages) get no links.
+    """
+    blog = context.get("blog")
+    request = context.get("request")
+    slug = getattr(blog, "slug", None)
+    if not slug or request is None:
+        return []
+    root_url = _site_root_url(request)
+    alternates = []
+    if _is_podcast(blog):
+        for audio_format in AUTODISCOVERY_AUDIO_FORMATS:
+            path = reverse("cast:podcast_feed_rss", kwargs={"slug": slug, "audio_format": audio_format})
+            alternates.append(
+                {
+                    "type": "application/rss+xml",
+                    "title": f"{blog.title} (Podcast, {audio_format.upper()})",
+                    "href": f"{root_url}{path}",
+                }
+            )
+    for url_name, feed_type, label in [
+        ("cast:latest_entries_feed", "application/rss+xml", "RSS"),
+        ("cast:latest_entries_atom_feed", "application/atom+xml", "Atom"),
+    ]:
+        path = reverse(url_name, kwargs={"slug": slug})
+        alternates.append({"type": feed_type, "title": f"{blog.title} (Blog, {label})", "href": f"{root_url}{path}"})
+    return alternates
 
 
 @register.simple_tag

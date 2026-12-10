@@ -7,12 +7,22 @@
 <header class="blog-index-header">
   <h1>{{ page.title }}</h1>
   <section>
-    <h2>Description</h2>
+    <h2>Beschreibung</h2>
     {{ page.description|richtext }}
   </section>
-  <section>
-    <h2>Feed</h2>
-    <a href="{% url "cast:latest_entries_feed" slug=blog.slug %}">Link to RSS feed</a>
+  {# Podcasts point to their audio feed and the subscribe page; the blog feed #}
+  {# (rss.xml) has no enclosures, so podcast apps could not play it. #}
+  <section class="pp-feeds">
+    {% if blog.is_podcast %}
+      <h2>Abonnieren</h2>
+      <ul>
+        <li><a href="{% url "cast:podcast_feed_rss" slug=blog.slug audio_format="mp3" %}">Podcast-Feed (MP3)</a></li>
+        <li><a href="{% url "cast:feed_detail" slug=blog.slug %}">Alle Feeds und Podcast-Apps</a></li>
+      </ul>
+    {% else %}
+      <h2>Feed</h2>
+      <a href="{% url "cast:latest_entries_feed" slug=blog.slug %}">RSS-Feed</a>
+    {% endif %}
   </section>
   {# Renders nothing while the site's newsletter is off (Wagtail: Settings > #}
   {# Newsletter settings) or the podcast has view restrictions, so the show #}

@@ -1,7 +1,7 @@
 import pytest
 from allauth.core.ratelimit import respond_429
 from bs4 import BeautifulSoup
-from cast.models import Episode, Podcast, Post, TemplateBaseDirectory
+from cast.models import Blog, Episode, Podcast, Post, TemplateBaseDirectory
 from django.template.loader import render_to_string
 from django.test import RequestFactory
 from django_vite.core.asset_loader import DjangoViteAssetLoader
@@ -120,6 +120,85 @@ def test_pp_header_footer_and_description(client, site_root):
         }
         assert len(soup.select("footer")) == 1
         assert [tag["content"] for tag in soup.select('meta[name="cast-navigation-assets"]')] == ["pp-v2"]
+
+
+def feed_alternates(response):
+    assert response.status_code == 200
+    head = BeautifulSoup(response.content, "html.parser").head
+    return [(tag["type"], tag["href"]) for tag in head.select('link[rel~="alternate"]')]
+
+
+PODCAST_ALTERNATES = [
+    ("application/rss+xml", "http://testserver/show/feed/podcast/mp3/rss.xml"),
+    ("application/rss+xml", "http://testserver/show/feed/podcast/m4a/rss.xml"),
+    ("application/rss+xml", "http://testserver/show/feed/rss.xml"),
+    ("application/atom+xml", "http://testserver/show/feed/atom.xml"),
+]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("theme", THEMES)
+def test_show_pages_announce_the_podcast_feeds_first(client, site_root, theme):
+    # A podcast app given the site address takes the first alternate link:
+    # the MP3 podcast feed, not the blog feed without enclosures.
+    show, owner = add_show(site_root, theme=theme)
+    show.add_child(instance=Post(title="Ein Beitrag", slug="beitrag", owner=owner))
+    show.add_child(instance=Episode(title="Testfolge", slug="testfolge", owner=owner))
+
+    paths = ["/show/", "/show/beitrag/", "/show/testfolge/"]
+    if theme == "bootstrap5":
+        # pp has no subscribe page of its own; django-cast renders it in plain.
+        paths.append("/show/feed/")
+    for path in paths:
+        assert feed_alternates(client.get(path)) == PODCAST_ALTERNATES, path
+
+    head = BeautifulSoup(client.get("/show/").content, "html.parser").head
+    titles = [tag["title"] for tag in head.select('link[rel~="alternate"]')]
+    assert titles == [
+        "Folgen & Gäste (Podcast, MP3)",
+        "Folgen & Gäste (Podcast, M4A)",
+        "Folgen & Gäste (Blog, RSS)",
+        "Folgen & Gäste (Blog, Atom)",
+    ]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("theme", THEMES)
+def test_blog_pages_announce_only_the_blog_feeds(client, site_root, theme):
+    owner = UserFactory()
+    site_root.root_page.add_child(instance=Blog(title="Notizen", slug="notizen", template_base_dir=theme, owner=owner))
+
+    assert feed_alternates(client.get("/notizen/")) == [
+        ("application/rss+xml", "http://testserver/notizen/feed/rss.xml"),
+        ("application/atom+xml", "http://testserver/notizen/feed/atom.xml"),
+    ]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("theme", THEMES)
+def test_flat_pages_announce_no_feeds(client, site_root, theme):
+    assert feed_alternates(client.get("/impressum/", {"template_base_dir": theme})) == []
+
+
+@pytest.mark.django_db
+def test_pp_blog_header_links_the_podcast_feed_in_german(client, site_root):
+    add_show(site_root)
+
+    header = BeautifulSoup(client.get("/show/").content, "html.parser").select_one("#paging-area .blog-index-header")
+    assert [h2.get_text() for h2 in header.select("h2")][:2] == ["Beschreibung", "Abonnieren"]
+    assert {a.get_text(): a["href"] for a in header.select(".pp-feeds a")} == {
+        "Podcast-Feed (MP3)": "/show/feed/podcast/mp3/rss.xml",
+        "Alle Feeds und Podcast-Apps": "/show/feed/",
+    }
+
+
+@pytest.mark.django_db
+def test_pp_blog_header_links_the_feed_of_a_blog(client, site_root):
+    owner = UserFactory()
+    site_root.root_page.add_child(instance=Blog(title="Notizen", slug="notizen", template_base_dir="pp", owner=owner))
+
+    header = BeautifulSoup(client.get("/notizen/").content, "html.parser").select_one(".blog-index-header")
+    assert {a.get_text(): a["href"] for a in header.select(".pp-feeds a")} == {"RSS-Feed": "/notizen/feed/rss.xml"}
 
 
 @pytest.mark.django_db

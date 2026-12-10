@@ -4,6 +4,15 @@ Changelog
 Unreleased
 ----------
 
+* Announce the podcast feeds for autodiscovery: every page of the show in
+  ``bootstrap5`` and ``pp`` lists ``<link rel="alternate">`` for the MP3 and
+  M4A podcast feeds first, then the blog's RSS and Atom feeds, so a podcast
+  app given ``https://python-podcast.de/show/`` finds a feed with episodes
+  instead of the blog feed without enclosures. The list header of ``pp``
+  links the MP3 podcast feed and the subscribe page under “Abonnieren”
+  instead of the blog feed (“Link to RSS feed”), and its “Description”
+  heading reads “Beschreibung”. See ``docs/seo.rst`` “Feed autodiscovery”.
+
 * Remove the skeleton placeholders from the pp theme: the layout declares the
   site language instead of ``en-US``, the description is the page's search
   description (or its title) instead of “Description of my site”, and a real

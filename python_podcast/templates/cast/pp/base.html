@@ -25,6 +25,7 @@
         {% endif %}
       {% endblock description %}
     {% endblock %}
+    {% block feed_alternates %}{% include "cast/_feed_alternates.html" %}{% endblock feed_alternates %}
 
     {% block css %}
       <link href="{% static 'css/pp/style.css' %}" rel="stylesheet">
