@@ -113,6 +113,45 @@ name; the pixel data is not decoded, so the check does not catch a damaged
 file with a valid header. Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-10 Security relock, cache size, log viewer
+--------------------------------------------------
+
+``2b1facd`` to ``b82080d`` (merge ``2d9cf85``) relock django-allauth 65.19.5
+to 65.23.1, psycopg/psycopg-binary 3.3.6 to 3.3.10 and, in its own commit
+``b4db4a7``, gunicorn 26.2.0 to 27.0.1 (nothing else in ``uv.lock``; allauth's
+account and socialaccount migrations are unchanged); give the production
+``default`` file cache ``MAX_ENTRIES`` 10,000 and ``TIMEOUT`` 600 and Wagtail
+renditions their own ``renditions`` cache in ``<DJANGO_CACHE_LOCATION>/renditions``;
+switch Sentry profiling to ``profiles_sample_rate``; and, without effect on
+the hosts, replace the log viewer, remove ``just deploy-bootstrap``,
+``scripts/prod_backup.py`` and dead settings. No migration, no ``.env``
+change. Before the deploy the production cache directory held 263 files
+against the old limit of 300. Local gates: prek on the range, ``uv lock
+--check``, Sphinx ``-W``, ``gunicorn --check-config`` with the launcher's
+arguments, and on PostgreSQL 17 the Webmention tests with migrations (62
+passed) and the suite without e2e (1079 passed, 1 skipped, 1 failed:
+``tests/test_podcast_feed_check.py::test_default_repository_renders_every_item_author_empty``
+fails the same way on ``045c9e1``, since the django-cast relock ``aa64bac``
+renders the item authors that the check still reports as empty).
+
+Deployed ``2d9cf85`` over ``045c9e1`` on 2026-12-10 to staging (12:05 UTC)
+and production (12:07 UTC) with ``just deploy-one python_podcast <host>``
+from ops-control ``3b0ede08``, with ``PROJECTS_ROOT`` at the parent of a
+clean worktree of ``2d9cf85``, each under the shared deploy lock of the host.
+Both ``pyinfra-check`` plans changed only the source sync and the steps it
+triggers; no route, unit, launcher or ``.env`` change. No task result was
+``READY`` or ``RUNNING`` before or after deploy-one. Verified on both hosts:
+the venv has gunicorn 27.0.1, allauth 65.23.1 and psycopg 3.3.10; web and
+worker run with new PIDs and ``NRestarts=0`` and no warning in the journal
+since the restart; ``/accounts/login/``, ``/show/``, the MP3 feed and
+``/sitemap.xml`` answered 200 (production also through
+``https://python-podcast.de``); new renditions land in the ``renditions``
+subdirectory (cold after the deploy, as expected).
+
+Rollback: deploy ``045c9e1`` the same way, under the host's deploy lock and
+with the task result check before and after deploy-one; no database step.
+The ``renditions`` subdirectory can stay.
+
 2026-12-10 Link preview of the show list
 ----------------------------------------
 
