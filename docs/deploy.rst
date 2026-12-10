@@ -113,6 +113,30 @@ name; the pixel data is not decoded, so the check does not catch a damaged
 file with a valid header. Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-10 Shownote conversion by page ID
+-----------------------------------------
+
+``f71edee`` to ``58c761c`` (merge ``c112165``) add the repeatable
+``convert_show_notes --episode-id`` selector next to ``--slug`` (see
+``docs/convert-show-notes-runbook.rst``). Only the manual command and its
+docs change: no migration, lockfile, settings or ``.env`` change. Local gates
+on PostgreSQL 17: prek on the changed files, Sphinx ``-W`` and
+``python_podcast/pp/tests/test_convert_show_notes_command.py`` (96 passed).
+
+Deployed ``c112165`` over ``2d9cf85`` on 2026-12-10 to staging (12:30
+UTC) and production (12:31 UTC) with ``just deploy-one python_podcast
+<host>`` from ops-control ``3b0ede08``, with ``PROJECTS_ROOT`` at the parent of
+a ``git archive`` export of ``c112165``. Both ``pyinfra-check`` plans changed
+only the source sync and the steps it triggers. No task result was ``READY``
+or ``RUNNING`` before deploy-one. Verified on both hosts: the deployed
+``convert_show_notes.py`` has the sha256 of the export, web and worker are
+active with ``NRestarts=0``, ``convert_show_notes --help`` lists
+``--episode-id`` and a read-only call with an unknown ID ends with
+``Unknown episode ID(s)``; production had no warning in the journal and
+``/show/`` and the MP3 feed answered 200.
+
+Rollback: deploy ``2d9cf85`` the same way; no database step.
+
 2026-12-10 Security relock, cache size, log viewer
 --------------------------------------------------
 
