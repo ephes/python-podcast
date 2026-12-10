@@ -106,10 +106,6 @@ X_FRAME_OPTIONS = "DENY"
 
 # STATIC
 # ------------------------
-WHITENOISE_MIDDLEWARE = [
-    "whitenoise.middleware.WhiteNoiseMiddleware",
-]
-MIDDLEWARE = WHITENOISE_MIDDLEWARE + MIDDLEWARE
 STORAGES["staticfiles"]["BACKEND"] = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 
 # TEMPLATES
@@ -160,8 +156,14 @@ INSTALLED_APPS += ["gunicorn"]  # noqa F405
 
 # WhiteNoise
 # ------------------------------------------------------------------------------
-# http://whitenoise.evans.io/en/latest/django.html#enable-whitenoise
-MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")  # noqa F405
+# https://whitenoise.readthedocs.io/en/latest/django.html#enable-whitenoise
+# Exactly once, directly after SecurityMiddleware: static responses get its
+# headers (nosniff, Referrer-Policy, COOP) and the HTTPS redirect, and WhiteNoise
+# answers before the CSP middleware (docs/csp.rst).
+MIDDLEWARE.insert(  # noqa F405
+    MIDDLEWARE.index("django.middleware.security.SecurityMiddleware") + 1,  # noqa F405
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+)
 
 # Sentry Configuration
 SENTRY_DSN = env("SENTRY_DSN")

@@ -21,6 +21,7 @@ Contents:
    newsletter
    seo
    csp
+   documents
 
 
 

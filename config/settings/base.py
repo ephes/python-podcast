@@ -410,6 +410,23 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 26214400  # c.a. 25MB
 WAGTAIL_SITE_NAME = "python-podcast"
 WAGTAILIMAGES_MAX_UPLOAD_SIZE = 30 * 1024 * 1024
 WAGTAILADMIN_BASE_URL = "cms/"
+# Documents are served from the media origin, so only formats a browser does
+# not run as a page there: no .html, .svg, .xml or .js (docs/documents.rst).
+WAGTAILDOCS_EXTENSIONS = [
+    "csv",
+    "docx",
+    "epub",
+    "key",
+    "odp",
+    "ods",
+    "odt",
+    "pdf",
+    "pptx",
+    "rtf",
+    "txt",
+    "xlsx",
+    "zip",
+]
 
 WAGTAILADMIN_RICH_TEXT_EDITORS = {
     "default": {

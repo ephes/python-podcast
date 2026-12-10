@@ -6,7 +6,8 @@ Every response of the Django views (pages, feeds, admin) carries a
 ``ContentSecurityPolicyMiddleware`` from ``SECURE_CSP_REPORT_ONLY`` in
 ``config/settings/base.py`` (PP-6). Static files served by WhiteNoise and the
 HTTP-to-HTTPS redirects of ``SecurityMiddleware`` are answered before the
-middleware and carry no header. Browsers **block nothing** under this
+middleware and carry no header (WhiteNoise sits directly after
+``SecurityMiddleware``, see :doc:`documents`). Browsers **block nothing** under this
 policy; they report what it would block. The site sets no enforcing policy
 (``SECURE_CSP`` stays empty). A view that sets its own
 ``Content-Security-Policy`` header keeps it; the middleware does not overwrite

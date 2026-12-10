@@ -338,8 +338,7 @@ python_podcast/media
 
 .ipython/
 .env
-.envs/*
-!.envs/.local/
+.envs/
 
 # notebooks
 notebooks

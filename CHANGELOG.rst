@@ -4,6 +4,21 @@ Changelog
 Unreleased
 ----------
 
+* Serve static files through the security middleware: the production
+  settings listed WhiteNoise twice, the first time in front of
+  ``SecurityMiddleware``, so files under ``/static/`` went out without
+  ``X-Content-Type-Options: nosniff``, ``Referrer-Policy`` and
+  ``Cross-Origin-Opener-Policy`` and without the HTTPS redirect. WhiteNoise
+  is now listed once, directly after ``SecurityMiddleware`` and before the
+  CSP middleware; a test checks the order and the headers of a static file.
+  Limit Wagtail document uploads to ``WAGTAILDOCS_EXTENSIONS`` (csv, docx,
+  epub, key, odp, ods, odt, pdf, pptx, rtf, txt, xlsx, zip): ``.html``,
+  ``.svg`` and other formats a browser renders as a page are rejected.
+  Remove leftovers (#15): the ``.envs/.local`` Docker env files, Travis,
+  ``.dockerignore``, ``.pylintrc``, the PyCharm ``.idea`` project and
+  ``analytics_cron.sh``, which called the removed ``access_log_import``
+  command. See ``docs/documents.rst``.
+
 * Announce the podcast feeds for autodiscovery: every page of the show in
   ``bootstrap5`` and ``pp`` lists ``<link rel="alternate">`` for the MP3 and
   M4A podcast feeds first, then the blog's RSS and Atom feeds, so a podcast
