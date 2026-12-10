@@ -13,12 +13,13 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import InMemoryStorage
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import DatabaseError
 from django_vite.core.asset_loader import DjangoViteAssetLoader
 from PIL import Image as PILImage
 from wagtail.coreutils import get_supported_content_language_variant
 from wagtail.images.models import Image
 from wagtail.images.tests.utils import get_test_image_file
-from wagtail.models import Collection, Locale, Page, Site
+from wagtail.models import Collection, Locale, Page, PageViewRestriction, Site
 
 from python_podcast.users.tests.factories import UserFactory
 
@@ -122,7 +123,9 @@ def test_fill_missing_durations_is_a_dry_run_by_default(show):
     assert (audio.duration, audio.modified) == (None, modified)
 
 
-def test_apply_fills_the_duration_once_per_audio_and_the_feeds_show_it(show, client):
+def test_apply_fills_the_duration_once_per_audio_and_the_feeds_show_it(
+    show, client, django_capture_on_commit_callbacks
+):
     audio = make_audio(show.owner, duration=None)
     add_episode(show, "pp-72", audio)
     add_episode(show, "pp-72-repeat", audio)
@@ -132,7 +135,7 @@ def test_apply_fills_the_duration_once_per_audio_and_the_feeds_show_it(show, cli
     assert client.get("/show/feed/podcast/mp3/rss.xml").status_code == 200
     generation = feed_cache_generation()
 
-    with patch(PROBE, return_value=timedelta(seconds=3725)) as probe:
+    with django_capture_on_commit_callbacks(execute=True), patch(PROBE, return_value=timedelta(seconds=3725)) as probe:
         out = run("--fill-missing-durations", "--apply")
 
     probe.assert_called_once()
@@ -173,12 +176,40 @@ def test_apply_leaves_an_audio_changed_during_the_probe(show):
         return timedelta(seconds=3725)
 
     with patch(PROBE, side_effect=probe_while_an_editor_saves):
-        out, _ = run_failing("--fill-missing-durations", "--apply")
+        out = run("--fill-missing-durations", "--apply")
 
     assert f"audio {audio.pk} (Audio): changed meanwhile, duration left as is" in out
-    assert "has no duration" in out
+    assert "no problems" in out  # the final check sees the editor's duration
     audio.refresh_from_db()
     assert audio.duration == timedelta(seconds=10)
+
+
+def test_each_stored_duration_retires_the_feed_cache_even_if_a_later_write_fails(
+    show, django_capture_on_commit_callbacks
+):
+    first = make_audio(show.owner, duration=None)
+    second = make_audio(show.owner, duration=None)
+    add_episode(show, "pp-2", second)
+    add_episode(show, "pp-1", first)
+    save = Audio.save
+    saved = []
+
+    def save_once(audio, *args, **kwargs):
+        if saved:
+            raise DatabaseError("connection lost")
+        saved.append(audio.pk)
+        return save(audio, *args, **kwargs)
+
+    with (
+        django_capture_on_commit_callbacks() as callbacks,
+        patch(PROBE, return_value=timedelta(seconds=60)),
+        patch.object(Audio, "save", save_once),
+        pytest.raises(DatabaseError),
+    ):
+        call_command("podcast_feed_check", "--fill-missing-durations", "--apply", stdout=StringIO())
+
+    assert len(saved) == 1
+    assert [callback.__name__ for callback in callbacks] == ["rotate_feed_cache_generation"]
 
 
 def test_apply_requires_fill_missing_durations(show):
@@ -196,6 +227,16 @@ def test_empty_enclosure_and_unreadable_file_are_reported(show):
     assert "episode show/pp-1 [mp3]: enclosure length is 0" in out
     assert "episode show/pp-1 [m4a]: file cast_audio/gone.m4a cannot be read" in out
     assert error.endswith("2 problem(s).")
+
+
+def test_a_storage_error_is_reported_per_file(show):
+    add_episode(show, "pp-1", make_audio(show.owner, formats=("mp3",)))
+
+    with patch.object(InMemoryStorage, "size", side_effect=RuntimeError("HeadObject 403")):
+        out, error = run_failing()
+
+    assert "episode show/pp-1 [mp3]: file cast_audio/folge" in out
+    assert error.endswith("1 problem(s).")
 
 
 def test_cached_size_bound_to_the_file_name_is_used_without_storage(show):
@@ -219,7 +260,7 @@ def test_empty_authors_artwork_and_cover_are_reported(show):
 
     assert "podcast show: author is empty (channel itunes:author)" in out
     assert "podcast show: iTunes artwork cast_images/itunes_artwork/cover" in out
-    assert ".webp is .webp, not JPEG/PNG" in out
+    assert ".webp is WEBP, not JPEG/PNG" in out
     assert "episode show/pp-1: item author is empty (owner without first and last name)" in out
     assert "episode show/pp-1: no cover image (neither episode nor podcast)" in out
     assert error.endswith("4 problem(s).")
@@ -240,6 +281,24 @@ def test_artwork_requirements(show, art, expected):
     out, _ = run_failing()
 
     assert f"podcast show: {expected}" in out
+
+
+def test_artwork_format_comes_from_the_image_not_the_file_name(show):
+    show.itunes_artwork = artwork("cover.jpg", image_format="WEBP")
+    show.save()
+
+    out, _ = run_failing()
+
+    assert ".jpg is WEBP, not JPEG/PNG" in out
+
+
+def test_restricted_podcasts_are_skipped_like_their_feeds(show, client):
+    PageViewRestriction.objects.create(page=show, restriction_type=PageViewRestriction.PASSWORD, password="x")
+    show.author = ""
+    show.save()
+
+    assert client.get("/show/feed/podcast/mp3/rss.xml").status_code == 404
+    assert "Checked 0 podcast(s) and 0 feed episode(s): no problems." in run()
 
 
 def test_only_feed_episodes_and_the_selected_podcast_are_checked(show):

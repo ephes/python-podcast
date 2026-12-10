@@ -98,16 +98,21 @@ name as item ``itunes:author``), iTunes artwork that is missing, not JPEG/PNG
 or not a square of 1400 to 3000 pixels, and episodes without any cover image.
 It exits non-zero when it finds a problem and writes nothing; ``--podcast
 SLUG`` limits it to one show. Run it on the host as the ``python-podcast`` user
-in the site directory with the site ``.env``, first on staging, then production::
+in the site directory with the variables of the site ``.env`` exported, first
+on staging, then on production. The ``.env`` sets ``DJANGO_SETTINGS_MODULE``
+(``config.settings.production``) like the systemd units; without it
+``manage.py`` falls back to ``config.settings.local``, which would write to
+the same database but retire a different feed cache::
 
-    uv run python manage.py podcast_feed_check
+    set -a; . ./.env; set +a
+    .venv/bin/python manage.py podcast_feed_check
 
 ``--fill-missing-durations`` lists the audios without a duration that would be
 probed; add ``--apply`` to run django-cast's ffprobe duration probe on them
 and store the result. The probe reads the file through its public media URL,
 so ffprobe on the host must reach CloudFront. A write is skipped when the
-audio was edited during the probe. After at least one stored duration the
-command retires the cached feed responses. Record the run (problems before,
+audio was edited during the probe. Each stored duration retires the cached
+feed responses. The artwork format is read from the image, not its file name. Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
 2026-12-10 WhiteNoise order, document allowlist, leftovers

@@ -1,7 +1,8 @@
 """Check the podcast feeds' episode data and optionally fill missing durations.
 
-The check reads the same episodes the podcast feeds list (live, public episodes
-below a podcast that have an audio) and reports, per podcast and episode:
+The check reads the same podcasts and episodes the podcast feeds list (live and
+without a view restriction; episodes need an audio) and reports, per podcast
+and episode:
 
 * a missing duration, which renders as an empty ``<itunes:duration>`` in every
   audio feed and as ``"duration": null`` in the player,
@@ -9,15 +10,17 @@ below a podcast that have an audio) and reports, per podcast and episode:
   storage cannot read), which renders as ``length="0"``,
 * an empty ``<itunes:author>`` (the podcast's author, or the episode owner's
   full name, which django-cast uses for the item author),
-* the podcast's iTunes artwork: missing, not JPEG or PNG, or not a square of
-  1400 to 3000 pixels (Apple's requirements),
+* the podcast's iTunes artwork: missing, not JPEG or PNG (read from the image,
+  not its file name), or not a square of 1400 to 3000 pixels (Apple's
+  requirements),
 * a missing cover image (the episode has none and the podcast neither).
 
 It exits with an error when it finds a problem. It never writes, except with
 ``--fill-missing-durations --apply``: then it runs django-cast's duration probe
 (ffprobe on the stored file) for each audio of the checked episodes whose
-duration is empty and stores the result. Without ``--apply`` that option only
-lists the audios it would probe.
+duration is empty and stores the result, unless the audio was edited during the probe. Each
+stored duration retires the cached feed responses. Without ``--apply`` that
+option only lists the audios it would probe.
 
 File sizes come from the size cache django-cast keeps in ``Audio.data`` when it
 is bound to the current file name; otherwise the storage is asked, without
@@ -27,7 +30,6 @@ storing the answer.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import PurePosixPath
 from typing import Any
 
 from cast.blog_index import public_posts
@@ -36,8 +38,9 @@ from cast.models import Audio, Episode, Podcast
 from cast.models.audio import AudioDurationProbeError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from PIL import Image as PILImage
 
-ARTWORK_EXTENSIONS = frozenset({".jpg", ".jpeg", ".png"})
+ARTWORK_FORMATS = frozenset({"JPEG", "PNG"})
 ARTWORK_MIN_PIXELS = 1400
 ARTWORK_MAX_PIXELS = 3000
 
@@ -70,7 +73,7 @@ def _file_size(audio: Audio, audio_format: str) -> int | None:
         return cached
     try:
         return field.size
-    except (OSError, ValueError):
+    except Exception:  # S3 raises botocore errors, not OSError
         return None
 
 
@@ -100,7 +103,8 @@ class Command(BaseCommand):
     def handle(self, *args: Any, **options: Any) -> None:
         if options["apply"] and not options["fill_missing_durations"]:
             raise CommandError("--apply only works together with --fill-missing-durations.")
-        podcasts = Podcast.objects.live().order_by("path")
+        # Restricted podcasts have no public feed (django-cast answers 404).
+        podcasts = public_posts(Podcast.objects.live()).order_by("path")
         if options["podcast"]:
             podcasts = podcasts.filter(slug=options["podcast"])
             if not podcasts.exists():
@@ -144,15 +148,16 @@ class Command(BaseCommand):
         if artwork is None or not artwork.original:
             problems.append(Problem(where, "iTunes artwork is missing"))
         else:
-            extension = PurePosixPath(artwork.original.name).suffix.lower()
-            if extension not in ARTWORK_EXTENSIONS:
-                problems.append(
-                    Problem(where, f"iTunes artwork {artwork.original.name} is {extension or 'unknown'}, not JPEG/PNG")
-                )
-            width, height = artwork.original_width, artwork.original_height
-            if width is None or height is None:
-                problems.append(Problem(where, "iTunes artwork has no stored dimensions"))
-            elif width != height or not ARTWORK_MIN_PIXELS <= width <= ARTWORK_MAX_PIXELS:
+            name = artwork.original.name
+            try:
+                with artwork.original.open("rb") as file, PILImage.open(file) as image:
+                    image_format, (width, height) = image.format, image.size
+            except Exception:  # unreadable storage object or not an image
+                problems.append(Problem(where, f"iTunes artwork {name} cannot be read as an image"))
+                return problems
+            if image_format not in ARTWORK_FORMATS:
+                problems.append(Problem(where, f"iTunes artwork {name} is {image_format}, not JPEG/PNG"))
+            if width != height or not ARTWORK_MIN_PIXELS <= width <= ARTWORK_MAX_PIXELS:
                 problems.append(
                     Problem(
                         where,
@@ -171,7 +176,7 @@ class Command(BaseCommand):
         for audio_format, field in audio.uploaded_audio_files:
             try:
                 url = field.url
-            except (OSError, ValueError, NotImplementedError):
+            except Exception:  # S3 raises botocore errors, not OSError
                 url = ""
             if not url:
                 problems.append(Problem(f"{where} [{audio_format}]", "enclosure has no URL"))
@@ -192,7 +197,6 @@ class Command(BaseCommand):
             if episode.podcast_audio.duration is None:
                 episodes_by_audio.setdefault(episode.podcast_audio.pk, []).append(episode)
         problems = []
-        filled = 0
         for sharing in episodes_by_audio.values():
             audio = sharing[0].podcast_audio
             label = f"audio {audio.pk} ({audio.name})"
@@ -211,16 +215,16 @@ class Command(BaseCommand):
                 continue
             with transaction.atomic():
                 current = Audio.objects.select_for_update().filter(pk=audio.pk).first()
-                if current is None or current.duration is not None or _audio_files(current) != files:
-                    self.stdout.write(f"{label}: changed meanwhile, duration left as is")
-                    continue
-                current.duration = probed
-                current.save(update_fields=["duration", "modified"])
-            filled += 1
+                stored = current is not None and current.duration is None and _audio_files(current) == files
+                if stored:
+                    current.duration = probed
+                    current.save(update_fields=["duration", "modified"])
+                    # The feeds sit behind a response cache that saving an audio does not retire.
+                    transaction.on_commit(rotate_feed_cache_generation)
             for episode in sharing:
-                episode.podcast_audio.duration = probed
-            self.stdout.write(f"{label}: stored duration {current.duration_str}")
-        if filled:
-            # The feeds sit behind a response cache that saving an audio does not retire.
-            rotate_feed_cache_generation()
+                episode.podcast_audio.duration = current.duration if current is not None else None
+            if stored:
+                self.stdout.write(f"{label}: stored duration {current.duration_str}")
+            else:
+                self.stdout.write(f"{label}: changed meanwhile, duration left as is")
         return problems
