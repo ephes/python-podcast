@@ -119,6 +119,39 @@ name; the pixel data is not decoded, so the check does not catch a damaged
 file with a valid header. Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-10 Wagtail 8.1.1 and allauth settings
+---------------------------------------------
+
+``381d58c`` and ``e057fd6`` (merge ``da9961d``) move ``uv.lock`` from Wagtail
+8.1 to 8.1.1 (security release of 2026-12-07; nothing else in the lock
+changed; the 8.1.1 wheel ships the same migration files as 8.1) and replace
+``ACCOUNT_AUTHENTICATION_METHOD``/``ACCOUNT_EMAIL_REQUIRED`` with
+``ACCOUNT_LOGIN_METHODS``/``ACCOUNT_SIGNUP_FIELDS`` (same login and signup
+rules). No migration, no ``.env`` change. Local gates on PostgreSQL 17: prek
+on the changed files, ``uv lock --check``, the Webmention tests with
+migrations (62 passed) and the suite without e2e (1052 passed, 1 skipped, 4
+failed in ``tests/test_dev_recipes.py``, which passed in a rerun with the
+venv first in ``PATH``: its recipes call ``python3``, and the macOS
+``/usr/bin/python3`` 3.9 does not catch socket timeouts as ``TimeoutError``).
+
+Deployed ``da9961d`` over ``5968fb6`` on 2026-12-10 to staging (10:24 UTC)
+and production (10:26 UTC) with ``just deploy-one python_podcast <host>``
+from ops-control ``27766cf4``, with ``PROJECTS_ROOT`` at the parent of a clean
+worktree of ``da9961d``, each under the shared deploy lock of the host. Both
+``pyinfra-check`` plans changed only the source sync and the steps it
+triggers (uv sync, migrate without migrations, collectstatic, search index,
+restarts); no route, unit or ``.env`` change. No task result was ``READY`` or
+``RUNNING`` before or after deploy-one. Verified on both hosts:
+``wagtail-8.1.1.dist-info`` installed, web and worker run with new PIDs and
+``NRestarts=0``, the journals of the new processes show no warning (the two
+allauth deprecation warnings at worker start are gone), ``manage.py check``
+on staging reports no issues and the login form still asks for ``login`` and
+``password``. On production ``/show/``, ``/accounts/login/``, the MP3 feed and
+``/sitemap.xml`` answered 200.
+
+Rollback: deploy ``5968fb6`` the same way, under the host's deploy lock and
+with the task result check before and after deploy-one; no database step.
+
 2026-12-10 Podcast feed check and pp_72 duration
 -----------------------------------------------
 
