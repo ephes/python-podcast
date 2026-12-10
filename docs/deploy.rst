@@ -86,6 +86,37 @@ chromium`` and run ``just test-e2e``. Before deploying, also check the new froze
 environment with production settings and ``migrate --plan`` against PostgreSQL,
 and retain a fresh database backup and the previous commit/lock for rollback.
 
+2026-12-10 pp theme head, header, footer and page titles
+--------------------------------------------------------
+
+``175b113`` to ``b9c02e5`` remove the skeleton placeholders from the pp theme
+(language, description, header, footer), align its title block with
+bootstrap5 and give the flat pages, the pp error pages and the rate limit page
+German titles; ``persistent-player.js`` (and its minified build) carries the
+title language over on enhanced navigation. No migration, no lockfile or
+settings change. Local gates: prek on the range, ``makemigrations --check``,
+the affected tests on PostgreSQL 17 (370 passed),
+``tests/e2e/test_enhanced_navigation.py`` (102 passed) and
+``tests/e2e/test_persistent_player.py`` (16 passed).
+
+Deployed ``b9c02e5`` on 2026-12-10 to staging (04:18 UTC) and production
+(04:19 UTC) with ``just deploy-one python_podcast <host>`` from ops-control
+``7493be3b``, with ``PROJECTS_ROOT`` at the parent of a clean worktree of
+``b9c02e5``. The range also ships the canonical, sitemap and CSP commits
+``e8077a6`` to ``b5fdce8`` of 2026-12-09, which have no entry here; before
+this deploy ``/sitemap.xml`` and the report-only CSP header were already live
+on production. Both ``pyinfra-check`` plans changed only the source sync and
+the steps it triggers (uv sync, migrate without migrations, collectstatic,
+search index, restarts); no route, unit or ``.env`` change. Verified: the
+deploy's worker and HTTP checks passed on both hosts; on production (and on
+staging through the tailnet) the about, impressum and privacy pages have their
+titles, an episode in the pp theme has ``lang="de-DE"``, its description,
+header and footer and no placeholder text; ``/show/``, the episode, the mp3
+feed, ``robots.txt`` and ``/sitemap.xml`` answered 200.
+
+Rollback: deploy ``b5fdce8`` (or ``cea6bee`` to also leave out the canonical,
+sitemap and CSP range) the same way; no database step is needed.
+
 2026-12-09 django-cast d46a0a64 (gallery signature lock, editor placeholders)
 -----------------------------------------------------------------------------
 
