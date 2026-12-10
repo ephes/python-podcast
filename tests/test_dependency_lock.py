@@ -22,3 +22,12 @@ def test_locked_wagtail_meets_security_floor():
     # TableBlock and information disclosure when copying pages recursively.
     for version in _locked_versions("wagtail"):
         assert version in SpecifierSet("~=8.1.1")
+
+
+def test_locked_allauth_meets_security_floor():
+    # 65.23.0 closes a rate-limit bypass through IPv4-mapped IPv6 addresses;
+    # 65.21.1 stops rate limits with several windows from sharing a cache entry.
+    # The login, failed-login and password-reset limits rely on both
+    # (docs/login_rate_limits.rst).
+    for version in _locked_versions("django-allauth"):
+        assert version in SpecifierSet(">=65.23.0")
