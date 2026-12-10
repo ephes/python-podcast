@@ -5,7 +5,7 @@ from django.core import checks
 
 
 def test_system_checks_report_no_allauth_deprecations():
-    messages = [str(message) for message in checks.run_checks()]
+    messages = [str(message) for message in checks.run_checks(databases=[])]
     assert not [message for message in messages if "ACCOUNT_" in message], messages
 
 
