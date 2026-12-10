@@ -146,12 +146,13 @@ To override the SSH host or database names, see:
 Legacy transfer helper
 ----------------------
 
-Prefer ``commands.py production-db-to-local`` for current installations. The
-independent ``python -m scripts.prod_to_local`` helper is retained for the legacy
-``site/scripts/prod_backup.py`` producer. That producer needs the
-cookiecutter Docker setup (``compose/``, ``production.yml``), which was removed on
-2026-12-02 and unused since production moved to Ansible and then ops-control
-deploys, so it no longer works against the live site. Importing it performs no work. It reads
+Use ``commands.py production-db-to-local``. The independent
+``python -m scripts.prod_to_local`` helper ran the remote producer
+``site/scripts/prod_backup.py``, which needed the cookiecutter Docker setup
+(``compose/``, ``production.yml``, removed on 2026-12-02) and was itself
+removed on 2026-12-10. Against the live site the helper therefore stops at the
+remote backup step; it is kept only for its restore checks. Importing it
+performs no work. It reads
 ``PRODUCTION_HOST``, ``PRODUCTION_USERNAME``, ``DATABASE_NAME`` and ``POSTGRES_USER``
 from the environment (or ``.env`` when explicitly run). Database names follow the
 maintained restore allowance: lowercase letters/digits/underscores, starting with
