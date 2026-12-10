@@ -123,7 +123,16 @@ the old ones are removed, the destination's are appended, so a flat page
 carries no feed links and a show page its own. htmx restores only the body and
 title of its own history entries (list pagination), so the feed links are
 remembered per URL (on load, after each swap and when htmx pushes or replaces
-an entry) and put back on ``htmx:historyRestore``. The rest of the head
+an entry) and put back on ``htmx:historyRestore``.
+
+Before htmx restores one of its entries, it saves the displayed page under the
+path it last put into history, which htmx 2 reads from the sessionStorage key
+``htmx-current-path-for-history``. Enhanced navigation writes the new path
+there after each history step; otherwise going back from an enhanced page to a
+paginated list would file that page under the list URL and restore it in place
+of the list. Check the key name when htmx is upgraded (the e2e test
+``test_back_to_htmx_pagination_entry_restores_its_page_and_feeds`` runs the
+shipped bundle). The rest of the head
 (canonical, description, robots) stays as loaded; crawlers and feed readers
 read the server's HTML.
 

@@ -1156,6 +1156,20 @@
     }
   }
 
+  // htmx (2.x) saves the displayed page under the path it last put into
+  // history, read from this sessionStorage key, before it restores one of its
+  // entries. Without the update it would file the page of an enhanced
+  // navigation under its last pagination URL and restore that page on back.
+  var HTMX_HISTORY_PATH_KEY = "htmx-current-path-for-history";
+
+  function followHtmxHistoryPath() {
+    try {
+      window.sessionStorage.setItem(HTMX_HISTORY_PATH_KEY, window.location.pathname + window.location.search);
+    } catch (error) {
+      // No sessionStorage: htmx keeps its in-memory path (no fix possible).
+    }
+  }
+
   function navigateTo(url, options) {
     var push = !options || options.push !== false;
     var token = ++navToken;
@@ -1289,6 +1303,7 @@
           // and relative links match the displayed page.
           window.history.replaceState(window.history.state, "", finalUrl);
         }
+        followHtmxHistoryPath();
         // Set the destination base before any connectedCallback or media load.
         // Retire htmx-owned polling/extensions/listeners: a synchronous "delete"
         // swap runs htmx's element cleanup (htmx:beforeCleanupElement) before

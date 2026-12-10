@@ -345,26 +345,44 @@ def test_feed_alternates_follow_the_destination(nav, site):
     assert _feed_alternates_in_head(nav) == []
 
 
-def test_feed_alternates_return_with_an_htmx_history_entry(nav, site):
-    # pp list pagination pushes htmx history entries, and htmx restores only
-    # the body and title. Going back to such an entry after an enhanced
-    # navigation to a page without feeds brings the show's feed links back.
+def test_back_to_htmx_pagination_entry_restores_its_page_and_feeds(nav, site):
+    # pp list pagination pushes htmx history entries. Back to such an entry
+    # after an enhanced navigation must restore the paginated page (htmx files
+    # the displayed page under the path it last pushed, so enhanced navigation
+    # keeps that path current) and put its feed links back (htmx restores only
+    # the body and title).
+    import cast
+
+    bundle = Path(cast.__file__).parent / "static" / "cast" / "js" / "htmx.min.js"
+    nav.add_script_tag(content=bundle.read_text())
+    nav.wait_for_function("() => !!window.htmx && typeof window.htmx.process === 'function'")
     _add_link(nav, "to-feeds", "/listen/show/")
     nav.locator("#to-feeds").click()
     nav.wait_for_function("() => document.title === 'LISTEN PAGE'")
+
     nav.evaluate("""() => {
-        history.pushState({htmx: true}, '', '/listen/show/?page=2');
-        document.body.dispatchEvent(new CustomEvent('htmx:pushedIntoHistory', {detail: {path: location.href}}));
+        const link = document.createElement('a');
+        link.id = 'to-page-2';
+        link.textContent = 'page 2';
+        link.setAttribute('hx-get', '/listen/show/?page=2');
+        link.setAttribute('hx-select', '#paging-area');
+        link.setAttribute('hx-target', '#paging-area');
+        link.setAttribute('hx-swap', 'outerHTML');
+        link.setAttribute('hx-push-url', 'true');
+        document.getElementById('paging-area').prepend(link);
+        window.htmx.process(link);
     }""")
+    nav.locator("#to-page-2").click()
+    nav.wait_for_function("() => location.search === '?page=2' && !document.getElementById('to-page-2')")
+
     nav.locator("#to-b").click()
     nav.wait_for_function("() => document.title === 'B PAGE'")
     assert _feed_alternates_in_head(nav) == []
 
-    nav.evaluate("""() => {
-        history.replaceState({htmx: true}, '', '/listen/show/?page=2');
-        document.body.dispatchEvent(new CustomEvent('htmx:historyRestore', {detail: {path: location.href}}));
-    }""")
+    nav.go_back()
+    nav.wait_for_function("() => location.search === '?page=2' && document.title === 'LISTEN PAGE'")
     assert _same_document(nav)
+    assert _marker(nav) == "LISTEN PAGE"
     assert _feed_alternates_in_head(nav) == ["/listen/show/mp3.xml", "/listen/show/atom.xml"]
 
 
