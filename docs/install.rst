@@ -61,10 +61,10 @@ more, ``-n 0`` for none) and reads only that tail, not the whole file.
 ``just logs-grep TEXT`` and ``just logs -g TEXT`` keep the lines of that tail
 that contain ``TEXT``, ignoring case; the text is matched literally and never
 passed to a shell. ``just logs-follow`` shows the tail and then follows the
-file with ``tail -F``; ``just dev`` replaces ``logs/dev.log`` with a new
-file on start, and the follower switches to it and reads it from the
-beginning. It takes ``-n`` and ``-g`` as well. Lines end at LF, CRLF or a
-bare CR.
+file with ``tail -F``; it takes ``-n`` and ``-g`` as well. Lines end at LF.
+``just dev`` truncates ``logs/dev.log`` in place when it starts, and a
+follower can miss the first lines of the new run, so restart
+``just logs-follow`` after restarting ``just dev``.
 
 Checkout cleanup
 ----------------

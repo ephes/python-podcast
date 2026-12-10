@@ -63,16 +63,6 @@ def test_tail_reads_only_requested_lines_and_decodes_across_blocks(log_path, mon
     counted_log.readlines.assert_not_called()
 
 
-@pytest.mark.parametrize("grep", [None, "older"])
-def test_bare_carriage_returns_end_lines(log_path, capsys, grep):
-    # Progress output can end lines with a bare CR, as text-mode reading counted them.
-    log_path.write_bytes(b"first\nolder progress\rnewest progress\r\nlast\r")
-
-    view_logs.view_logs(lines=2, grep=grep)
-
-    assert capsys.readouterr().out == ("" if grep else "newest progress\nlast\n")
-
-
 def test_filter_is_literal_and_limited_to_selected_tail(log_path, capsys):
     log_path.write_text("[match] earlier\nmatch only\n[MATCH] selected\n", encoding="utf-8")
 

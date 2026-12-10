@@ -113,11 +113,6 @@ def start(services):
         except BlockingIOError:
             sys.exit("Development services already running in this checkout. Run 'just cleanup' first.")
         clear_receipts()
-        # Start a new file instead of truncating the old one in place: a
-        # `just logs-follow` (tail -F) sees the replacement and reads it from
-        # the start, while a truncated file that regrew past tail's offset
-        # before tail noticed would lose its first lines.
-        (LOG_DIR / "dev.log").unlink(missing_ok=True)
         with socket.socket(socket.AF_UNIX) as server, (LOG_DIR / "dev.log").open("wb") as log:
             try:
                 server.bind(str(RECEIPT))
