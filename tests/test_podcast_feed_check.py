@@ -366,6 +366,7 @@ def test_restricted_podcasts_are_skipped_like_their_feeds(show, client):
 def test_only_feed_episodes_and_the_selected_podcast_are_checked(show):
     add_episode(show, "draft", make_audio(show.owner, duration=None)).unpublish()
     add_episode(show, "no-audio", None)
+    add_episode(show, "no-files", make_audio(show.owner, duration=None, formats=()))
     other = show.get_parent().add_child(instance=Podcast(title="Other", slug="other", owner=show.owner))
     add_episode(other, "other-1", make_audio(show.owner, duration=None))
 

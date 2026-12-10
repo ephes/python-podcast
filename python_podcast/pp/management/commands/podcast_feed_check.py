@@ -119,7 +119,8 @@ class Command(BaseCommand):
         problems: list[Problem] = []
         episode_count = 0
         for podcast in podcasts:
-            episodes = list(self.feed_episodes(podcast))
+            # A feed lists an episode only with a file in its format.
+            episodes = [e for e in self.feed_episodes(podcast) if any(e.podcast_audio.uploaded_audio_files)]
             episode_count += len(episodes)
             if options["fill_missing_durations"]:
                 problems += self.fill_missing_durations(episodes, apply=options["apply"])
