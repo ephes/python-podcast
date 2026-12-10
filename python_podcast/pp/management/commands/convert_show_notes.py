@@ -159,6 +159,12 @@ class Command(BaseCommand):
             metavar="ID",
             help="Limit conversion to these episode page IDs. May be repeated.",
         )
+        archive = parser.add_argument_group("Archive selection (omit --slug and --episode-id)")
+        archive.add_argument("--limit", type=int, help="Process at most this many episodes in this stage.")
+        archive.add_argument("--after-id", type=int, help="Start after this episode page ID (exclusive).")
+        archive.add_argument(
+            "--through-id", type=int, help="End at this page ID (inclusive, default: initial maximum)."
+        )
         parser.add_argument(
             "--force",
             action="store_true",
@@ -179,6 +185,17 @@ class Command(BaseCommand):
 
         if slugs and episode_ids:  # call_command can supply keyword options directly.
             raise CommandError("Use either --slug or --episode-id.")
+
+        limit, after, horizon = options["limit"], options["after_id"], options["through_id"]
+        staged = any(value is not None for value in (limit, after, horizon))
+        if staged and (slugs or episode_ids):
+            raise CommandError("Archive options cannot be combined with --slug or --episode-id.")
+        if limit is not None and limit <= 0:
+            raise CommandError("--limit must be positive.")
+        if any(value is not None and not 0 <= value < 2**63 for value in (after, horizon)):
+            raise CommandError("--after-id and --through-id must be nonnegative signed bigint values.")
+        if horizon is not None and after is not None and after > horizon:
+            raise CommandError("--after-id exceeds --through-id.")
 
         episodes = Episode.objects.order_by("pk")
         if apply:
@@ -219,9 +236,17 @@ class Command(BaseCommand):
                 raise CommandError(f"Unknown episode ID(s): {', '.join(map(str, sorted(missing_ids)))}")
             batch = self._selected_episodes(episodes, selected)
         else:
-            batch = self._archive_episodes(episodes)
+            if horizon is None:
+                try:
+                    horizon = episodes.aggregate(horizon=models.Max("pk"))["horizon"]
+                except Error as exc:
+                    raise CommandError(f"Episode selection interrupted ({type(exc).__name__}).") from None
+            if staged:
+                self.stdout.write(f"Archive range: after {after or 0}, through {horizon or 0} (inclusive).")
+                self.stdout.flush()
+            batch = self._archive_episodes(episodes, after, horizon, limit)
 
-        results = []
+        results: list[EpisodeResult] = []
         item = None
         try:
             while True:
@@ -267,6 +292,25 @@ class Command(BaseCommand):
 
             try:
                 self._report_summary(results, apply=apply)
+                if staged:
+                    conflicts = [str(r.pk) for r in results if r.edit_conflict or r.publish_conflict]
+                    failures = [
+                        str(r.pk)
+                        for r in results
+                        if r.status in {"failed", "committed_with_followup_failure"} or r.publication_unconfirmed
+                    ]
+                    if conflicts:
+                        self.stdout.write(f"Conflict IDs: {', '.join(conflicts)}")
+                    if failures:
+                        self.stdout.write(f"Error IDs: {', '.join(failures)}")
+                    if limit and len(results) == limit and results[-1].pk < horizon:
+                        mode = " --publish" if publish else " --apply" if apply else ""
+                        self.stdout.write(
+                            f"Continue: python manage.py convert_show_notes --limit {limit} "
+                            f"--after-id {results[-1].pk} --through-id {horizon}{mode}{' --force' if force else ''}"
+                        )
+                    else:
+                        self.stdout.write("Archive range exhausted.")
                 self.stdout.flush()
             except (OSError, ValueError) as exc:
                 raise CommandError(
@@ -335,16 +379,23 @@ class Command(BaseCommand):
                 yield episode if episode is not None and episode.slug == slug else self._edit_conflict(pk, slug)
 
     @staticmethod
-    def _archive_episodes(episodes: models.QuerySet[Episode]) -> Iterator[Episode]:
-        horizon = episodes.aggregate(horizon=models.Max("pk"))["horizon"]
+    def _archive_episodes(
+        episodes: models.QuerySet[Episode], after: int | None, horizon: int | None, limit: int | None
+    ) -> Iterator[Episode]:
         if horizon is None:
             return
         episodes = episodes.filter(pk__lte=horizon)
-        page = episodes
+        page = episodes if after is None else episodes.filter(pk__gt=after)
         # Materialize each page so its selection cursor is closed before any writes.
-        while batch := list(page[:EPISODE_BATCH_SIZE]):
+        while limit is None or limit > 0:
+            size = EPISODE_BATCH_SIZE if limit is None else min(limit, EPISODE_BATCH_SIZE)
+            batch = list(page[:size])
+            if not batch:
+                return
             yield from batch
             last_pk = batch[-1].pk
+            if limit is not None:
+                limit -= len(batch)
             if last_pk == horizon:
                 return
             page = episodes.filter(pk__gt=last_pk)

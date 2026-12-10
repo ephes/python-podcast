@@ -154,6 +154,33 @@ Safety model
   legacy body first: save it (for example from a backup, or copied from an older
   revision) as the live body or as a new revision, then re-run ``--force``.
 
+Archive stages
+--------------
+
+To create drafts for up to three episodes at a time, start with::
+
+    python manage.py convert_show_notes --limit 3 --apply
+
+The command prints the initial highest episode ID before processing. Each
+completed stage with more work prints a continuation command, for example::
+
+    python manage.py convert_show_notes --limit 3 --after-id 42 --through-id 57 --apply
+
+Copy that command to keep the original upper bound and conversion mode.
+The cursor excludes page 42 and includes page 57. Episodes added with higher
+IDs wait for a new archive run. Skips, conflicts and failures all count toward
+the limit. If the upper ID was deleted or supplied above the last episode,
+the final continuation may find an empty range.
+
+Keep the receipts even when the stage exits with an error. Inspect the
+conflict and error IDs separately and use the existing repeatable
+``--episode-id`` selector for a targeted preview. Follow the receipt's
+recovery instructions for a committed revision or an unconfirmed publication.
+An interruption before the stage completes produces no new continuation.
+Inspect the last episode's revision if its receipt was interrupted, especially
+before repeating a forced conversion. To resume, retain the printed upper
+bound and use the last verified episode ID as the exclusive cursor.
+
 Publish conflicts
 -----------------
 

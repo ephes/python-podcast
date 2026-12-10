@@ -1828,3 +1828,83 @@ def test_dry_run_report_keeps_block_counts_and_order():
     episode.save_revision()
     output = _run("--slug", episode.slug)
     assert "  before: paragraph, paragraph" in output
+
+
+@pytest.mark.django_db(transaction=True)
+def test_archive_stage_continues_with_original_horizon_and_retry_ids(monkeypatch):
+    from python_podcast.pp.management.commands.convert_show_notes import Command
+
+    children = [{"type": "paragraph", "value": SHOWNOTE_HTML}]
+    episodes = [_make_episode(slug=f"stage-{i}", detail_children=children) for i in range(5)]
+    failed, conflicted, last, _, horizon = episodes
+    process = Command._process_episode
+
+    def process_episode(command, episode, **options):
+        if episode.pk == failed.pk:
+            raise RuntimeError("synthetic conversion failure")
+        if episode.pk == conflicted.pk:
+            return command._edit_conflict(episode.pk, episode.slug)
+        return process(command, episode, **options)
+
+    with monkeypatch.context() as context:
+        context.setattr(Command, "_process_episode", process_episode)
+        output, _ = _run_expecting_error("--limit", "3", "--apply", "--force")
+
+    assert f"Conflict IDs: {conflicted.pk}\n" in output
+    assert f"Error IDs: {failed.pk}\n" in output
+    continuation = output.split("Continue: python manage.py convert_show_notes ")[1].strip().split()
+    assert continuation == [
+        "--limit",
+        "3",
+        "--after-id",
+        str(last.pk),
+        "--through-id",
+        str(horizon.pk),
+        "--apply",
+        "--force",
+    ]
+    assert [ep.revisions.count() for ep in episodes] == [0, 0, 1, 0, 0]
+    late = _make_episode(slug="stage-late", detail_children=children)
+    output = _run(*continuation)
+    assert "Archive range exhausted." in output
+    assert "Continue:" not in output
+    assert [ep.revisions.count() for ep in [*episodes, late]] == [0, 0, 1, 1, 1, 0]
+    _run("--episode-id", str(failed.pk), "--apply")
+    assert failed.revisions.count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_archive_interrupt_after_commit_before_receipt_emits_no_continuation(monkeypatch):
+    from python_podcast.pp.management.commands.convert_show_notes import Command
+
+    episode = _make_episode(slug="stage-interrupted", detail_children=[{"type": "paragraph", "value": SHOWNOTE_HTML}])
+    horizon = _make_episode(slug="stage-next", detail_children=None)
+
+    def interrupt(command, result):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(Command, "_report", interrupt)
+    output = StringIO()
+    with pytest.raises(KeyboardInterrupt):
+        call_command("convert_show_notes", "--publish", "--limit", "1", stdout=output, stderr=output)
+
+    assert episode.revisions.count() == 1
+    assert f"Archive range: after 0, through {horizon.pk}" in output.getvalue()
+    assert "Continue:" not in output.getvalue()
+    assert horizon.revisions.count() == 0
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ("--limit", "0"),
+        ("--after-id", "-1"),
+        ("--through-id", str(2**63)),
+        ("--after-id", "4", "--through-id", "3"),
+        ("--slug", "one", "--limit", "1"),
+        ("--episode-id", "1", "--after-id", "0"),
+    ],
+)
+def test_invalid_archive_options_refused_before_selection(args):
+    with pytest.raises(CommandError):
+        _run(*args)

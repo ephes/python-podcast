@@ -7,6 +7,10 @@ Unreleased
 * Select a public, live show with ``podcast_feed_check --podcast-id ID``.
   An ambiguous ``--podcast SLUG`` now reports the matching page IDs before checking or repairing media.
 
+* Stage shownote archive conversions with ``--limit``, ``--after-id`` and
+  ``--through-id``. The continuation keeps the original upper ID and conversion
+  mode. Completed stages list conflict and error IDs for targeted recovery.
+
 * Select episodes by page ID with repeatable ``convert_show_notes --episode-id``.
   Ambiguous slugs now show a dry-run command using a candidate ID.
 
