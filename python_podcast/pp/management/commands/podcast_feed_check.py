@@ -111,9 +111,10 @@ def _verify_png(file: BinaryIO, width: int, height: int) -> None:
     # Pillow load() tolerates incomplete pixel streams. Verify the bounded in-memory
     # input chunk by chunk before allocating the decoded image.
     file.seek(16)  # Pillow opened the first IHDR and checked its CRC.
-    header = file.read(13)
-    remaining = _png_pixel_bytes(width, height, header)
-    needs_palette = header[9] == 3  # indexed color: PLTE must precede the pixel data
+    ihdr = file.read(13)
+    remaining = _png_pixel_bytes(width, height, ihdr)
+    depth, color = ihdr[8], ihdr[9]
+    needs_palette = color == 3  # indexed color: PLTE must precede the pixel data
     file.seek(4, 1)
     inflater = zlib.decompressobj()
     while header := file.read(8):
@@ -121,6 +122,8 @@ def _verify_png(file: BinaryIO, width: int, height: int) -> None:
         kind = header[4:]
         checksum = zlib.crc32(kind)
         if kind == b"PLTE":
+            if color == 3 and not (0 < length <= 3 * 2**depth and length % 3 == 0):
+                raise ValueError("Invalid PNG palette")
             needs_palette = False
         elif kind == b"IDAT" and needs_palette:
             raise ValueError("Missing PNG palette")

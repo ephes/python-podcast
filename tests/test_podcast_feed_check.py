@@ -385,6 +385,10 @@ def test_deep_artwork_requires_png_palette_for_indexed_color():
     length = int.from_bytes(data[plte:][:4], "big")
     end = plte + 12 + length
     assert "damaged" in inspect(BytesIO(data[:plte] + data[end:]), "cover", deep=True)
+    for palette in (b"", b"\xff\x00", bytes(3 * 257)):
+        chunk = len(palette).to_bytes(4, "big") + b"PLTE" + palette
+        chunk += zlib.crc32(b"PLTE" + palette).to_bytes(4, "big")
+        assert "damaged" in inspect(BytesIO(data[:plte] + chunk + data[end:]), "cover", deep=True)
 
 
 def test_deep_artwork_detects_incomplete_png_zlib_stream():
