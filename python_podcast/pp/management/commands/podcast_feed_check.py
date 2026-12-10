@@ -92,37 +92,46 @@ def _audio_files(audio: Audio) -> dict[str, str]:
     return {audio_format: getattr(audio, audio_format).name or "" for audio_format in Audio.audio_formats}
 
 
+# PNG's Adam7 pass geometry: first column, first row, column stride, row stride.
+_ADAM7 = ((0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8), (2, 0, 4, 4), (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2))
+
+
+def _png_pixel_bytes(width: int, height: int, header: bytes) -> int:
+    depth, color, _, _, interlaced = header[8:]
+    bits = depth * {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[color]
+    size = 0
+    for x, y, dx, dy in _ADAM7 if interlaced else ((0, 0, 1, 1),):
+        columns = len(range(x, width, dx))
+        rows = len(range(y, height, dy))
+        size += rows * (1 + (columns * bits + 7) // 8)  # filter byte and packed samples
+    return size
+
+
 def _verify_png(file: BinaryIO, width: int, height: int) -> None:
-    # Pillow load() can recover all pixels even when the zlib trailer is missing.
-    # Check the chunks and the compressed stream without retaining inflated data.
-    file.seek(8)  # PNG signature was already checked by Pillow.
+    # Pillow load() tolerates incomplete pixel streams. Verify the bounded in-memory
+    # input chunk by chunk before allocating the decoded image.
+    file.seek(16)  # Pillow opened the first IHDR and checked its CRC.
+    remaining = _png_pixel_bytes(width, height, file.read(13))
+    file.seek(4, 1)
     inflater = zlib.decompressobj()
-    # At most 16-bit RGBA and seven interlacing passes with a filter byte per row.
-    remaining = height * (width * 8 + 7)
-    while True:
-        header = file.read(8)
-        if len(header) != 8:
-            raise ValueError("Missing PNG end chunk")
+    while header := file.read(8):
         length = int.from_bytes(header[:4], "big")
         kind = header[4:]
-        checksum = zlib.crc32(kind)
-        left = length
-        while left:
-            chunk = file.read(min(left, 16384))
-            if not chunk:
-                raise ValueError("Truncated PNG chunk")
-            left -= len(chunk)
-            checksum = zlib.crc32(chunk, checksum)
-            if kind == b"IDAT" and not inflater.eof:
-                remaining -= len(inflater.decompress(chunk, remaining + 1))
-                if remaining < 0:
-                    raise ValueError("Excess PNG pixel data")
-        if file.read(4) != checksum.to_bytes(4, "big"):
-            raise ValueError("Invalid PNG checksum")
-        if kind == b"IEND":
-            if length or not inflater.eof:
+        chunk = file.read(length)
+        checksum = zlib.crc32(chunk, zlib.crc32(kind))
+        if len(chunk) != length or file.read(4) != checksum.to_bytes(4, "big"):
+            raise ValueError("Invalid PNG chunk")
+        if kind == b"IHDR":
+            raise ValueError("Duplicate PNG header")
+        elif kind == b"IDAT" and not inflater.eof:
+            remaining -= len(inflater.decompress(chunk, remaining + 1))
+            if remaining < 0:
+                raise ValueError("Excess PNG pixel data")
+        elif kind == b"IEND":
+            if length or remaining or not inflater.eof:
                 raise ValueError("Incomplete PNG")
             return
+    raise ValueError("Missing PNG end chunk")
 
 
 def _inspect_artwork(file: BinaryIO, name: str, *, deep: bool) -> str | None:
@@ -140,9 +149,9 @@ def _inspect_artwork(file: BinaryIO, name: str, *, deep: bool) -> str | None:
             if deep:
                 if getattr(image, "is_animated", False):
                     return f"iTunes artwork {name} is animated; use a single-frame cover"
-                image.load()
                 if image.format == "PNG":
                     _verify_png(file, width, height)
+                image.load()
     except UnidentifiedImageError:
         return f"iTunes artwork {name} is not JPEG/PNG"
     except Exception:

@@ -390,6 +390,29 @@ def test_deep_artwork_detects_incomplete_png_zlib_stream():
     assert "damaged" in podcast_feed_check._inspect_artwork(BytesIO(damaged), "cover", deep=True)
 
 
+@pytest.mark.parametrize("interlaced", [False, True])
+def test_deep_artwork_requires_exact_png_pixel_stream(interlaced):
+    def chunk(kind, payload):
+        crc = zlib.crc32(kind + payload)
+        return len(payload).to_bytes(4, "big") + kind + payload + crc.to_bytes(4, "big")
+
+    # A 1401px 1-bit scanline is padded to a byte in each Adam7 pass separately.
+    side = 1401
+    header = side.to_bytes(4, "big") * 2 + bytes([1, 0, 0, 0, interlaced])
+    passes = [(1401, 1401)]
+    if interlaced:
+        passes = [(176, 176), (175, 176), (351, 175), (350, 351), (701, 350), (700, 701), (1401, 700)]
+    size = sum(rows * (1 + (columns + 7) // 8) for columns, rows in passes)
+    for delta in (0, -177, 177):
+        data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+        data += chunk(b"IDAT", zlib.compress(bytes(size + delta))) + chunk(b"IEND", b"")
+        result = podcast_feed_check._inspect_artwork(BytesIO(data), "cover", deep=True)
+        if delta:
+            assert "damaged" in result
+        else:
+            assert result is None
+
+
 def test_deep_artwork_reports_animated_png():
     buffer = BytesIO()
     first = PILImage.new("RGB", (1400, 1400), "white")
