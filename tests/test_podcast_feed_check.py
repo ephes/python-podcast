@@ -1,6 +1,6 @@
 from datetime import timedelta
 from io import BytesIO, StringIO
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from xml.etree import ElementTree
 
 import pytest
@@ -361,6 +361,39 @@ def test_deep_artwork_bounds_storage_reads(monkeypatch):
         assert "4-byte read limit" in check(storage, name, deep=True)
     with patch.object(storage, "size", return_value=4):  # stale storage metadata
         assert "4-byte read limit" in check(storage, name, deep=True)
+
+
+def test_deep_artwork_checks_png_integrity():
+    data = image_bytes(1400, 1400, "PNG")
+    idat = data.index(b"IDAT")
+    length_offset = idat - 4
+    checksum = idat + 4 + int.from_bytes(data[length_offset:idat], "big")
+    bad_crc = bytearray(data)
+    bad_crc[checksum] ^= 1
+    for damaged in (bad_crc, data[:-12], data[:-1]):
+        assert "damaged" in podcast_feed_check._inspect_artwork(BytesIO(damaged), "cover", deep=True)
+
+
+def test_deep_artwork_reports_animated_png():
+    buffer = BytesIO()
+    first = PILImage.new("RGB", (1400, 1400), "white")
+    second = PILImage.new("RGB", (1400, 1400), "black")
+    first.save(buffer, format="PNG", save_all=True, append_images=[second])
+    assert "animated" in podcast_feed_check._inspect_artwork(buffer, "cover", deep=True)
+
+
+def test_deep_artwork_limits_s3_get_after_size_check(monkeypatch):
+    monkeypatch.setattr(podcast_feed_check, "ARTWORK_MAX_BYTES", 4)
+    storage = MagicMock()
+    storage.size.return_value = 4
+    file = MagicMock(spec=podcast_feed_check.S3File)
+    storage.open.return_value.__enter__.return_value = file
+    body = BytesIO(b"12345")
+    file.obj = MagicMock()
+    file.obj.get.return_value = {"Body": body}
+    assert "4-byte read limit" in podcast_feed_check._check_stored_artwork(storage, "cover", deep=True)
+    file.obj.get.assert_called_once_with(Range="bytes=0-4")
+    assert body.closed
 
 
 def test_deep_artwork_command_reports_truncated_cover(show):

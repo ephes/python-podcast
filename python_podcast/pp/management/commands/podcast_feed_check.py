@@ -31,6 +31,7 @@ storing the answer.
 
 from __future__ import annotations
 
+from contextlib import closing
 from dataclasses import dataclass
 from io import BytesIO
 from typing import Any, BinaryIO
@@ -46,6 +47,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from PIL import Image as PILImage
 from PIL import UnidentifiedImageError
+from storages.backends.s3 import S3File
 
 ARTWORK_FORMATS = frozenset({"JPEG", "PNG"})
 ARTWORK_MIN_PIXELS = 1400
@@ -102,7 +104,17 @@ def _inspect_artwork(file: BinaryIO, name: str, *, deep: bool) -> str | None:
                     f"{ARTWORK_MIN_PIXELS} to {ARTWORK_MAX_PIXELS} pixels"
                 )
             if deep:
+                if getattr(image, "is_animated", False):
+                    return f"iTunes artwork {name} is animated; use a single-frame cover"
                 image.load()
+                if image.format == "PNG":
+                    # Pixel decoding alone does not check the IDAT checksums or end chunk.
+                    with PILImage.open(file, formats=["PNG"]) as png:
+                        png.verify()
+                    # Pillow stops after the IEND header, before its CRC.
+                    file.seek(-8, 1)
+                    if file.read(12) != b"\x00\x00\x00\x00IEND\xaeB`\x82":
+                        return f"iTunes artwork {name} has a damaged PNG end chunk"
     except UnidentifiedImageError:
         return f"iTunes artwork {name} is not JPEG/PNG"
     except Exception:
@@ -122,7 +134,13 @@ def _check_stored_artwork(storage: Storage, name: str, *, deep: bool) -> str | N
     if storage.size(name) > ARTWORK_MAX_BYTES:
         return limit_message
     with storage.open(name, "rb") as file:
-        data = file.read(ARTWORK_MAX_BYTES + 1)
+        if isinstance(file, S3File):
+            # Enforce the bound on the GET itself even if the object was replaced.
+            response = file.obj.get(Range=f"bytes=0-{ARTWORK_MAX_BYTES}")
+            with closing(response["Body"]) as body:
+                data = body.read(ARTWORK_MAX_BYTES + 1)
+        else:
+            data = file.read(ARTWORK_MAX_BYTES + 1)
     if len(data) > ARTWORK_MAX_BYTES:
         return limit_message
     return _inspect_artwork(BytesIO(data), name, deep=True)

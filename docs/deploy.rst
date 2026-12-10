@@ -117,7 +117,8 @@ audio was edited during the probe. Each stored duration retires the cached
 feed responses. The default artwork check reads the image header. Before publication,
 use ``podcast_feed_check --deep-artwork`` to also decode the pixels. It accepts
 up to 64 MiB of input per original and decodes only square JPEG or PNG images
-from 1400 to 3000 pixels. A decoding failure, an oversized file or a storage
+from 1400 to 3000 pixels. Use a single-frame cover. The deep check also
+verifies PNG chunk checksums and reports animated images. A decoding failure, an oversized file or a storage
 read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
