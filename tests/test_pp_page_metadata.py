@@ -182,8 +182,10 @@ def test_rate_limit_page_uses_the_active_theme(site_root, theme):
 
 
 @pytest.mark.django_db
-def test_flat_pages_fall_back_to_a_usable_site_theme(client, site_root):
-    TemplateBaseDirectory.objects.update_or_create(site=site_root, defaults={"name": "plain"})
-    soup, content = parse(client.get("/impressum/"))
+@pytest.mark.parametrize(("site_theme", "query"), [("plain", {}), ("plain", {"theme": "react"})])
+def test_flat_pages_fall_back_to_a_usable_site_theme(client, site_root, site_theme, query):
+    # Neither the active theme nor the site default can hold the page: bootstrap5.
+    TemplateBaseDirectory.objects.update_or_create(site=site_root, defaults={"name": site_theme})
+    soup, content = parse(client.get("/impressum/", query))
     assert_page_chrome(soup, content, "Impressum (python-podcast)")
     assert [tag["content"] for tag in soup.select('meta[name="cast-navigation-assets"]')] == ["bootstrap5-v1"]

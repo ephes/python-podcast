@@ -136,6 +136,8 @@ def test_newsletter_page_labels_the_english_fallback(client, site, show):
     soup = BeautifulSoup(response.content, "html.parser")
     assert soup.html["lang"] == "de-DE"
     assert soup.select_one("main section.cast-newsletter")["lang"] == "en"
+    assert soup.title["lang"] == "en"
+    assert soup.title.get_text().startswith("Newsletter")
 
 
 @pytest.mark.django_db

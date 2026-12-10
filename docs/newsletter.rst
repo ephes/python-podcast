@@ -19,10 +19,12 @@ What this site adds
 * ``python_podcast/templates/cast/pp/newsletter/base.html`` renders the
   signup, confirmation and unsubscribe pages in the pp layout (``noindex``).
   The pp layout declares the site language (``LANGUAGE_CODE``, ``de-DE``)
-  for the whole site; page titles keep that. The signup form and the page
-  content carry the language of the template django-cast rendered
+  for the whole site. The signup form, the page title and the page content
+  carry the language of the template django-cast rendered
   (``cast/newsletter/<language>/``), so its English fallback for a language
-  without templates is labelled ``en``.
+  without templates is labelled ``en``. Django's own messages, such as form
+  errors, follow the configured newsletter language (django-cast activates
+  it), also on the English fallback pages.
   Other themes fall back to django-cast's standalone shell.
 * ``CAST_NEWSLETTER_TASK_BACKEND = "cast_transcripts"`` (``config/settings/base.py``):
   confirmation mails and mailings run on the existing transcript worker

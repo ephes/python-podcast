@@ -32,8 +32,10 @@ it is empty.
 Both themes use the same title contract: ``{% block title %}`` holds the text
 only, the base template wraps it in ``<title>``. The flat pages (about,
 impressum, privacy policy), the error pages of the ``pp`` theme and the rate
-limit page (``429.html``, in the active theme; ``plain`` and ``react`` fall
-back to the site default theme) set their own German titles.
+limit page (``429.html``, in the active theme) set their own German titles.
+The ``plain`` and ``react`` layouts cannot hold these pages: with one of them
+active, they use the site default theme, or ``bootstrap5`` when the site
+default is ``plain`` or ``react`` too.
 The ``pp`` layout declares the site language (``LANGUAGE_CODE``) and has a
 header with a link to the show and a footer with links to the show,
 impressum and privacy policy, both outside ``#paging-area``.

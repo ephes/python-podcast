@@ -14,7 +14,8 @@ Unreleased
   instead of an empty ``<title>``. The rate limit page now uses the active
   theme; for the ``plain`` and ``react`` themes, whose layouts these pages
   cannot fill, the flat pages and the rate limit page use the site default
-  theme. Newsletter pages label their text with the language of the template
+  theme, or ``bootstrap5`` when that is ``plain`` or ``react`` too. Newsletter
+  pages label their title and text with the language of the template
   django-cast rendered (``en`` for its fallback). See README “Episode titles
   and bookmarks”.
 
