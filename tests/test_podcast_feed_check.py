@@ -289,7 +289,7 @@ def test_empty_authors_artwork_and_cover_are_reported(show):
 
     assert "podcast show: author is empty (channel itunes:author)" in out
     assert "podcast show: iTunes artwork cast_images/itunes_artwork/cover" in out
-    assert ".webp is WEBP, not JPEG/PNG" in out
+    assert ".webp is not JPEG/PNG" in out
     assert "episode show/pp-1: item author is empty (owner without first and last name)" in out
     assert "episode show/pp-1: no cover image (neither episode nor podcast)" in out
     assert error.endswith("4 problem(s).")
@@ -318,7 +318,7 @@ def test_artwork_format_comes_from_the_image_not_the_file_name(show):
 
     out, _ = run_failing()
 
-    assert ".jpg is WEBP, not JPEG/PNG" in out
+    assert ".jpg is not JPEG/PNG" in out
 
 
 def test_an_artwork_whose_file_is_gone_is_reported(show):
@@ -328,7 +328,7 @@ def test_an_artwork_whose_file_is_gone_is_reported(show):
 
     out, _ = run_failing()
 
-    assert f"podcast show: iTunes artwork {art.pk} cannot be read as an image" in out
+    assert f"podcast show: iTunes artwork {art.pk} cannot be read" in out
 
 
 def test_restricted_podcasts_are_skipped_like_their_feeds(show, client):

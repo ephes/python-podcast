@@ -39,6 +39,7 @@ from cast.models import Audio, Episode, Podcast
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from PIL import Image as PILImage
+from PIL import UnidentifiedImageError
 
 ARTWORK_FORMATS = frozenset({"JPEG", "PNG"})
 ARTWORK_MIN_PIXELS = 1400
@@ -154,14 +155,18 @@ class Command(BaseCommand):
             if not name:
                 problems.append(Problem(where, "iTunes artwork is missing"))
                 return problems
-            # Only the header: format and size, not the integrity of the pixel data.
-            with artwork.original.open("rb") as file, PILImage.open(file) as image:
-                image_format, (width, height) = image.format, image.size
-        except Exception:  # unreadable storage object or not an image
-            problems.append(Problem(where, f"iTunes artwork {podcast.itunes_artwork_id} cannot be read as an image"))
+            with artwork.original.open("rb") as file:
+                try:
+                    # Only the JPEG/PNG header: other formats (WebP allocates its canvas on
+                    # open) are rejected unopened; the pixel data is not decoded.
+                    with PILImage.open(file, formats=sorted(ARTWORK_FORMATS)) as image:
+                        width, height = image.size
+                except UnidentifiedImageError:
+                    problems.append(Problem(where, f"iTunes artwork {name} is not JPEG/PNG"))
+                    return problems
+        except Exception:  # unreadable storage object
+            problems.append(Problem(where, f"iTunes artwork {podcast.itunes_artwork_id} cannot be read"))
             return problems
-        if image_format not in ARTWORK_FORMATS:
-            problems.append(Problem(where, f"iTunes artwork {name} is {image_format}, not JPEG/PNG"))
         if width != height or not ARTWORK_MIN_PIXELS <= width <= ARTWORK_MAX_PIXELS:
             problems.append(
                 Problem(
