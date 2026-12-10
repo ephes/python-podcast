@@ -4,9 +4,7 @@
 # Path to your local ops-control clone
 OPS_CONTROL := env_var_or_default("OPS_CONTROL", "/Users/jochen/projects/ops-control")
 PROJECTS_ROOT := env_var_or_default("PROJECTS_ROOT", parent_directory(justfile_directory()))
-OPS_LIBRARY_PATH := env_var_or_default("OPS_LIBRARY_PATH", PROJECTS_ROOT + "/ops-library")
 SOPS_AGE_KEY_FILE := env_var_or_default("SOPS_AGE_KEY_FILE", env_var("HOME") + "/.config/sops/age/keys.txt")
-ANSIBLE_GALAXY_CMD := env_var_or_default("ANSIBLE_GALAXY_CMD", "uvx --python 3.14 --from ansible-core ansible-galaxy")
 
 # Default recipe - show available commands
 default:
@@ -72,20 +70,19 @@ jupyter:
     uv run python commands.py jupyterlab
 
 # View logs
+[positional-arguments]
 logs *ARGS:
-    @if [ -f logs/dev.log ]; then \
-        python view_logs.py {{ARGS}}; \
-    else \
-        echo "No log file found. Run 'just dev' first."; \
-    fi
+    @exec python3 view_logs.py "$@"
 
 # Follow logs in real-time
-logs-follow:
-    @just logs -f
+[positional-arguments]
+logs-follow *ARGS:
+    @exec just logs -f "$@"
 
 # Filter logs
+[positional-arguments]
 logs-grep PATTERN:
-    @just logs -g "{{PATTERN}}"
+    @exec just logs --grep="$1"
 
 # Run Django management commands
 manage *ARGS:
@@ -139,33 +136,12 @@ minify-static:
 docs:
     uv run python commands.py docs
 
-# Install ops-control Ansible dependencies via uvx
-deploy-bootstrap:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    test -d "{{OPS_CONTROL}}" || (echo "ops-control not found at {{OPS_CONTROL}}"; exit 1)
-    test -d "{{OPS_LIBRARY_PATH}}" || (echo "ops-library not found at {{OPS_LIBRARY_PATH}}"; exit 1)
-    cd "{{OPS_CONTROL}}"
-    {{ANSIBLE_GALAXY_CMD}} collection install -r collections/requirements.yml -p ./collections
-    # ops-control roles also use community.postgresql, but it is not currently listed in collections/requirements.yml.
-    {{ANSIBLE_GALAXY_CMD}} collection install community.postgresql -p ./collections
-    build_dir="$(mktemp -d "${TMPDIR:-/tmp}/python-podcast-ops-library.XXXXXX")"
-    trap 'rm -rf "${build_dir}"' EXIT
-    {{ANSIBLE_GALAXY_CMD}} collection build "{{OPS_LIBRARY_PATH}}" --output-path "${build_dir}" --force
-    shopt -s nullglob
-    tarballs=("${build_dir}"/local-ops_library-*.tar.gz)
-    if [[ "${#tarballs[@]}" -ne 1 ]]; then
-        echo "Expected exactly one local-ops_library tarball in ${build_dir}, found ${#tarballs[@]}"
-        exit 1
-    fi
-    {{ANSIBLE_GALAXY_CMD}} collection install "${tarballs[0]}" -p ./collections --force
-
 # Dispatch through ops-control so metadata selects the engine and host guards.
 deploy-staging:
-    cd "{{OPS_CONTROL}}" && PROJECTS_ROOT="{{PROJECTS_ROOT}}" SOPS_AGE_KEY_FILE="{{SOPS_AGE_KEY_FILE}}" OPS_LIBRARY_PATH="{{OPS_LIBRARY_PATH}}" just deploy-one python_podcast staging
+    cd "{{OPS_CONTROL}}" && PROJECTS_ROOT="{{PROJECTS_ROOT}}" SOPS_AGE_KEY_FILE="{{SOPS_AGE_KEY_FILE}}" just deploy-one python_podcast staging
 
 deploy-production:
-    cd "{{OPS_CONTROL}}" && PROJECTS_ROOT="{{PROJECTS_ROOT}}" SOPS_AGE_KEY_FILE="{{SOPS_AGE_KEY_FILE}}" OPS_LIBRARY_PATH="{{OPS_LIBRARY_PATH}}" just deploy-one python_podcast production
+    cd "{{OPS_CONTROL}}" && PROJECTS_ROOT="{{PROJECTS_ROOT}}" SOPS_AGE_KEY_FILE="{{SOPS_AGE_KEY_FILE}}" just deploy-one python_podcast production
 
 # Help for common issues
 troubleshoot:

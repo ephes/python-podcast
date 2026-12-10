@@ -38,6 +38,8 @@ options = sentry_sdk.get_client().options
 print(json.dumps({
     "send_default_pii": options["send_default_pii"],
     "max_request_body_size": options["max_request_body_size"],
+    "profiles_sample_rate": options["profiles_sample_rate"],
+    "experiments": options["_experiments"],
 }))
 """
 
@@ -64,3 +66,12 @@ def test_production_sentry_does_not_send_pii_or_request_bodies(tmp_path):
 
     assert options["send_default_pii"] is False
     assert options["max_request_body_size"] == "never"
+
+
+def test_production_sentry_profiles_with_the_stable_option(tmp_path):
+    # sentry-sdk 2 deprecated _experiments["profiles_sample_rate"] and logs a
+    # warning for it; the top-level option has the same effect.
+    options = load_production_sentry_options(tmp_path)
+
+    assert options["profiles_sample_rate"] == 0.01
+    assert "profiles_sample_rate" not in options["experiments"]

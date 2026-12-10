@@ -39,6 +39,19 @@ client-controlled and ignored. Local and test settings keep allauth's default
 real number of proxies, allauth refuses requests whose ``X-Forwarded-For`` has
 fewer entries with ``ImproperlyConfigured``.
 
+The lock keeps django-allauth at 65.23.0 or later
+(``tests/test_dependency_lock.py``): 65.21.1 stopped a limit with several
+windows for the same scope from keeping them in one cache entry, and 65.23.0
+fixed the limits for IPv4-mapped IPv6 client addresses
+(``::ffff:203.0.113.7``), which allowed a denial of service on dual-stack
+setups. The counters live in the ``default`` cache, a file cache
+under ``DJANGO_CACHE_LOCATION``. Until December 2026 it kept Django's default
+of 300 entries, and every cull deleted a random third of them, live counters
+included. It now keeps 10,000, so culls are rare, though one can still reset
+a client's budget early. Wagtail renditions moved to their own
+``renditions`` cache in the ``renditions`` subdirectory
+(``tests/test_production_cache.py``).
+
 Password reset
 --------------
 

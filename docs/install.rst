@@ -56,6 +56,17 @@ JupyterLab. Both stream console output, write a color-free copy to
 checks. Processes started independently, such as with ``just postgres``,
 are stopped from their own terminal.
 
+``just logs`` prints the last 50 lines of ``logs/dev.log`` (``-n 100`` for
+more, ``-n 0`` for none) and reads only that tail, not the whole file.
+``just logs-grep TEXT`` and ``just logs -g TEXT`` keep the lines of that tail
+that contain ``TEXT``, ignoring case; the text is matched literally and never
+passed to a shell. ``just logs-follow`` shows the tail and then follows the
+file with ``tail -F``; it takes ``-n`` and ``-g`` as well. Lines end at LF;
+only ``just logs-follow -g`` also splits the followed output at a bare CR.
+``just dev`` truncates ``logs/dev.log`` in place when it starts, and a
+follower can miss the first lines of the new run, so restart
+``just logs-follow`` after restarting ``just dev``.
+
 Checkout cleanup
 ----------------
 
@@ -138,12 +149,13 @@ To override the SSH host or database names, see:
 Legacy transfer helper
 ----------------------
 
-Prefer ``commands.py production-db-to-local`` for current installations. The
-independent ``python -m scripts.prod_to_local`` helper is retained for the legacy
-``site/scripts/prod_backup.py`` producer. That producer needs the
-cookiecutter Docker setup (``compose/``, ``production.yml``), which was removed on
-2026-12-02 and unused since production moved to Ansible and then ops-control
-deploys, so it no longer works against the live site. Importing it performs no work. It reads
+Use ``commands.py production-db-to-local``. The independent
+``python -m scripts.prod_to_local`` helper ran the remote producer
+``site/scripts/prod_backup.py``, which needed the cookiecutter Docker setup
+(``compose/``, ``production.yml``, removed on 2026-12-02) and was itself
+removed on 2026-12-10. Against the live site the helper therefore stops at the
+remote backup step; it is kept only for its restore checks. Importing it
+performs no work. It reads
 ``PRODUCTION_HOST``, ``PRODUCTION_USERNAME``, ``DATABASE_NAME`` and ``POSTGRES_USER``
 from the environment (or ``.env`` when explicitly run). Database names follow the
 maintained restore allowance: lowercase letters/digits/underscores, starting with

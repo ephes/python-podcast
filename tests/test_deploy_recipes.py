@@ -30,7 +30,7 @@ class DeployRecipeTests(unittest.TestCase):
                         "pathlib.Path(os.environ['RECORD']).write_text(json.dumps({"
                         "'args':sys.argv[1:], 'cwd':os.getcwd(), "
                         "'env':{k:os.environ.get(k) for k in "
-                        "['PROJECTS_ROOT','OPS_LIBRARY_PATH','SOPS_AGE_KEY_FILE']}}))\n"
+                        "['PROJECTS_ROOT','SOPS_AGE_KEY_FILE']}}))\n"
                         "sys.exit(int(os.environ.get('DISPATCH_EXIT', '0')))\n"
                     )
                     recorder.chmod(0o755)
@@ -39,7 +39,6 @@ class DeployRecipeTests(unittest.TestCase):
                     env.update(
                         PATH=str(bin_dir) + os.pathsep + env["PATH"],
                         OPS_CONTROL=str(control),
-                        OPS_LIBRARY_PATH=str(root / "ops library"),
                         SOPS_AGE_KEY_FILE=str(root / "age key"),
                         RECORD=str(root / "record.json"),
                     )
@@ -62,8 +61,28 @@ class DeployRecipeTests(unittest.TestCase):
                         self.assertEqual(record["args"], ["deploy-one", "python_podcast", host])
                         self.assertEqual(record["cwd"], str(control.resolve()))
                         self.assertEqual(record["env"]["PROJECTS_ROOT"], str(expected_root))
-                        self.assertEqual(record["env"]["OPS_LIBRARY_PATH"], env["OPS_LIBRARY_PATH"])
                         self.assertEqual(record["env"]["SOPS_AGE_KEY_FILE"], env["SOPS_AGE_KEY_FILE"])
+
+    def test_no_ansible_bootstrap_recipe(self):
+        # ops-control deploys python_podcast through pyinfra and no longer has the
+        # Ansible collections the removed deploy-bootstrap recipe installed.
+        real_just = shutil.which("just")
+        if real_just is None:
+            self.skipTest("just is required for deployment recipe invocation tests")
+        repo = Path(__file__).resolve().parents[1]
+        result = subprocess.run(
+            [real_just, "--justfile", str(repo / "justfile"), "--summary"],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        recipes = result.stdout.split()
+        self.assertIn("deploy-staging", recipes)
+        self.assertNotIn("deploy-bootstrap", recipes)
+        justfile = (repo / "justfile").read_text()
+        for retired in ("OPS_LIBRARY_PATH", "ansible-galaxy", "ANSIBLE_GALAXY_CMD"):
+            self.assertNotIn(retired, justfile)
 
 
 if __name__ == "__main__":

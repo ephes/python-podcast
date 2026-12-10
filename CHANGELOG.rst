@@ -4,6 +4,35 @@ Changelog
 Unreleased
 ----------
 
+* ``just logs`` reads only the requested tail of ``logs/dev.log`` instead of
+  the whole file, and ``-g``/``logs-grep`` filter it in Python, literally and
+  ignoring case: the pattern was pasted into a ``shell=True`` command line,
+  so ``just logs -f -g 'a;b'`` ran ``b`` as a command, and the recipes
+  interpolated their arguments into the recipe shell. ``just logs-follow``
+  uses ``tail -F`` and takes ``-n``/``-g``. Lines end at LF (the old viewer
+  also split at a bare CR; ``logs-follow -g`` still does). Same viewer and tests as homepage. Remove ``just deploy-bootstrap``, ``OPS_LIBRARY_PATH`` and
+  ``ANSIBLE_GALAXY_CMD``: ops-control deploys both hosts with pyinfra and no
+  longer has the Ansible collections the recipe installed, so it failed.
+  Remove ``scripts/prod_backup.py`` (it needed the Docker setup removed on
+  2026-12-02), the ``SECURE_BROWSER_XSS_FILTER`` setting (Django ignores it
+  since 4.0), an unused import and the commented-out Redis cache.
+
+* Relock django-allauth 65.19.5 to 65.23.1, gunicorn 26.2.0 to 27.0.1 and
+  psycopg/psycopg-binary 3.3.6 to 3.3.10; nothing else in ``uv.lock``
+  changes. allauth 65.21.1 keeps the windows of one rate limit in separate
+  cache entries and 65.23.0 fixes the limits for IPv4-mapped IPv6 client
+  addresses (a denial of service on dual-stack setups); gunicorn 27 hardens
+  its HTTP parser against request smuggling. No migration. Tests keep the
+  locked allauth at 65.23.0 or later and gunicorn at 27.0.1 or later. The
+  production ``default`` file cache keeps 10,000 entries for 600 seconds
+  instead of Django's 300 for 300 seconds, so the random cull of a third of
+  the entries, which can also drop live rate-limit and throttle counters,
+  becomes rare instead of routine, and Wagtail renditions get their own
+  ``renditions`` cache in a subdirectory of ``DJANGO_CACHE_LOCATION`` (cold
+  after the deploy). Sentry profiling uses ``profiles_sample_rate`` instead
+  of the deprecated ``_experiments`` key (same 1 % rate). See
+  ``docs/login_rate_limits.rst``.
+
 * Give the episode list of a show a link preview in ``bootstrap5`` and
   ``pp``: an og/twitter website card (title, description, list URL) with the
   show cover as JPEG rendition (target 1200×630, the card names the real

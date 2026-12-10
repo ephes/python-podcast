@@ -22,28 +22,22 @@ Deploy to production via ops-control::
     just deploy-production
 
 The recipes invoke ``just deploy-one python_podcast staging`` or
-``just deploy-one python_podcast production`` inside ``OPS_CONTROL``. Current
-ops-control metadata routes both hosts through pyinfra; do not bypass its guards
-with direct Ansible commands. Update the controller before deploying.
+``just deploy-one python_podcast production`` inside ``OPS_CONTROL``.
+ops-control deploys both hosts with pyinfra (``just pyinfra-check
+python_podcast <host>`` shows the plan first); there is no Ansible path and no
+bootstrap step. Update the controller before deploying.
 
 ``PROJECTS_ROOT`` defaults to this checkout's parent. The dispatcher selects
 ``$PROJECTS_ROOT/python-podcast``: keep that checkout name or explicitly select
 the parent of the intended ``python-podcast`` source. Inspect the source status
 and diff first: uncommitted local changes are included in deployment.
-``OPS_LIBRARY_PATH`` and ``SOPS_AGE_KEY_FILE`` are forwarded, with spaces supported.
-The legacy Ansible dispatcher branch selects its default SOPS key internally;
-a custom forwarded key is effective on the pyinfra path.
-
-For a legacy Ansible target, run ``just deploy-bootstrap`` when collections need
-setup. Pyinfra does not require this bootstrap. The bootstrap launcher remains
-configurable with ``ANSIBLE_GALAXY_CMD``; its default uses Python 3.14 because
-ansible-core 2.21 does not start on Python 3.15.
+``PROJECTS_ROOT`` and ``SOPS_AGE_KEY_FILE`` are forwarded, with spaces
+supported.
 
 Ops-control Prerequisites
 -------------------------
 
 * An updated ops-control clone (``OPS_CONTROL``, default ``~/projects/ops-control``)
-* An ops-library clone (``OPS_LIBRARY_PATH``, default ``$PROJECTS_ROOT/ops-library``)
 * SOPS age key configured (``SOPS_AGE_KEY_FILE``, default ``~/.config/sops/age/keys.txt``)
 * ``PROJECTS_ROOT`` selecting the parent of the intended ``python-podcast`` source
 * ``just`` and ``uv`` installed locally
@@ -120,7 +114,7 @@ file with a valid header. Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
 2026-12-10 Link preview of the show list
----------------------------------------
+----------------------------------------
 
 ``0c07c87`` to ``8ea1606`` (merge ``5a5099b``) give the episode list an
 og/twitter website card and, on a podcast's own address, ``PodcastSeries``
@@ -190,7 +184,7 @@ Rollback: deploy ``5968fb6`` the same way, under the host's deploy lock and
 with the task result check before and after deploy-one; no database step.
 
 2026-12-10 Podcast feed check and pp_72 duration
------------------------------------------------
+------------------------------------------------
 
 ``470612b`` to ``18fc8dd`` add ``manage.py podcast_feed_check`` (see "Podcast
 Feed Check" above). No migration, no lockfile, settings or ``.env`` change.
