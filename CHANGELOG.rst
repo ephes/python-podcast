@@ -13,8 +13,8 @@ Unreleased
   instead of the blog feed (“Link to RSS feed”), and its “Description”
   heading reads “Beschreibung”. The links and the pp feed section appear
   only when django-cast's feed lookup resolves the slug to the show being
-  rendered (not for view restrictions, slugs shared with another live blog,
-  unpublished shows or non-ASCII slugs). Enhanced navigation
+  rendered (not for view restrictions, slugs shared with another live blog
+  on the same site, unpublished shows or non-ASCII slugs). Enhanced navigation
   (``persistent-player.js`` and its minified build) takes the destination's
   feed links over. See ``docs/seo.rst`` “Feed autodiscovery”.
 
