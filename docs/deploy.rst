@@ -92,8 +92,13 @@ podcast author, item authors that render empty (django-cast renders the episode
 owner's full name, but its default feed repository, used here, keeps only the
 username, so every item author is empty until django-cast fixes that), iTunes artwork that is missing, not JPEG/PNG
 or not a square of 1400 to 3000 pixels, and episodes without any cover image.
-It exits non-zero when it finds a problem and writes nothing; ``--podcast
-SLUG`` limits it to one show. Run it on the host as the ``python-podcast`` user
+By default it checks every public, live podcast and exits non-zero on problems.
+For a single show, use ``--podcast SLUG`` or ``--podcast-id ID``. If several
+public, live shows share a slug, the command stops before checking media and
+lists their Wagtail page IDs. Repeat the command with the intended page ID.
+The same selector applies to the check, duration preview and repair.
+
+Run it on the host as the ``python-podcast`` user
 in the site directory (the settings read the site ``.env`` themselves), first
 on staging, then on production. Pass the settings module of the host's units
 (``DJANGO_SETTINGS_MODULE`` in the site ``.env``: ``config.settings.staging``

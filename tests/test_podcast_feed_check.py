@@ -373,3 +373,70 @@ def test_only_feed_episodes_and_the_selected_podcast_are_checked(show):
     assert "Checked 1 podcast(s) and 0 feed episode(s): no problems." in run("--podcast", "show")
     with pytest.raises(CommandError, match="No live podcast with slug 'missing'"):
         run("--podcast", "missing")
+
+
+@pytest.fixture
+def other_site_show(show):
+    root = show.get_parent().add_child(instance=Page(title="Second site", slug="second-site"))
+    Site.objects.create(hostname="second.example", root_page=root)
+    return root.add_child(
+        instance=Podcast(
+            title="Second show",
+            slug=show.slug,
+            owner=show.owner,
+            author="Author",
+            cover_image=show.cover_image,
+            itunes_artwork=show.itunes_artwork,
+        )
+    )
+
+
+def test_ambiguous_slug_stops_before_media_checks(show, other_site_show):
+    audio = make_audio(show.owner, duration=None)
+    add_episode(show, "first", audio)
+    with patch(PROBE) as probe, patch.object(InMemoryStorage, "open") as media_open:
+        out, error = run_failing("--podcast", show.slug, "--fill-missing-durations", "--apply")
+
+    assert out == ""
+    assert f"--podcast-id. Page IDs: {show.pk}, {other_site_show.pk}." in error
+    probe.assert_not_called()
+    media_open.assert_not_called()
+    audio.refresh_from_db()
+    assert audio.duration is None
+
+
+def test_page_id_scopes_check_preview_and_repair(show, other_site_show):
+    first = make_audio(show.owner, duration=None)
+    second = make_audio(show.owner, duration=None)
+    add_episode(show, "first", first)
+    add_episode(other_site_show, "second", second)
+    select = ("--podcast-id", str(other_site_show.pk))
+
+    with patch(PROBE, return_value=timedelta(seconds=30)) as probe:
+        out, error = run_failing(*select)
+        assert "episode show/second" in out and "episode show/first" not in out
+        assert "Checked 1 podcast(s) and 1 feed episode(s)" in error
+        out, _ = run_failing(*select, "--fill-missing-durations")
+        assert f"audio {second.pk} (Audio): would probe" in out and "episode show/first" not in out
+        probe.assert_not_called()
+        assert "no problems" in run(*select, "--fill-missing-durations", "--apply")
+        probe.assert_called_once()
+
+    first.refresh_from_db()
+    second.refresh_from_db()
+    assert first.duration is None
+    assert second.duration == timedelta(seconds=30)
+
+
+@pytest.mark.parametrize("visibility", ["restricted", "draft"])
+def test_hidden_matches_are_ineligible_for_both_selectors(show, other_site_show, visibility):
+    if visibility == "restricted":
+        PageViewRestriction.objects.create(
+            page=other_site_show.get_parent(), restriction_type=PageViewRestriction.LOGIN
+        )
+    else:
+        other_site_show.unpublish()
+    assert "Checked 1 podcast(s)" in run("--podcast", show.slug)
+    out, error = run_failing("--podcast-id", str(other_site_show.pk), "--fill-missing-durations", "--apply")
+    assert out == ""
+    assert "No public live podcast" in error

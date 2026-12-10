@@ -94,7 +94,11 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser: Any) -> None:
-        parser.add_argument("--podcast", metavar="SLUG", help="Only check the podcast with this slug.")
+        selection = parser.add_mutually_exclusive_group()
+        selection.add_argument("--podcast", metavar="SLUG", help="Select a public, live podcast by unique slug.")
+        selection.add_argument(
+            "--podcast-id", metavar="ID", type=int, help="Select a public, live podcast by page ID."
+        )
         parser.add_argument(
             "--fill-missing-durations",
             action="store_true",
@@ -110,11 +114,23 @@ class Command(BaseCommand):
         if options["apply"] and not options["fill_missing_durations"]:
             raise CommandError("--apply only works together with --fill-missing-durations.")
         # Restricted podcasts have no public feed (django-cast answers 404).
-        podcasts = public_posts(Podcast.objects.live()).order_by("path")
-        if options["podcast"]:
-            podcasts = podcasts.filter(slug=options["podcast"])
-            if not podcasts.exists():
-                raise CommandError(f"No live podcast with slug {options['podcast']!r}.")
+        public_podcasts = public_posts(Podcast.objects.live()).order_by("path")
+        slug, page_id = options["podcast"], options["podcast_id"]
+        if slug is not None and page_id is not None:
+            raise CommandError("Choose either --podcast or --podcast-id.")
+        if slug is not None:
+            podcasts = list(public_podcasts.filter(slug=slug))
+            if not podcasts:
+                raise CommandError(f"No live podcast with slug {slug!r}.")
+            if len(podcasts) > 1:
+                ids = ", ".join(str(podcast.pk) for podcast in podcasts)
+                raise CommandError(f"Ambiguous podcast slug {slug!r}. Select one with --podcast-id. Page IDs: {ids}.")
+        elif page_id is not None:
+            podcasts = list(public_podcasts.filter(pk=page_id))
+            if not podcasts:
+                raise CommandError(f"No public live podcast with page ID {page_id}.")
+        else:
+            podcasts = list(public_podcasts)
 
         problems: list[Problem] = []
         episode_count = 0
@@ -131,7 +147,7 @@ class Command(BaseCommand):
 
         for problem in problems:
             self.stdout.write(str(problem))
-        summary = f"Checked {podcasts.count()} podcast(s) and {episode_count} feed episode(s)"
+        summary = f"Checked {len(podcasts)} podcast(s) and {episode_count} feed episode(s)"
         if problems:
             raise CommandError(f"{summary}: {len(problems)} problem(s).")
         self.stdout.write(self.style.SUCCESS(f"{summary}: no problems."))
