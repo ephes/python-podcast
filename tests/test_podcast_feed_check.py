@@ -311,7 +311,9 @@ def test_cached_size_bound_to_the_file_name_is_used_without_storage(show):
     ],
 )
 def test_enclosure_size_metadata_only(metadata, expected):
-    audio = Audio(mp3="episode.mp3", data={"size": {"mp3": 120}, "size_file_names": {"mp3": "episode.mp3"}})
+    audio = Audio(
+        collection_id=1, mp3="episode.mp3", data={"size": {"mp3": 120}, "size_file_names": {"mp3": "episode.mp3"}}
+    )
     storage = audio.mp3.storage = MagicMock()
     storage.size.side_effect = [metadata]
     verified = {}
