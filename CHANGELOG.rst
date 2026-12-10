@@ -4,6 +4,17 @@ Changelog
 Unreleased
 ----------
 
+* Update Wagtail 8.1 to 8.1.1 (range ``>=8.1.1,<8.2``) for its seven security
+  fixes of 2026-12-07, among them stored XSS through ``TableBlock`` and
+  information disclosure when copying pages recursively; nothing else in
+  ``uv.lock`` changes and 8.1.1 adds no migration. A test keeps the locked
+  Wagtail at 8.1.1 or later on the 8.1 line. Move allauth to its current
+  settings names: ``ACCOUNT_LOGIN_METHODS = {"username"}`` and
+  ``ACCOUNT_SIGNUP_FIELDS`` replace ``ACCOUNT_AUTHENTICATION_METHOD`` and
+  ``ACCOUNT_EMAIL_REQUIRED`` with the same login and signup rules, so
+  ``manage.py check`` and the worker start no longer show the two allauth
+  deprecation warnings.
+
 * Add the management command ``podcast_feed_check``: it checks the episodes
   of the podcast feeds for a missing duration (empty ``itunes:duration``),
   enclosures without URL or with a size of 0, an empty podcast author and item
