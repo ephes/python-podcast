@@ -136,6 +136,33 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-11 Enclosure size verification
+--------------------------------------
+
+``bc2b608`` and ``a0d3d79`` add ``podcast_feed_check
+--verify-enclosure-sizes`` (see above). Only the manual command and its docs
+change: no migration, lockfile, settings or ``.env`` change. Local gates:
+pre-commit hooks on the changed files and ``tests/test_podcast_feed_check.py``
+on a local PostgreSQL (48 passed; the one failure,
+``test_default_repository_renders_every_item_author_empty``, fails the same way
+on the unchanged ``main``).
+
+Deployed ``a0d3d79`` over ``fe31689`` on 2026-12-11 to staging and then
+production with ``just deploy-one python_podcast <host>`` from ops-control
+``b65bc7b2``, with ``PROJECTS_ROOT`` at a clean worktree of ``a0d3d79``. Both
+``pyinfra-check`` plans changed only the source sync and the steps it
+triggers; an ``rsync --checksum`` dry run against each host listed only the
+four changed files. Verified on both hosts: the deployed
+``podcast_feed_check.py`` has the sha256 of the worktree, web and worker are
+active with ``NRestarts=0``, the journal holds no warning since the deploy and
+``/show/`` answers 200. ``podcast_feed_check --verify-enclosure-sizes``
+checked 68 feed episodes on each host and reported no size finding, only the
+two known problems (the WebP iTunes artwork and the empty item authors). The
+post-deploy software inventory refresh was skipped because the deploy
+``PROJECTS_ROOT`` held no ops-deploy clone.
+
+Rollback: deploy ``fe31689`` the same way; no database step.
+
 2026-12-10 Deep artwork check
 -----------------------------
 
