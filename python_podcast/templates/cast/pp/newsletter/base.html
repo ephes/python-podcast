@@ -2,14 +2,14 @@
 {% load pp_newsletter %}
 {# Shell of django-cast's newsletter pages (signup, confirmation, unsubscribe) #}
 {# in the pp layout. The pages are reached through secret links: no indexing. #}
-{# The pp layout declares en-US; the content carries the newsletter language #}
-{# when django-cast has all its pages in it (pp_newsletter_language). #}
+{# The pp layout declares the site language; the content carries the newsletter #}
+{# language when django-cast has all its pages in it (pp_newsletter_language). #}
 
 {% block robots %}
   <meta name="robots" content="noindex">
 {% endblock robots %}
 
-{% block title %}<title>{% block newsletter_title %}{% endblock newsletter_title %}</title>{% endblock title %}
+{% block title %}{% block newsletter_title %}{% endblock newsletter_title %}{% endblock title %}
 
 {% block description %}{% endblock description %}
 

@@ -28,9 +28,8 @@
   <link rel="canonical" href="{{ absolute_page_url }}">
 {% endblock meta %}
 
-{# Provide a complete <title> (the pp base block contains the <title> tag, so #}
-{# emitting plain text here would replace it and leave the page title-less). #}
-{% block title %}<title>{{ page.title }}</title>{% endblock title %}
+{# Posts and episodes: SEO or page title with the site suffix, as in bootstrap5. #}
+{% block title %}{{ page.seo_title|default:page.title }} (python-podcast){% endblock title %}
 
 {% block main %}
   {% include "./post_body.html" with render_detail=True %}

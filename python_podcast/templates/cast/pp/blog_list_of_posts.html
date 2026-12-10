@@ -19,11 +19,8 @@
   <link rel="canonical" href="{% pp_list_canonical_url %}">
 {% endblock %}
 
-{% block title %}<title>{{ page.seo_title|default:page.title }}</title>{% endblock %}
-
-{% block description %}
-  <meta name="description" content="{{ page.search_description }}">
-{% endblock %}
+{# Title (SEO or page title) and description (search description, then #}
+{# title) come from the pp base. #}
 
 {# The blog header (h1/description/feed) and the filter form moved INSIDE #}
 {# #paging-area (via _blog_header.html) so enhanced cross-page navigation #}
@@ -39,13 +36,12 @@
 {% endblock main %}
 
 {% block footer %}
-  <footer>
+  <div class="pp-list-footer">
     {% include "./pagination.html" with pagination_label="Page navigation (bottom)" %}
-  </footer>
+  </div>
 {% endblock footer %}
 
 {% block javascript %}
-  <!-- block.super does not work? -->
   {{ block.super }}
   {% load cast_audio_player %}
   {% cast_audio_player_mode as audio_player_mode %}

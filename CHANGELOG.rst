@@ -4,6 +4,16 @@ Changelog
 Unreleased
 ----------
 
+* Remove the skeleton placeholders from the pp theme: the layout declares the
+  site language instead of ``en-US``, the description is the page's search
+  description (or its title) instead of “Description of my site”, and a real
+  header and footer link the show, impressum and privacy policy. The ``title``
+  block holds only the text in pp as in bootstrap5, posts get the
+  ``(python-podcast)`` suffix like episodes, and the about, impressum and
+  privacy pages, the pp error pages and the rate limit page get German titles
+  instead of an empty ``<title>``. The rate limit page now uses the active
+  theme. See README “Episode titles and bookmarks”.
+
 * Finish issue #27 in the pp theme and in the default bootstrap5 theme. In
   pp, posts without an episode get a canonical link. In both themes,
   follow-up list pages (``?page=2``) point to themselves instead of page 1

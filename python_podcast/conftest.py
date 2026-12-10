@@ -24,8 +24,9 @@ def request_factory() -> RequestFactory:
 def minimal_account_templates(settings):
     """Render allauth/Wagtail account pages without the site theme.
 
-    The real ``account/base.html`` extends the theme base, which needs a
-    configured site theme and Vite assets that account tests do not exercise.
+    The real ``account/base.html`` and ``429.html`` extend the theme base, which
+    needs a configured site theme and Vite assets that account tests do not
+    exercise (``tests/test_pp_page_metadata.py`` renders the real 429 page).
     """
     settings.TEMPLATES = [
         {
@@ -40,7 +41,10 @@ def minimal_account_templates(settings):
                 "loaders": [
                     (
                         "django.template.loaders.locmem.Loader",
-                        {"account/base.html": "{% block inner %}{% endblock %}"},
+                        {
+                            "account/base.html": "{% block inner %}{% endblock %}",
+                            "429.html": "{% block content %}{% endblock %}",
+                        },
                     ),
                     "django.template.loaders.filesystem.Loader",
                     "django.template.loaders.app_directories.Loader",

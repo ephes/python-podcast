@@ -21,13 +21,7 @@
   {% endif %}
 {% endblock meta %}
 
-{% block title %}
-  {% if episode %}
-    <title>{% blocktrans with title=episode.title %}Transcript: {{ title }}{% endblocktrans %} (python-podcast)</title>
-  {% else %}
-    <title>{% translate "Transcript" %} (python-podcast)</title>
-  {% endif %}
-{% endblock title %}
+{% block title %}{% if episode %}{% blocktrans with title=episode.title %}Transcript: {{ title }}{% endblocktrans %}{% else %}{% translate "Transcript" %}{% endif %} (python-podcast){% endblock title %}
 
 {% block description %}{% endblock description %}
 

@@ -69,3 +69,19 @@ h1, h2, h3, h4, h5, h6 {
 .cast-newsletter-error {
     color: #b91c1c;
 }
+
+/* Site header and footer (cast/pp/base.html), outside #paging-area. */
+.pp-site-name {
+    font-family: 'Hubot-Sans', sans-serif;
+    font-size: 1.25rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+.pp-site-footer nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 2rem;
+    font-size: 0.875rem;
+}

@@ -21,10 +21,21 @@ Moved to settings_.
 Episode titles and bookmarks
 ----------------------------
 
-In the ``pp`` theme, the episode “Testfolge” appears in browser tabs and
-bookmarks as “Testfolge (python-podcast)”. Set the SEO title in Wagtail's
+In the ``pp`` theme, as in the default ``bootstrap5`` theme, the episode
+“Testfolge” appears in browser tabs and bookmarks as “Testfolge
+(python-podcast)”; posts get the same suffix. Set the SEO title in Wagtail's
 Promote tab to replace the episode name in that label. The episode list also
-uses its SEO title when set and its page title otherwise.
+uses its SEO title when set and its page title otherwise. In ``pp``, the page
+description is the search description from the Promote tab, or the title when
+it is empty.
+
+Both themes use the same title contract: ``{% block title %}`` holds the text
+only, the base template wraps it in ``<title>``. The flat pages (about,
+impressum, privacy policy), the error pages of the ``pp`` theme and the rate
+limit page (``429.html``, in the active theme) set their own German titles.
+The ``pp`` layout declares the site language (``LANGUAGE_CODE``) and has a
+header with a link to the show and a footer with links to the show,
+impressum and privacy policy, both outside ``#paging-area``.
 
 Posts and episode pages point to their absolute detail URL as canonical,
 including when a visitor follows a link with tracking parameters. Both the list

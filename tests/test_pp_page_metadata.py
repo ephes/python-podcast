@@ -1,11 +1,56 @@
 import pytest
+from allauth.core.ratelimit import respond_429
 from bs4 import BeautifulSoup
-from cast.models import Episode, Podcast
+from cast.models import Episode, Podcast, Post, TemplateBaseDirectory
+from django.template.loader import render_to_string
+from django.test import RequestFactory
 from django_vite.core.asset_loader import DjangoViteAssetLoader
 from wagtail.coreutils import get_supported_content_language_variant
 from wagtail.models import Collection, Locale, Page, Site
 
 from python_podcast.users.tests.factories import UserFactory
+
+THEMES = ["pp", "bootstrap5"]
+NAVIGATION_ASSETS = {"pp": "pp-v2", "bootstrap5": "bootstrap5-v1"}
+# Leftovers of the theme skeleton that must not reach any page.
+PLACEHOLDERS = ["Title of my Site", "Description of my site", "The header", "The footer", "Implement in your own"]
+
+
+@pytest.fixture
+def site_root(settings, monkeypatch):
+    monkeypatch.setattr(DjangoViteAssetLoader, "generate_vite_asset", lambda *args, **kwargs: "")
+    monkeypatch.setattr(DjangoViteAssetLoader, "generate_vite_ws_client", lambda *args, **kwargs: "")
+    Locale.objects.get_or_create(language_code=get_supported_content_language_variant(settings.LANGUAGE_CODE))
+    if not Collection.objects.exists():
+        Collection.add_root(name="Root")
+    root = Page.get_first_root_node() or Page.add_root(title="Root")
+    Site.objects.all().delete()
+    site = Site.objects.create(hostname="testserver", port=80, root_page=root, is_default_site=True)
+    return site
+
+
+def add_show(site, theme="pp", **kwargs):
+    owner = UserFactory()
+    show = site.root_page.add_child(
+        instance=Podcast(title="Folgen & Gäste", slug="show", template_base_dir=theme, owner=owner, **kwargs)
+    )
+    return show, owner
+
+
+def parse(response_or_html):
+    content = getattr(response_or_html, "content", response_or_html)
+    if isinstance(content, bytes):
+        content = content.decode()
+    return BeautifulSoup(content, "html.parser"), content
+
+
+def assert_page_chrome(soup, content, expected_title):
+    """Exactly one nonempty title with the expected text, site language, no skeleton text."""
+    titles = [tag.get_text().strip() for tag in soup.select("title")]
+    assert titles == [expected_title]
+    assert soup.html["lang"].lower().startswith("de")
+    for placeholder in PLACEHOLDERS:
+        assert placeholder not in content
 
 
 @pytest.mark.django_db
@@ -16,26 +61,8 @@ from python_podcast.users.tests.factories import UserFactory
         ("Das Archiv", 'Hören & Lesen <Teil "2">', True, "noindex, nofollow"),
     ],
 )
-def test_pp_page_metadata(client, settings, monkeypatch, show_seo_title, episode_seo_title, noindex, robots):
-    monkeypatch.setattr(DjangoViteAssetLoader, "generate_vite_asset", lambda *args, **kwargs: "")
-    monkeypatch.setattr(DjangoViteAssetLoader, "generate_vite_ws_client", lambda *args, **kwargs: "")
-    Locale.objects.get_or_create(language_code=get_supported_content_language_variant(settings.LANGUAGE_CODE))
-    if not Collection.objects.exists():
-        Collection.add_root(name="Root")
-    root = Page.get_first_root_node() or Page.add_root(title="Root")
-    Site.objects.all().delete()
-    Site.objects.create(hostname="testserver", port=80, root_page=root, is_default_site=True)
-    owner = UserFactory()
-    show = root.add_child(
-        instance=Podcast(
-            title="Folgen & Gäste",
-            slug="show",
-            template_base_dir="pp",
-            seo_title=show_seo_title,
-            noindex=noindex,
-            owner=owner,
-        )
-    )
+def test_pp_page_metadata(client, site_root, show_seo_title, episode_seo_title, noindex, robots):
+    show, owner = add_show(site_root, seo_title=show_seo_title, noindex=noindex)
     episode = show.add_child(
         instance=Episode(title="Testfolge", slug="testfolge", seo_title=episode_seo_title, owner=owner)
     )
@@ -50,3 +77,101 @@ def test_pp_page_metadata(client, settings, monkeypatch, show_seo_title, episode
         assert [tag.get_text() for tag in head.select("title")] == [expected_title]
         assert [tag["href"] for tag in head.select('link[rel~="canonical"]')] == [f"http://testserver{path}"]
         assert [tag["content"] for tag in head.select('meta[name="robots"]')] == [robots]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("theme", THEMES)
+def test_show_pages_share_the_title_contract(client, site_root, theme):
+    # pp and bootstrap5 give posts and episodes the same title.
+    show, owner = add_show(site_root, theme=theme)
+    show.add_child(instance=Post(title="Ein Beitrag", slug="beitrag", seo_title="Beitrag & mehr", owner=owner))
+    show.add_child(instance=Episode(title="Testfolge", slug="testfolge", owner=owner))
+
+    for path, expected_title in [
+        ("/show/beitrag/", "Beitrag & mehr (python-podcast)"),
+        ("/show/testfolge/", "Testfolge (python-podcast)"),
+        ("/show/", show.title),
+    ]:
+        response = client.get(path)
+        assert response.status_code == 200
+        assert_page_chrome(*parse(response), expected_title)
+
+
+@pytest.mark.django_db
+def test_pp_header_footer_and_description(client, site_root):
+    show, owner = add_show(site_root, search_description="Ein Podcast über Python")
+    show.add_child(instance=Episode(title="Testfolge", slug="testfolge", owner=owner))
+
+    for path, description in [("/show/", "Ein Podcast über Python"), ("/show/testfolge/", "Testfolge")]:
+        soup, _content = parse(client.get(path))
+        assert [tag["content"] for tag in soup.head.select('meta[name="description"]')] == [description]
+        # Site chrome stays outside the swap target of enhanced navigation.
+        assert soup.select_one("#paging-area header.pp-site-header, #paging-area footer.pp-site-footer") is None
+        assert [a.get_text() for a in soup.select("header.pp-site-header a")] == ["Python Podcast"]
+        footer_links = {a.get_text(): a["href"] for a in soup.select("footer.pp-site-footer a")}
+        assert footer_links == {
+            "Zur Sendung": "/",
+            "Impressum": "/impressum/",
+            "Datenschutz": "/datenschutzerklaerung/",
+        }
+        assert len(soup.select("footer")) == 1
+        assert [tag["content"] for tag in soup.select('meta[name="cast-navigation-assets"]')] == ["pp-v2"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize(
+    ("path", "expected_title"),
+    [
+        ("/impressum/", "Impressum (python-podcast)"),
+        ("/about/", "Über uns (python-podcast)"),
+        ("/datenschutzerklaerung/", "Datenschutzerklärung (python-podcast)"),
+    ],
+)
+def test_flat_pages_have_a_title(client, site_root, theme, path, expected_title):
+    response = client.get(path, {"template_base_dir": theme})
+    assert response.status_code == 200
+    soup, content = parse(response)
+    assert_page_chrome(soup, content, expected_title)
+    assert [tag["content"] for tag in soup.select('meta[name="cast-navigation-assets"]')] == [NAVIGATION_ASSETS[theme]]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("template_name", "expected_title"),
+    [
+        ("cast/pp/400.html", "Ungültige Anfrage (python-podcast)"),
+        ("cast/pp/403.html", "Zugriff verweigert (python-podcast)"),
+        ("cast/pp/403_csrf.html", "Anfrage abgelehnt (python-podcast)"),
+        ("cast/pp/404.html", "Seite nicht gefunden (python-podcast)"),
+    ],
+)
+def test_pp_error_pages_have_a_title(site_root, template_name, expected_title):
+    request = RequestFactory().get("/irgendwo/")
+    assert_page_chrome(*parse(render_to_string(template_name, request=request)), expected_title)
+
+
+@pytest.mark.django_db
+def test_pp_server_error_page_renders_without_context(site_root):
+    # Django renders 500.html without a request or context processors.
+    assert_page_chrome(*parse(render_to_string("cast/pp/500.html")), "Serverfehler (python-podcast)")
+
+
+@pytest.mark.django_db
+def test_pp_site_serves_its_404_page(client, site_root):
+    TemplateBaseDirectory.objects.update_or_create(site=site_root, defaults={"name": "pp"})
+    response = client.get("/gibt-es-nicht/")
+    assert response.status_code == 404
+    assert_page_chrome(*parse(response), "Seite nicht gefunden (python-podcast)")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("theme", THEMES)
+def test_rate_limit_page_uses_the_active_theme(site_root, theme):
+    request = RequestFactory().get("/accounts/login/", {"template_base_dir": theme})
+    response = respond_429(request)
+    assert response.status_code == 429
+    soup, content = parse(response)
+    assert_page_chrome(soup, content, "Zu viele Anfragen (python-podcast)")
+    assert "Bitte wartet einen Moment" in soup.get_text()
+    assert [tag["content"] for tag in soup.select('meta[name="cast-navigation-assets"]')] == [NAVIGATION_ASSETS[theme]]

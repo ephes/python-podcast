@@ -1,9 +1,9 @@
 {% extends "./base.html" %}
 
-{% block title %}Page not found{% endblock %}
+{% block title %}Seite nicht gefunden (python-podcast){% endblock title %}
 
 {% block content %}
-  <h1>Page not found</h1>
+  <h1>Seite nicht gefunden</h1>
 
-  <p>This is not the page you were looking for.</p>
+  <p>Diese Seite gibt es nicht (mehr). Alle Folgen findet ihr auf der <a href="{% url 'home' %}">Seite der Sendung</a>.</p>
 {% endblock content %}

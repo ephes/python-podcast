@@ -2,9 +2,11 @@
 {% load django_vite %}
 {% load cast_audio_player %}
 {% load pp_persistent_player %}
+{% load i18n %}
 {% cast_audio_player_mode as audio_player_mode %}
+{% get_current_language as LANGUAGE_CODE %}
 <!DOCTYPE html>
-<html lang="en-US">
+<html lang="{{ LANGUAGE_CODE }}">
   <head>
     {# pp-v2: every pp page loads the comments stylesheet, so comment-enabled posts #}
     {# share the asset set and enhanced navigation keeps the persistent player. #}
@@ -16,11 +18,12 @@
       {% block robots %}
         <meta name="robots" content="index, follow">
       {% endblock robots %}
-      {% block title %}
-        <title>Title of my Site!</title>
-      {% endblock title %}
+      {# Same contract as bootstrap5: the block holds the title text only. #}
+      <title>{% block title %}{% firstof page.seo_title page.title "python-podcast" %}{% endblock title %}</title>
       {% block description %}
-        <meta name="description" content="Description of my site">
+        {% if page.search_description or page.title %}
+          <meta name="description" content="{{ page.search_description|default:page.title|striptags }}">
+        {% endif %}
       {% endblock description %}
     {% endblock %}
 
@@ -37,12 +40,16 @@
     {% endblock %}
   </head>
   <body>
+    {# Site header, navigation and site footer are page-constant chrome outside #}
+    {# #paging-area: enhanced navigation swaps only #paging-area. #}
     {% block header %}
-      <header>The header</header>
+      <header class="pp-site-header">
+        <a href="{% url 'home' %}" class="pp-site-name">Python Podcast</a>
+      </header>
     {% endblock header %}
     {% block navigation %}
-      <nav aria-label="Primary">
-        <a href="{% url 'about' %}">About</a>
+      <nav aria-label="Hauptnavigation">
+        <a href="{% url 'about' %}">Über uns</a>
         {% include "./select_theme.html" %}
         {% block nav_extra %}{% endblock nav_extra %}
       </nav>
@@ -56,10 +63,19 @@
         {% block main %}{% endblock main %}
         {% block content %}{% endblock content %}
       </main>
-      {% block footer %}
-        <footer>The footer</footer>
-      {% endblock footer %}
+      {# Page-specific closing content inside the swap target (the list puts #}
+      {# its bottom pagination here). #}
+      {% block footer %}{% endblock footer %}
     </div>
+    {% block site_footer %}
+      <footer class="pp-site-footer">
+        <nav aria-label="Fußzeile">
+          <a href="{% url 'home' %}">Zur Sendung</a>
+          <a href="{% url 'impressum' %}">Impressum</a>
+          <a href="{% url 'dsgvo' %}">Datenschutz</a>
+        </nav>
+      </footer>
+    {% endblock site_footer %}
     {% if persistent_audio_player and audio_player_mode == "custom" %}
       {# Persistent-player staging proof (custom player only): the single live #}
       {# <cast-audio-player> lives here, OUTSIDE #paging-area, so enhanced #}

@@ -1,11 +1,1 @@
 {% extends "./post.html" %}
-
-{% block title %}<title>{{ page.seo_title|default:page.title }} (python-podcast)</title>{% endblock title %}
-
-{% block meta %}
-  {{ block.super }}
-  {% if episode.podcast_audio %}
-    <!-- Twitter Player Card -->
-    <!-- Implement in your own template for now -->
-  {% endif %}
-{% endblock %}

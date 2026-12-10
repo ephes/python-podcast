@@ -1,10 +1,11 @@
-{% extends "./base.html" %}
+{% extends cast_session_base_template|default:cast_base_template %}
+{# Rendered by django-allauth's rate limit (login, signup, password reset, #}
+{# also for the Wagtail password reset) in the active theme. #}
 
-{% block title %}Client Rate Limit{% endblock %}
+{% block title %}Zu viele Anfragen (python-podcast){% endblock title %}
 
 {% block content %}
-  <h1>You Run Into a Rate Limit</h1>
+  <h1>Zu viele Anfragen</h1>
 
-  <h3>Please make fewer requests!</h3>
-
+  <p>Bitte wartet einen Moment und versucht es dann noch einmal.</p>
 {% endblock content %}
