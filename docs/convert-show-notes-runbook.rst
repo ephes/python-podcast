@@ -206,7 +206,9 @@ is saving it at that very moment, the episode is an *edit conflict*:
 This holds for ``--apply``, ``--publish`` and ``--force``, and also when
 ``--publish`` only publishes an existing conversion draft. To resolve it, run
 the command again for the listed slugs: it then starts from the current
-content. A dry run takes no lock.
+content. If a listed slug is shared by several episodes, retry with
+``--episode-id`` and the page ID from that episode's receipt line
+(``pk=...``). A dry run takes no lock.
 
 The command never waits for a lock. Wagtail locks the page row and its revision
 rows in different orders depending on the action (overwriting a draft: revision,
@@ -244,6 +246,10 @@ Convert and publish in one step::
 
     uv run python manage.py convert_show_notes --slug pytest --publish
 
+Select episodes by page ID when a slug is shared by several podcasts::
+
+    uv run python manage.py convert_show_notes --episode-id 42 --apply
+
 Regenerate an existing draft after improving the converter::
 
     uv run python manage.py convert_show_notes --slug pytest --apply --force
@@ -257,11 +263,12 @@ Recommended procedure
 3. Convert a few episodes with ``--apply`` and review the draft revisions in
    Wagtail.
 4. Publish the reviewed episodes (re-run with ``--publish`` for those slugs, or
+   for their page IDs with ``--episode-id`` if the slugs are shared, or
    publish the drafts from the Wagtail admin). Episodes reported as a conflict
    are not published by the command; handle them in the Wagtail admin.
 5. Repeat in batches. Because the command is idempotent, already-converted
    episodes are skipped automatically. Re-run the slugs reported as changed
-   during the run.
+   during the run (by page ID from the receipt line for a shared slug).
 
 Implementation
 --------------

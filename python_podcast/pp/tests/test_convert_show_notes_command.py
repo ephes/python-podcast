@@ -1107,6 +1107,8 @@ def test_unknown_episode_ids_refuse_the_entire_selection():
 def test_slug_and_episode_id_are_mutually_exclusive():
     with pytest.raises(CommandError, match="--slug"):
         _run("--episode-id", "42", "--slug", "example")
+    with pytest.raises(CommandError, match="Use either --slug or --episode-id"):
+        call_command("convert_show_notes", slugs=["example"], episode_ids=[42], stdout=StringIO())
 
 
 @pytest.mark.django_db(transaction=True)
