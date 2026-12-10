@@ -4,6 +4,9 @@ Changelog
 Unreleased
 ----------
 
+* ``podcast_feed_check --verify-enclosure-sizes`` compares cached feed lengths
+  with storage metadata and reports stale lengths and missing audio objects.
+
 * ``podcast_feed_check --deep-artwork`` decodes podcast cover pixels to detect
   damaged images before publication. It requires a single-frame cover.
   The default check reads the header.

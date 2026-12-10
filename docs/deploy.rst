@@ -99,6 +99,15 @@ public, live shows share a slug, the command stops before checking media and
 lists their Wagtail page IDs. Repeat the command with the intended page ID.
 The same selector applies to the check, duration preview and repair.
 
+After replacing audio under the same file name, run
+``manage.py podcast_feed_check --podcast SLUG --verify-enclosure-sizes``.
+The default check trusts a valid size cached for the current name. Verification
+asks storage for the size once per distinct audio object in the selection,
+including objects with no cached size. It reports both byte counts on a
+mismatch and distinguishes a missing object from unavailable size metadata.
+Each finding causes a nonzero exit. The check leaves the size cache untouched,
+does not download audio and cannot be combined with ``--apply``.
+
 Run it on the host as the ``python-podcast`` user
 in the site directory (the settings read the site ``.env`` themselves), first
 on staging, then on production. Pass the settings module of the host's units

@@ -26,7 +26,8 @@ option only lists the audios it would probe.
 
 File sizes come from the size cache django-cast keeps in ``Audio.data`` when it
 is bound to the current file name; otherwise the storage is asked, without
-storing the answer.
+storing the answer. With --verify-enclosure-sizes, compare cached sizes with
+current storage metadata for each distinct enclosure.
 """
 
 from __future__ import annotations
@@ -76,16 +77,42 @@ def _cached_size(audio: Audio, audio_format: str, file_name: str) -> int | None:
     return None
 
 
-def _file_size(audio: Audio, audio_format: str) -> int | None:
-    """Return the enclosure size the feed would render, or ``None`` if unreadable."""
+# One result per storage object for the duration of a verification run.
+SizeResults = dict[tuple[Storage, str], int | str]
+
+
+def _storage_size(storage: Storage, name: str) -> int | str:
+    try:
+        size = storage.size(name)
+    except FileNotFoundError:
+        return f"file {name} is missing"
+    except Exception:  # Includes backend-specific storage exceptions.
+        size = None
+    if isinstance(size, int) and not isinstance(size, bool) and size >= 0:
+        return size
+    return f"size unavailable for file {name}"
+
+
+def _enclosure_size_problem(audio: Audio, audio_format: str, verified: SizeResults | None) -> str | None:
     field = getattr(audio, audio_format)
     cached = _cached_size(audio, audio_format, field.name)
-    if cached is not None:
-        return cached
-    try:
-        return field.size
-    except Exception:  # S3 raises botocore errors, not OSError
-        return None
+    if verified is None:
+        try:
+            size = cached if cached is not None else field.size
+        except Exception:
+            size = None
+        if size is None:
+            return f"file {field.name} cannot be read"
+    else:
+        key = (field.storage, field.name)
+        if key not in verified:
+            verified[key] = _storage_size(*key)
+        size = verified[key]
+        if isinstance(size, str):
+            return size
+        if cached is not None and size != cached:
+            return f"enclosure size mismatch for {field.name}: cached {cached} bytes, storage {size} bytes"
+    return "enclosure length is 0" if size == 0 else None
 
 
 def _audio_files(audio: Audio) -> dict[str, str]:
@@ -216,6 +243,11 @@ class Command(BaseCommand):
             action="store_true",
             help="Decode JPEG/PNG artwork pixels after checking dimensions (64 MiB input limit).",
         )
+        parser.add_argument(
+            "--verify-enclosure-sizes",
+            action="store_true",
+            help="Compare cached enclosure lengths with current storage metadata once per object (read-only).",
+        )
         selection = parser.add_mutually_exclusive_group()
         selection.add_argument("--podcast", metavar="SLUG", help="Select a public, live podcast by unique slug.")
         selection.add_argument(
@@ -235,6 +267,9 @@ class Command(BaseCommand):
     def handle(self, *args: Any, **options: Any) -> None:
         if options["apply"] and not options["fill_missing_durations"]:
             raise CommandError("--apply only works together with --fill-missing-durations.")
+        if options["verify_enclosure_sizes"] and options["apply"]:
+            raise CommandError("--verify-enclosure-sizes is read-only and cannot be combined with --apply.")
+        verified: SizeResults | None = {} if options["verify_enclosure_sizes"] else None
         # Restricted podcasts have no public feed (django-cast answers 404).
         public_podcasts = public_posts(Podcast.objects.live()).order_by("path")
         slug, page_id = options["podcast"], options["podcast_id"]
@@ -265,7 +300,7 @@ class Command(BaseCommand):
             problems += self.check_podcast(podcast, deep_artwork=options["deep_artwork"])
             problems += self.check_item_authors(podcast, episodes)
             for episode in episodes:
-                problems += self.check_episode(podcast, episode)
+                problems += self.check_episode(podcast, episode, verified)
 
         for problem in problems:
             self.stdout.write(str(problem))
@@ -337,7 +372,7 @@ class Command(BaseCommand):
             )
         ]
 
-    def check_episode(self, podcast: Podcast, episode: Episode) -> list[Problem]:
+    def check_episode(self, podcast: Podcast, episode: Episode, verified: SizeResults | None) -> list[Problem]:
         where = f"episode {podcast.slug}/{episode.slug}"
         audio = episode.podcast_audio
         problems = []
@@ -350,11 +385,9 @@ class Command(BaseCommand):
                 url = ""
             if not url:
                 problems.append(Problem(f"{where} [{audio_format}]", "enclosure has no URL"))
-            size = _file_size(audio, audio_format)
-            if size is None:
-                problems.append(Problem(f"{where} [{audio_format}]", f"file {field.name} cannot be read"))
-            elif size == 0:
-                problems.append(Problem(f"{where} [{audio_format}]", "enclosure length is 0"))
+            size_problem = _enclosure_size_problem(audio, audio_format, verified)
+            if size_problem:
+                problems.append(Problem(f"{where} [{audio_format}]", size_problem))
         if episode.cover_image_id is None and podcast.cover_image_id is None:
             problems.append(Problem(where, "no cover image (neither episode nor podcast)"))
         return problems

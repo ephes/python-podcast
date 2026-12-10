@@ -300,6 +300,66 @@ def test_cached_size_bound_to_the_file_name_is_used_without_storage(show):
         assert "no problems" in run()
 
 
+@pytest.mark.parametrize(
+    ("metadata", "expected"),
+    [
+        (100, "cached 120 bytes, storage 100 bytes"),
+        (120, None),
+        (FileNotFoundError(), "file episode.mp3 is missing"),
+        (PermissionError(), "size unavailable for file episode.mp3"),
+        (None, "size unavailable for file episode.mp3"),
+    ],
+)
+def test_enclosure_size_metadata_only(metadata, expected):
+    audio = Audio(mp3="episode.mp3", data={"size": {"mp3": 120}, "size_file_names": {"mp3": "episode.mp3"}})
+    storage = audio.mp3.storage = MagicMock()
+    storage.size.side_effect = [metadata]
+    verified = {}
+    for _ in range(2):
+        result = podcast_feed_check._enclosure_size_problem(audio, "mp3", verified)
+        if expected is None:
+            assert result is None
+        else:
+            assert expected in result
+    storage.size.assert_called_once_with("episode.mp3")
+    storage.open.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("metadata", "expected"),
+    [
+        (100, "cached 120 bytes, storage 100 bytes"),
+        (120, None),
+        (FileNotFoundError(), "is missing"),
+        (PermissionError(), "size unavailable"),
+    ],
+)
+def test_verify_enclosure_sizes_on_selected_show(show, other_site_show, metadata, expected):
+    audio = make_audio(show.owner, formats=("mp3",))
+    data = {"size": {"mp3": 120}, "size_file_names": {"mp3": audio.mp3.name}}
+    Audio.objects.filter(pk=audio.pk).update(data=data)
+    for slug in ("first", "repeat"):
+        add_episode(show, slug, audio)
+    add_episode(other_site_show, "excluded", make_audio(show.owner))
+    args = ("--verify-enclosure-sizes", "--podcast-id", str(show.pk))
+    with patch.object(InMemoryStorage, "size", side_effect=[metadata]) as size:
+        if expected is None:
+            assert "Checked 1 podcast(s) and 2 feed episode(s): no problems." in run(*args)
+        else:
+            out, error = run_failing(*args)
+            for slug in ("first", "repeat"):
+                assert any(f"episode show/{slug} [mp3]" in line and expected in line for line in out.splitlines())
+            assert error.endswith("2 problem(s).")
+    size.assert_called_once_with(audio.mp3.name)
+    audio.refresh_from_db()
+    assert audio.data == data
+
+
+def test_verify_enclosure_sizes_refuses_apply():
+    with pytest.raises(CommandError, match="read-only"):
+        run("--verify-enclosure-sizes", "--fill-missing-durations", "--apply")
+
+
 def test_empty_authors_artwork_and_cover_are_reported(show):
     show.author = ""
     show.itunes_artwork = artwork("cover.webp", image_format="WEBP")
