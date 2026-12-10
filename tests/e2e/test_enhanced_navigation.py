@@ -345,6 +345,29 @@ def test_feed_alternates_follow_the_destination(nav, site):
     assert _feed_alternates_in_head(nav) == []
 
 
+def test_feed_alternates_return_with_an_htmx_history_entry(nav, site):
+    # pp list pagination pushes htmx history entries, and htmx restores only
+    # the body and title. Going back to such an entry after an enhanced
+    # navigation to a page without feeds brings the show's feed links back.
+    _add_link(nav, "to-feeds", "/listen/show/")
+    nav.locator("#to-feeds").click()
+    nav.wait_for_function("() => document.title === 'LISTEN PAGE'")
+    nav.evaluate("""() => {
+        history.pushState({htmx: true}, '', '/listen/show/?page=2');
+        document.body.dispatchEvent(new CustomEvent('htmx:pushedIntoHistory', {detail: {path: location.href}}));
+    }""")
+    nav.locator("#to-b").click()
+    nav.wait_for_function("() => document.title === 'B PAGE'")
+    assert _feed_alternates_in_head(nav) == []
+
+    nav.evaluate("""() => {
+        history.replaceState({htmx: true}, '', '/listen/show/?page=2');
+        document.body.dispatchEvent(new CustomEvent('htmx:historyRestore', {detail: {path: location.href}}));
+    }""")
+    assert _same_document(nav)
+    assert _feed_alternates_in_head(nav) == ["/listen/show/mp3.xml", "/listen/show/atom.xml"]
+
+
 # ---- final-origin guard -------------------------------------------------------
 
 

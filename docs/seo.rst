@@ -57,17 +57,19 @@ episodes, transcripts; in ``bootstrap5`` also the subscribe page
 #. the blog's Atom feed (``/show/feed/atom.xml``).
 
 A blog that is not a podcast lists only its RSS and Atom feeds. Shows whose
-feeds are not public get no feed links (and no feed section in the ``pp``
-header): shows with a view restriction, whose feed routes answer 404, and
-shows with a non-ASCII slug, which django-cast's feed routes cannot address. The OGA and
+feeds are not public get no autodiscovery links in the head and no feed
+section in the ``pp`` list header: shows with a view restriction, whose feed
+routes answer 404, and shows with a non-ASCII slug, which django-cast's feed
+routes cannot address. Other feed links of the themes (the “Feeds” button of
+``bootstrap5``'s navigation) are unchanged. The OGA and
 Opus feeds stay reachable from the subscribe page but are not announced:
 MP3 plays everywhere, M4A is the smaller alternative. The links come from the
 ``pp_feed_alternates`` tag (``python_podcast/pp/templatetags/pp_seo.py``),
 rendered by ``templates/cast/_feed_alternates.html`` in the ``additionalheaders``
 block of ``bootstrap5`` and the ``feed_alternates`` block of ``pp``. Like the
 canonical links, they use the hostname of the Wagtail ``Site``. Enhanced
-navigation takes the destination's feed links over
-(``docs/enhanced_navigation.rst``).
+navigation takes the destination's feed links over, and puts them back when
+htmx restores one of its history entries (``docs/enhanced_navigation.rst``).
 
 The list header of ``pp`` links the MP3 podcast feed and the subscribe page
 ``/show/feed/`` under “Abonnieren”. ``pp`` has no subscribe page template of

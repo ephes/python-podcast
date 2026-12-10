@@ -1108,21 +1108,51 @@
 
   // Feed autodiscovery links (docs/seo.rst) belong to the page they came
   // with: take the destination's set over, none when it has none (flat pages).
+  // htmx restores only the body and title of its own history entries (list
+  // pagination), so the set is remembered per URL and put back on restore.
   var FEED_ALTERNATES = 'link[rel~="alternate"][type="application/rss+xml"],' +
     'link[rel~="alternate"][type="application/atom+xml"]';
+  var feedAlternatesByUrl = {};
 
-  function syncFeedAlternates(doc) {
-    var head = document.head;
-    if (!head || !doc.head) {
+  function feedAlternatesKey() {
+    return window.location.pathname + window.location.search;
+  }
+
+  function rememberFeedAlternates() {
+    if (!document.head) {
       return;
     }
+    var links = document.head.querySelectorAll(FEED_ALTERNATES);
+    var copies = [];
+    for (var i = 0; i < links.length; i++) {
+      copies.push(links[i].cloneNode(false));
+    }
+    feedAlternatesByUrl[feedAlternatesKey()] = copies;
+  }
+
+  function replaceFeedAlternates(links) {
+    var head = document.head;
     var stale = head.querySelectorAll(FEED_ALTERNATES);
     for (var i = 0; i < stale.length; i++) {
       stale[i].parentNode.removeChild(stale[i]);
     }
-    var incoming = doc.head.querySelectorAll(FEED_ALTERNATES);
-    for (var j = 0; j < incoming.length; j++) {
-      head.appendChild(document.importNode(incoming[j], false));
+    for (var j = 0; j < links.length; j++) {
+      head.appendChild(document.importNode(links[j], false));
+    }
+  }
+
+  function syncFeedAlternates(doc) {
+    if (!document.head || !doc.head) {
+      return;
+    }
+    replaceFeedAlternates(doc.head.querySelectorAll(FEED_ALTERNATES));
+    rememberFeedAlternates();
+  }
+
+  function restoreFeedAlternates() {
+    var links = feedAlternatesByUrl[feedAlternatesKey()];
+    if (document.head && links) {
+      replaceFeedAlternates(links);
     }
   }
 
@@ -1401,6 +1431,11 @@
     document.body.addEventListener("htmx:beforeRequest", onExternalSwap);
     document.body.addEventListener("htmx:beforeSwap", onExternalSwap);
     document.body.addEventListener("htmx:historyRestore", invalidateNavigation);
+    // htmx list pagination keeps the head: the new entry has the same feeds.
+    document.body.addEventListener("htmx:pushedIntoHistory", rememberFeedAlternates);
+    document.body.addEventListener("htmx:replacedInHistory", rememberFeedAlternates);
+    document.body.addEventListener("htmx:historyRestore", restoreFeedAlternates);
+    rememberFeedAlternates();
     // Seed the initial history entry so the first back lands here cleanly.
     if (window.history.state == null) {
       window.history.replaceState({ castNav: true }, "", window.location.href);
