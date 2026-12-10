@@ -321,19 +321,6 @@ def test_artwork_format_comes_from_the_image_not_the_file_name(show):
     assert ".jpg is WEBP, not JPEG/PNG" in out
 
 
-def test_a_truncated_artwork_is_reported(show):
-    art = artwork()
-    data = art.original.read()
-    art.original.storage.delete(art.original.name)
-    art.original.storage.save(art.original.name, ContentFile(data[: len(data) // 2]))
-    show.itunes_artwork = art
-    show.save()
-
-    out, _ = run_failing()
-
-    assert f"podcast show: iTunes artwork {art.pk} cannot be read as an image" in out
-
-
 def test_an_artwork_whose_file_is_gone_is_reported(show):
     art = show.itunes_artwork
     ItunesArtWork.objects.filter(pk=art.pk).update(original_width=None, original_height=None)

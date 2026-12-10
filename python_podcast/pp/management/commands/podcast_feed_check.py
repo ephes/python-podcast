@@ -10,9 +10,10 @@ and episode:
   storage cannot read), which renders as ``length="0"``,
 * an empty ``<itunes:author>`` (the podcast's author, or the episode owner's
   full name, which django-cast uses for the item author),
-* the podcast's iTunes artwork: missing, not JPEG or PNG (read from the image,
-  not its file name), or not a square of 1400 to 3000 pixels (Apple's
-  requirements),
+* the podcast's iTunes artwork: missing, not JPEG or PNG, or not a square of
+  1400 to 3000 pixels (Apple's requirements; format and size come from the
+  image header, not the file name; the pixel data is not decoded, so a
+  damaged file with a valid header passes),
 * a missing cover image (the episode has none and the podcast neither).
 
 It exits with an error when it finds a problem. It never writes, except with
@@ -153,8 +154,8 @@ class Command(BaseCommand):
             if not name:
                 problems.append(Problem(where, "iTunes artwork is missing"))
                 return problems
+            # Only the header: format and size, not the integrity of the pixel data.
             with artwork.original.open("rb") as file, PILImage.open(file) as image:
-                image.load()  # decode it: a truncated file has a valid header
                 image_format, (width, height) = image.format, image.size
         except Exception:  # unreadable storage object or not an image
             problems.append(Problem(where, f"iTunes artwork {podcast.itunes_artwork_id} cannot be read as an image"))

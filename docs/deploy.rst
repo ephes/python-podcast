@@ -111,7 +111,9 @@ probed; add ``--apply`` to run django-cast's ffprobe duration probe on them
 and store the result. The probe reads the file through its public media URL,
 so ffprobe on the host must reach CloudFront. A write is skipped when the
 audio was edited during the probe. Each stored duration retires the cached
-feed responses. The artwork format is read from the image, not its file name. Record the run (problems before,
+feed responses. The artwork format and size are read from the image header, not the file
+name; the pixel data is not decoded, so the check does not catch a damaged
+file with a valid header. Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
 2026-12-10 WhiteNoise order, document allowlist, leftovers
