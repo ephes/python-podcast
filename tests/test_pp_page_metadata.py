@@ -221,6 +221,19 @@ def test_restricted_show_announces_no_feeds(client, site_root, theme):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("theme", THEMES)
+def test_show_with_ambiguous_slug_announces_no_feeds(client, site_root, theme):
+    # The feed routes look the slug up on the site and answer 404 when two
+    # live blogs share it.
+    show, owner = add_show(site_root, theme=theme)
+    other = site_root.root_page.add_child(instance=Page(title="Andere", slug="other"))
+    other.add_child(instance=Podcast(title="Doppelt", slug="show", template_base_dir=theme, owner=owner))
+
+    assert feed_alternates(client.get("/show/")) == []
+    assert client.get("/show/feed/podcast/mp3/rss.xml").status_code == 404
+
+
+@pytest.mark.django_db
 def test_show_with_unicode_slug_gets_no_feed_links(site_root):
     # Wagtail allows Unicode slugs, the feed routes only ASCII ones. The pp
     # newsletter pages of such a show must still render.
@@ -230,6 +243,7 @@ def test_show_with_unicode_slug_gets_no_feed_links(site_root):
 
     assert render_to_string("cast/_feed_alternates.html", {"blog": show}, request=request).strip() == ""
     show.slug = "ueber-uns"
+    show.save()
     assert render_to_string("cast/_feed_alternates.html", {"blog": show}, request=request).count("<link") == 4
 
 
