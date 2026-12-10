@@ -414,7 +414,10 @@ def test_show_list_has_a_website_card_and_podcast_series(client, site_root, them
 @pytest.mark.parametrize("theme", THEMES)
 def test_show_card_without_cover_falls_back_to_the_description(client, site_root, theme):
     show, _owner = add_show(
-        site_root, theme=theme, seo_title="Das Archiv", description="<p>Über Python &amp; <b>mehr</b></p>"
+        site_root,
+        theme=theme,
+        seo_title="Das Archiv",
+        description="<p>Über Python &amp; <b>mehr</b>.</p><p>Jeden Monat<br/>neu.</p>",
     )
 
     meta, json_ld = card(client.get("/show/"))
@@ -422,8 +425,9 @@ def test_show_card_without_cover_falls_back_to_the_description(client, site_root
     assert meta["twitter:card"] == "summary"
     assert "og:image" not in meta and "twitter:image" not in meta
     assert meta["og:title"] == meta["twitter:title"] == "Das Archiv"
-    assert meta["og:description"] == "Über Python & mehr"
-    assert [(item["name"], item["description"]) for item in json_ld] == [("Folgen & Gäste", "Über Python & mehr")]
+    description = "Über Python & mehr. Jeden Monat neu."
+    assert meta["og:description"] == description
+    assert [(item["name"], item["description"]) for item in json_ld] == [("Folgen & Gäste", description)]
     assert "image" not in json_ld[0] and "author" not in json_ld[0]
 
 

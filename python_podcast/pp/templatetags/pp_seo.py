@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 from typing import Any
 
 from cast.models import Blog
@@ -141,9 +142,17 @@ def pp_feed_alternates(context: Any) -> list[dict[str, Any]]:
 JSON_LD_ESCAPES = {ord("<"): "\\u003C", ord(">"): "\\u003E", ord("&"): "\\u0026"}
 
 
+# Tags that separate words: line breaks and the bounds of block elements.
+BLOCK_BOUNDARY = re.compile(r"<(?:br|/?(?:p|div|li|ul|ol|h[1-6]|blockquote))\b[^>]*>", re.IGNORECASE)
+
+
 def _plain_text(rich_text: Any) -> str:
-    """Rich text as one line of plain text; the template escapes it again."""
-    return " ".join(html.unescape(strip_tags(str(rich_text or ""))).split())
+    """Rich text as one line of plain text; the template escapes it again.
+
+    Block boundaries become spaces, so adjacent paragraphs stay separate words.
+    """
+    text = BLOCK_BOUNDARY.sub(" ", str(rich_text or ""))
+    return " ".join(html.unescape(strip_tags(text)).split())
 
 
 def _social_image(blog: Any, request: Any) -> dict[str, Any] | None:
