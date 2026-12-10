@@ -58,6 +58,9 @@ def root_collection():
         ("slides.pdf", "text/html", "application/pdf"),
         ("notes.txt", "image/svg+xml", "text/plain"),
         ("talk.key", "text/html", "application/octet-stream"),
+        ("data:text/html,x.pdf", "text/html", "application/pdf"),
+        ("x.html?.pdf", "text/html", "application/pdf"),
+        ("Show.PDF", "text/html", "application/pdf"),
     ],
 )
 @pytest.mark.django_db
@@ -120,3 +123,11 @@ def test_bulk_upload_completes_a_staged_document_after_metadata_correction(admin
     document = get_document_model().objects.get()
     assert document.title == "Slides"
     assert document.file.name.endswith(".pdf")
+
+
+def test_every_allowed_extension_has_a_fixed_content_type():
+    from python_podcast.core.document_forms import CONTENT_TYPES
+
+    assert set(settings.WAGTAILDOCS_EXTENSIONS) - set(CONTENT_TYPES) == {"key"}
+    active = {"text/html", "application/xhtml+xml", "image/svg+xml", "text/xml", "application/xml", "text/javascript"}
+    assert not active & set(CONTENT_TYPES.values())

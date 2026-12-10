@@ -6,13 +6,35 @@ object is served, and keeps Wagtail's extension check working in the bulk
 upload forms that carry no file field (docs/documents.rst).
 """
 
-import mimetypes
+from pathlib import Path
 
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import UploadedFile
 from wagtail.documents.forms import BaseDocumentForm
 
+# One type per WAGTAILDOCS_EXTENSIONS entry, looked up by the suffix Wagtail
+# validates. Not mimetypes.guess_type(): it reads names like
+# "data:text/html,x.pdf" as URLs and depends on the host's mime.types.
+CONTENT_TYPES = {
+    "csv": "text/csv",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "epub": "application/epub+zip",
+    "odp": "application/vnd.oasis.opendocument.presentation",
+    "ods": "application/vnd.oasis.opendocument.spreadsheet",
+    "odt": "application/vnd.oasis.opendocument.text",
+    "pdf": "application/pdf",
+    "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "rtf": "application/rtf",
+    "txt": "text/plain",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "zip": "application/zip",
+}
 FALLBACK_CONTENT_TYPE = "application/octet-stream"
+
+
+def content_type_for(name):
+    """Content-Type for a document name, from the suffix Wagtail checks."""
+    return CONTENT_TYPES.get(Path(name).suffix[1:].lower(), FALLBACK_CONTENT_TYPE)
 
 
 class DocumentForm(BaseDocumentForm):
@@ -22,7 +44,7 @@ class DocumentForm(BaseDocumentForm):
             # django-storages writes the upload's Content-Type to the object.
             # The browser's value is client input: "x.pdf" sent as text/html
             # would be served as a page. Derive it from the allowed extension.
-            file.content_type = mimetypes.guess_type(file.name)[0] or FALLBACK_CONTENT_TYPE
+            file.content_type = content_type_for(file.name)
         return file
 
     def _update_errors(self, errors):
