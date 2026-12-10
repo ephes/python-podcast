@@ -118,13 +118,17 @@ Safety model
 * Repeat ``--slug <slug>`` to select episodes. Every distinct slug must identify
   exactly one episode across all podcasts. The command reports unknown slugs and
   lists candidate page IDs for ambiguous slugs, then rejects the entire
-  selection before loading episode bodies. With a valid selection, it loads
+  selection before loading episode bodies. To retry, use the page ID of the
+  intended episode, for example ``python manage.py convert_show_notes --episode-id 42``.
+  Repeat ``--episode-id`` to select several episodes. Use one selector type per
+  invocation. An unknown ID rejects the entire selection, and repeated IDs are
+  processed once. With a valid selection, the command loads
   the selected episodes in batches of up to 20, in primary-key order.
   Each loaded episode must still have the selected ID and slug. If it is
   renamed or deleted before loading, the command reports an edit conflict
-  under the requested slug, leaves that episode untouched and continues with
+  under the originally selected slug, leaves that episode untouched and continues with
   the other selections.
-  Omit ``--slug`` to process the full archive.
+  Omit both selectors to process the full archive.
 * ``--force`` re-converts from the original legacy body, ignoring the "already
   converted" guard. Use it to regenerate conversions after the converter has
   been improved. It uses the live body if it is still legacy. Otherwise it

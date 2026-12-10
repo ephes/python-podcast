@@ -1056,6 +1056,7 @@ def test_ambiguous_explicit_slug_refuses_the_entire_selection(mode):
     output, error = _run_expecting_error("--slug", unique.slug, "--slug", first.slug, *mode)
 
     assert f"Ambiguous episode slug(s): shared-ep (IDs: {first.pk}, {second.pk})" in error
+    assert f"python manage.py convert_show_notes --episode-id {first.pk}" in error
     assert not output
     for episode in (unique, first, second):
         assert episode.revisions.count() == 0
@@ -1063,6 +1064,48 @@ def test_ambiguous_explicit_slug_refuses_the_entire_selection(mode):
     # Repeating an unambiguous selector still processes the one matching page once.
     _run("--slug", unique.slug, "--slug", unique.slug, "--apply")
     assert unique.revisions.count() == 1
+
+
+@pytest.mark.django_db(transaction=True, databases=["default", "legacy"])
+def test_episode_ids_select_only_the_requested_page(settings):
+    class ReplicaRouter(ConversionWriteRouter):
+        def db_for_read(self, model, **hints):
+            return "default" if model is Episode else super().db_for_read(model, **hints)
+
+    children = [{"type": "paragraph", "value": SHOWNOTE_HTML}]
+    settings.DATABASE_ROUTERS = [ConversionWriteRouter()]
+    other = _make_episode(slug="shared", detail_children=children)
+    target = _make_episode(slug="shared", detail_children=children, podcast_slug="second-show")
+    selectors = ("--episode-id", str(target.pk), "--episode-id", str(target.pk))
+
+    receipt = f"Episode shared (pk={target.pk})"
+    preview = _run(*selectors)
+    assert preview.count(receipt) == 1
+    assert f"(pk={other.pk})" not in preview
+    assert "would change (dry run)" in preview
+    assert not Revision.objects.using("legacy").exists()
+
+    settings.DATABASE_ROUTERS = [ReplicaRouter()]
+    assert _run(*selectors, "--apply").count(receipt) == 1
+    assert target.revisions.count() == 1
+    assert other.revisions.count() == 0
+
+
+@pytest.mark.django_db(transaction=True)
+def test_unknown_episode_ids_refuse_the_entire_selection():
+    target = _make_episode(slug="selected", detail_children=[{"type": "paragraph", "value": SHOWNOTE_HTML}])
+    missing = target.pk + 1
+    output, error = _run_expecting_error(
+        "--episode-id", str(target.pk), "--episode-id", str(missing), "--episode-id", str(2**64), "--apply"
+    )
+    assert f"Unknown episode ID(s): {missing}, {2**64}" in error
+    assert not output
+    assert not target.revisions.exists()
+
+
+def test_slug_and_episode_id_are_mutually_exclusive():
+    with pytest.raises(CommandError, match="--slug"):
+        _run("--episode-id", "42", "--slug", "example")
 
 
 @pytest.mark.django_db(transaction=True)
