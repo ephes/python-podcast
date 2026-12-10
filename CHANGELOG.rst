@@ -11,11 +11,12 @@ Unreleased
   instead of the blog feed without enclosures. The list header of ``pp``
   links the MP3 podcast feed and the subscribe page under “Abonnieren”
   instead of the blog feed (“Link to RSS feed”), and its “Description”
-  heading reads “Beschreibung”. Shows whose feed routes would answer 404 (view
-  restrictions, a slug shared with another live blog on the site) or cannot
-  address them (non-ASCII slug) get no autodiscovery links and no feed
-  section in the pp header. Enhanced navigation (``persistent-player.js``
-  and its minified build) takes the destination's feed links over. See ``docs/seo.rst`` “Feed autodiscovery”.
+  heading reads “Beschreibung”. The links and the pp feed section appear
+  only when django-cast's feed lookup resolves the slug to the show being
+  rendered (not for view restrictions, slugs shared with another live blog,
+  unpublished shows or non-ASCII slugs). Enhanced navigation
+  (``persistent-player.js`` and its minified build) takes the destination's
+  feed links over. See ``docs/seo.rst`` “Feed autodiscovery”.
 
 * Remove the skeleton placeholders from the pp theme: the layout declares the
   site language instead of ``en-US``, the description is the page's search
