@@ -119,6 +119,37 @@ name; the pixel data is not decoded, so the check does not catch a damaged
 file with a valid header. Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-10 Unambiguous feed check and staged shownote archive runs
+------------------------------------------------------------------
+
+``c19eecd`` to ``5cc9106`` add ``podcast_feed_check --podcast-id ID`` and stop
+an ambiguous ``--podcast SLUG`` before any media probe or duration repair.
+``adc1cc3`` to ``0d9b8ca`` add ``convert_show_notes --limit``, ``--after-id``
+and ``--through-id`` for staged archive runs (see
+``docs/convert-show-notes-runbook.rst``). Only the manual commands and their
+docs change: no migration, lockfile, settings or ``.env`` change. Local gates
+on PostgreSQL 17: prek on the changed files, Sphinx ``-W``,
+``python_podcast/pp/tests/test_convert_show_notes_command.py`` (106 passed) and
+``tests/test_podcast_feed_check.py`` (25 passed; the one failure,
+``test_default_repository_renders_every_item_author_empty``, fails the same way
+without this change because the locked django-cast ``develop`` now renders item
+authors).
+
+Deployed ``0d9b8ca`` over ``c112165`` on 2026-12-10 to staging and production
+with ``just deploy-one python_podcast <host>`` from ops-control ``450cc782``,
+with ``PROJECTS_ROOT`` at the parent of a ``git archive`` export of
+``0d9b8ca``. Both ``pyinfra-check`` plans changed only the source sync and the
+steps it triggers. No task result was ``READY`` or ``RUNNING`` before
+deploy-one, and none afterwards on production. Verified on both hosts: the
+deployed ``podcast_feed_check.py`` and ``convert_show_notes.py`` have the
+sha256 of the export, web and worker are active with ``NRestarts=0``,
+``podcast_feed_check --podcast-id 999999999`` ends with ``No public live
+podcast with page ID 999999999.`` and ``convert_show_notes --limit 0`` with
+``--limit must be positive.``; the journal holds no warning since the deploy
+and ``/show/`` and the MP3 feed answer 200.
+
+Rollback: deploy ``c112165`` the same way; no database step.
+
 2026-12-10 Shownote conversion by page ID
 -----------------------------------------
 
