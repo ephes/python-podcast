@@ -9,8 +9,10 @@ Unreleased
   ignoring case: the pattern was pasted into a ``shell=True`` command line,
   so ``just logs -f -g 'a;b'`` ran ``b`` as a command, and the recipes
   interpolated their arguments into the recipe shell. ``just logs-follow``
-  uses ``tail -F`` and takes ``-n``/``-g``. Same viewer and tests as
-  homepage. Remove ``just deploy-bootstrap``, ``OPS_LIBRARY_PATH`` and
+  uses ``tail -F`` and takes ``-n``/``-g``; ``just dev`` now starts a new
+  ``logs/dev.log`` instead of truncating the old one, so a running follower
+  switches to it without losing its first lines. Same viewer and tests as
+  homepage, except that a bare CR still ends a line as it did before. Remove ``just deploy-bootstrap``, ``OPS_LIBRARY_PATH`` and
   ``ANSIBLE_GALAXY_CMD``: ops-control deploys both hosts with pyinfra and no
   longer has the Ansible collections the recipe installed, so it failed.
   Remove ``scripts/prod_backup.py`` (it needed the Docker setup removed on
@@ -25,8 +27,9 @@ Unreleased
   its HTTP parser against request smuggling. No migration. Tests keep the
   locked allauth at 65.23.0 or later and gunicorn at 27.0.1 or later. The
   production ``default`` file cache keeps 10,000 entries for 600 seconds
-  instead of Django's 300 for 300 seconds, so a cull no longer deletes live
-  rate-limit and throttle counters, and Wagtail renditions get their own
+  instead of Django's 300 for 300 seconds, so the random cull of a third of
+  the entries, which can also drop live rate-limit and throttle counters,
+  becomes rare instead of routine, and Wagtail renditions get their own
   ``renditions`` cache in a subdirectory of ``DJANGO_CACHE_LOCATION`` (cold
   after the deploy). Sentry profiling uses ``profiles_sample_rate`` instead
   of the deprecated ``_experiments`` key (same 1 % rate). See

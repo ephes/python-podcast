@@ -19,6 +19,7 @@ TAIL_BLOCK_SIZE = 8192
 def read_tail(log_file: Path, lines: int) -> str:
     if lines == 0:
         return ""
+    lines_requested = lines
 
     chunks = []
     with log_file.open("rb") as log:
@@ -40,7 +41,11 @@ def read_tail(log_file: Path, lines: int) -> str:
             lines -= newline_count
             chunks.append(chunk)
     # Decode only after rejoining bytes so multibyte characters may span chunks.
-    return b"".join(reversed(chunks)).decode("utf-8")
+    text = b"".join(reversed(chunks)).decode("utf-8")
+    # The block scan counts LF only, so the selection starts at a line start
+    # and holds at least the requested lines. Select them again with universal
+    # newlines, as reading the file in text mode did: a bare CR also ends a line.
+    return "".join(StringIO(text, newline=None).readlines()[-lines_requested:])
 
 
 def print_matches(lines: Iterable[str], pattern: str, *, flush: bool = False) -> None:

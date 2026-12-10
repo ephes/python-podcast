@@ -117,7 +117,14 @@ exit 23
 """,
     )
     repo = checkout(recipe)
-    result = run(repo, recipe)
+    previous_log = repo / "logs/dev.log"
+    previous_log.write_text("previous run\n")
+    # Hold the old file open, as a following `just logs-follow` does, so its
+    # inode cannot be reused for the new log.
+    with previous_log.open() as follower:
+        result = run(repo, recipe)
+        assert follower.read() == "previous run\n"
+        assert os.stat(repo / "logs/dev.log").st_ino != os.fstat(follower.fileno()).st_ino
     assert result.returncode == 23, result.stderr
     assert "\x1b[31mhoncho " + args in result.stdout
     assert (repo / "logs/dev.log").read_text() == "honcho " + args + "\n"
