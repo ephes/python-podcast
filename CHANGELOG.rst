@@ -4,6 +4,21 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-allauth 65.19.5 to 65.23.1, gunicorn 26.2.0 to 27.0.1 and
+  psycopg/psycopg-binary 3.3.6 to 3.3.10; nothing else in ``uv.lock``
+  changes. allauth 65.21.1 keeps the windows of one rate limit in separate
+  cache entries and 65.23.0 fixes the limits for IPv4-mapped IPv6 client
+  addresses (a denial of service on dual-stack setups); gunicorn 27 hardens
+  its HTTP parser against request smuggling. No migration. Tests keep the
+  locked allauth at 65.23.0 or later and gunicorn at 27.0.1 or later. The
+  production ``default`` file cache keeps 10,000 entries for 600 seconds
+  instead of Django's 300 for 300 seconds, so a cull no longer deletes live
+  rate-limit and throttle counters, and Wagtail renditions get their own
+  ``renditions`` cache in a subdirectory of ``DJANGO_CACHE_LOCATION`` (cold
+  after the deploy). Sentry profiling uses ``profiles_sample_rate`` instead
+  of the deprecated ``_experiments`` key (same 1 % rate). See
+  ``docs/login_rate_limits.rst``.
+
 * Give the episode list of a show a link preview in ``bootstrap5`` and
   ``pp``: an og/twitter website card (title, description, list URL) with the
   show cover as JPEG rendition (target 1200×630, the card names the real

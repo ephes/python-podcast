@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 
 import sentry_sdk
 from sentry_sdk.integrations.django import DjangoIntegration
@@ -41,23 +42,27 @@ DATABASES["default"]["CONN_HEALTH_CHECKS"] = True  # noqa F405
 
 # CACHES
 # ------------------------------------------------------------------------------
-# CACHES = {
-#    'default': {
-#        'BACKEND': 'django_redis.cache.RedisCache',
-#        'LOCATION': env('REDIS_URL'),
-#        'OPTIONS': {
-#            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
-#            # Mimicing memcache behavior.
-#            # http://niwinz.github.io/django-redis/latest/#_memcached_exceptions_behavior
-#            'IGNORE_EXCEPTIONS': True,
-#        }
-#    }
-# }
-
+# The default cache holds short-lived data that must not be culled early: the
+# rate-limit counters of allauth, the comment throttle and the upload admission
+# of django-cast, its feed responses and code-block HTML. Django's default of
+# 300 entries made every cull (a random third of the files) drop live
+# counters, so it keeps 10,000 entries as homepage does. Wagtail renditions
+# get their own alias and directory: page views create one entry per image and
+# filter, and they would otherwise fill the default cache. The file cache only
+# counts and culls the files of its own directory, so the subdirectory keeps
+# the two apart.
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
         "LOCATION": env("DJANGO_CACHE_LOCATION"),
+        "TIMEOUT": 600,
+        "OPTIONS": {"MAX_ENTRIES": 10000},
+    },
+    "renditions": {
+        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": str(Path(env("DJANGO_CACHE_LOCATION")) / "renditions"),
+        "TIMEOUT": 600,
+        "OPTIONS": {"MAX_ENTRIES": 10000},
     },
 }
 
@@ -184,10 +189,8 @@ sentry_sdk.init(
     # something more human-readable.
     # release="myapp@1.0.0",
     #
-    # set up profiling
-    _experiments={
-        "profiles_sample_rate": 0.01,
-    },
+    # Profile 1% of the sampled transactions.
+    profiles_sample_rate=0.01,
 )
 
 # LOGGING
