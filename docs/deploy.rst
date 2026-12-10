@@ -119,6 +119,46 @@ name; the pixel data is not decoded, so the check does not catch a damaged
 file with a valid header. Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-10 Podcast feed check and pp_72 duration
+-----------------------------------------------
+
+``470612b`` to ``18fc8dd`` add ``manage.py podcast_feed_check`` (see "Podcast
+Feed Check" above). No migration, no lockfile, settings or ``.env`` change.
+Local gates: prek on the range; ``tests/test_podcast_feed_check.py`` and
+``tests/test_feed_config.py`` on SQLite (25 passed); Sphinx build.
+
+Deployed ``c75a6fa`` over ``29df763`` to staging (09:34 UTC), then the
+follow-up ``11010c5`` (item authors as the feed renders them, episodes
+without audio files skipped) to staging (09:41 UTC) and production (09:43
+UTC) with ``just deploy-one python_podcast <host>`` from ops-control
+``7496111d``, with ``PROJECTS_ROOT`` at the parent of a clean worktree of the
+deployed commit, each under the shared deploy lock of the host. Every
+``pyinfra-check`` plan changed only the source sync and the steps it
+triggers; no route, unit or ``.env`` change. No task result was ``READY`` or
+``RUNNING`` before deploy-one and none was ``RUNNING`` after it; web and
+worker run with new PIDs and ``NRestarts=0``, no warning in the production
+journals since the restart.
+
+Command runs (staging with ``--settings=config.settings.staging``, production
+with ``config.settings.production``), identical on both hosts: the check
+found 3 problems in 1 podcast and 68 feed episodes: the iTunes artwork
+``pp_itunes_artwork_3k.webp`` is not JPEG/PNG, ``itunes:author`` is empty in
+all 68 items (django-cast's default feed repository keeps only the owner's
+username; fix belongs to django-cast), and audio 83 of ``python-315`` (pp_72)
+has no duration. The dry run listed audio 83 only and wrote nothing;
+``--fill-missing-durations --apply`` probed it through CloudFront and stored
+``1:10:04``; afterwards 2 problems remain (artwork, item authors). Verified:
+on production and on staging (through the tailnet) the MP3, M4A, OGA and Opus
+feeds answer 200 with 68 items and no empty ``itunes:duration`` (pp_72:
+``1:10:04``), and the player JSON on ``/show/python-315/`` has ``"duration":
+4204`` (before: ``null``). ``/show/``, ``robots.txt`` and ``/sitemap.xml``
+answered 200.
+
+Open: the owner uploads the podcast artwork as JPEG or PNG; the item authors
+need the django-cast feed fix. Rollback: deploy ``29df763`` the same way; the
+stored duration is content data and stays (to undo it, clear ``duration`` of
+audio 83 in the Wagtail admin).
+
 2026-12-10 WhiteNoise order, document allowlist, leftovers
 ----------------------------------------------------------
 
