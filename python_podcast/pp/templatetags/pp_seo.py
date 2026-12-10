@@ -6,8 +6,8 @@ from typing import Any
 
 from django import template
 from django.conf import settings
-from django.urls import reverse
-from wagtail.models import Site
+from django.urls import NoReverseMatch, reverse
+from wagtail.models import Page, Site
 
 register = template.Library()
 
@@ -73,39 +73,56 @@ def _is_podcast(blog: Any) -> bool:
     return bool(getattr(getattr(blog, "specific_class", None), "is_podcast", False))
 
 
+def _has_view_restrictions(blog: Any) -> bool:
+    """Direct or inherited view restrictions: the feed routes answer 404 then.
+
+    Cached repository projections carry no tree path, so those are looked up.
+    """
+    page = blog if getattr(blog, "path", "") else Page.objects.filter(pk=blog.pk).first()
+    return page is None or page.get_view_restrictions().exists()
+
+
 @register.simple_tag(takes_context=True)
-def pp_feed_alternates(context: Any) -> list[dict[str, str]]:
+def pp_feed_alternates(context: Any) -> list[dict[str, Any]]:
     """Feed autodiscovery links for the pages of a blog or podcast.
 
-    Podcasts list their podcast feeds first (MP3, then M4A), so apps that are
-    given the site address find a feed with enclosures. Then the blog's RSS
-    and Atom feeds follow, which carry no audio. Pages without a blog in the
-    context (flat pages, error pages) get no links.
+    Podcasts list their podcast feeds first (MP3, then M4A, ``podcast`` set),
+    so apps that are given the site address find a feed with enclosures. Then
+    the blog's RSS and Atom feeds follow, which carry no audio. Pages without
+    a blog in the context (flat pages, error pages) get no links, and neither
+    do blogs whose feeds are not public: shows with view restrictions, and
+    slugs the feed routes cannot address (non-ASCII Wagtail slugs).
     """
     blog = context.get("blog")
     request = context.get("request")
     slug = getattr(blog, "slug", None)
     if not slug or request is None:
         return []
-    root_url = _site_root_url(request)
-    alternates = []
+    feeds: list[tuple[str, dict[str, str], str, str, bool]] = []
     if _is_podcast(blog):
         for audio_format in AUTODISCOVERY_AUDIO_FORMATS:
-            path = reverse("cast:podcast_feed_rss", kwargs={"slug": slug, "audio_format": audio_format})
-            alternates.append(
-                {
-                    "type": "application/rss+xml",
-                    "title": f"{blog.title} (Podcast, {audio_format.upper()})",
-                    "href": f"{root_url}{path}",
-                }
+            feeds.append(
+                (
+                    "cast:podcast_feed_rss",
+                    {"slug": slug, "audio_format": audio_format},
+                    "application/rss+xml",
+                    f"Podcast, {audio_format.upper()}",
+                    True,
+                )
             )
-    for url_name, feed_type, label in [
-        ("cast:latest_entries_feed", "application/rss+xml", "RSS"),
-        ("cast:latest_entries_atom_feed", "application/atom+xml", "Atom"),
-    ]:
-        path = reverse(url_name, kwargs={"slug": slug})
-        alternates.append({"type": feed_type, "title": f"{blog.title} (Blog, {label})", "href": f"{root_url}{path}"})
-    return alternates
+    feeds.append(("cast:latest_entries_feed", {"slug": slug}, "application/rss+xml", "Blog, RSS", False))
+    feeds.append(("cast:latest_entries_atom_feed", {"slug": slug}, "application/atom+xml", "Blog, Atom", False))
+    try:
+        paths = [reverse(url_name, kwargs=kwargs) for url_name, kwargs, *_rest in feeds]
+    except NoReverseMatch:
+        return []
+    if _has_view_restrictions(blog):
+        return []
+    root_url = _site_root_url(request)
+    return [
+        {"type": feed_type, "title": f"{blog.title} ({label})", "href": f"{root_url}{path}", "podcast": podcast}
+        for path, (_url_name, _kwargs, feed_type, label, podcast) in zip(paths, feeds, strict=True)
+    ]
 
 
 @register.simple_tag

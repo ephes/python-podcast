@@ -6,7 +6,7 @@ from django.template.loader import render_to_string
 from django.test import RequestFactory
 from django_vite.core.asset_loader import DjangoViteAssetLoader
 from wagtail.coreutils import get_supported_content_language_variant
-from wagtail.models import Collection, Locale, Page, Site
+from wagtail.models import Collection, Locale, Page, PageViewRestriction, Site
 
 from python_podcast.users.tests.factories import UserFactory
 
@@ -187,7 +187,7 @@ def test_pp_blog_header_links_the_podcast_feed_in_german(client, site_root):
     header = BeautifulSoup(client.get("/show/").content, "html.parser").select_one("#paging-area .blog-index-header")
     assert [h2.get_text() for h2 in header.select("h2")][:2] == ["Beschreibung", "Abonnieren"]
     assert {a.get_text(): a["href"] for a in header.select(".pp-feeds a")} == {
-        "Podcast-Feed (MP3)": "/show/feed/podcast/mp3/rss.xml",
+        "Podcast-Feed (MP3)": "http://testserver/show/feed/podcast/mp3/rss.xml",
         "Alle Feeds und Podcast-Apps": "/show/feed/",
     }
 
@@ -198,7 +198,39 @@ def test_pp_blog_header_links_the_feed_of_a_blog(client, site_root):
     site_root.root_page.add_child(instance=Blog(title="Notizen", slug="notizen", template_base_dir="pp", owner=owner))
 
     header = BeautifulSoup(client.get("/notizen/").content, "html.parser").select_one(".blog-index-header")
-    assert {a.get_text(): a["href"] for a in header.select(".pp-feeds a")} == {"RSS-Feed": "/notizen/feed/rss.xml"}
+    assert {a.get_text(): a["href"] for a in header.select(".pp-feeds a")} == {
+        "RSS-Feed": "http://testserver/notizen/feed/rss.xml"
+    }
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("theme", THEMES)
+def test_restricted_show_announces_no_feeds(client, site_root, theme):
+    # The feed routes answer 404 for shows with view restrictions, also to a
+    # visitor who may read the show itself.
+    show, owner = add_show(site_root, theme=theme)
+    show.add_child(instance=Episode(title="Testfolge", slug="testfolge", owner=owner))
+    PageViewRestriction.objects.create(page=show, restriction_type=PageViewRestriction.LOGIN)
+    client.force_login(owner)
+
+    for path in ["/show/", "/show/testfolge/"]:
+        response = client.get(path)
+        assert feed_alternates(response) == [], path
+        assert BeautifulSoup(response.content, "html.parser").select(".pp-feeds") == []
+    assert client.get("/show/feed/podcast/mp3/rss.xml").status_code == 404
+
+
+@pytest.mark.django_db
+def test_show_with_unicode_slug_gets_no_feed_links(site_root):
+    # Wagtail allows Unicode slugs, the feed routes only ASCII ones. The pp
+    # newsletter pages of such a show must still render.
+    owner = UserFactory()
+    show = site_root.root_page.add_child(instance=Podcast(title="Über uns", slug="über-uns", owner=owner))
+    request = RequestFactory().get("/newsletter/")
+
+    assert render_to_string("cast/_feed_alternates.html", {"blog": show}, request=request).strip() == ""
+    show.slug = "ueber-uns"
+    assert render_to_string("cast/_feed_alternates.html", {"blog": show}, request=request).count("<link") == 4
 
 
 @pytest.mark.django_db

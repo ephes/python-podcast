@@ -11,7 +11,10 @@ Unreleased
   instead of the blog feed without enclosures. The list header of ``pp``
   links the MP3 podcast feed and the subscribe page under “Abonnieren”
   instead of the blog feed (“Link to RSS feed”), and its “Description”
-  heading reads “Beschreibung”. See ``docs/seo.rst`` “Feed autodiscovery”.
+  heading reads “Beschreibung”. Shows with view restrictions or a non-ASCII
+  slug, whose feeds are not reachable, get no feed links, and enhanced
+  navigation takes the destination's feed links over (``persistent-player.js``
+  and its minified build). See ``docs/seo.rst`` “Feed autodiscovery”.
 
 * Remove the skeleton placeholders from the pp theme: the layout declares the
   site language instead of ``en-US``, the description is the page's search

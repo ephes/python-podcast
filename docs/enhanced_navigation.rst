@@ -116,6 +116,14 @@ alone only detaches, so it is used only as a fallback for builds without
 ``swap``.
 The persistent dock stays outside this boundary.
 
+From the destination's head, the swap takes over the title with its language
+and the feed autodiscovery links (``<link rel="alternate">`` of type
+``application/rss+xml`` or ``application/atom+xml``, see ``docs/seo.rst``):
+the old ones are removed, the destination's are appended, so a flat page
+carries no feed links and a show page its own. The rest of the head
+(canonical, description, robots) stays as loaded; crawlers and feed readers
+read the server's HTML.
+
 Back and forward
 ----------------
 

@@ -30,12 +30,14 @@ NAV_TIMEOUT_MS = 600
 SETTLE_MS = NAV_TIMEOUT_MS + 600
 
 
-def _page_html(marker: str, script: str, *, links: dict[str, str] | None = None, title_lang: str = "") -> bytes:
+def _page_html(
+    marker: str, script: str, *, links: dict[str, str] | None = None, title_lang: str = "", head: str = ""
+) -> bytes:
     anchors = "".join(f'<a id="{link_id}" href="{href}">{link_id}</a>' for link_id, href in (links or {}).items())
     title_attributes = f' lang="{title_lang}"' if title_lang else ""
     return f"""<!doctype html>
 <html><head><meta name="cast-navigation-assets" content="fixture-v1">
-<meta charset="utf-8"><title{title_attributes}>{marker}</title></head>
+<meta charset="utf-8"><title{title_attributes}>{marker}</title>{head}</head>
 <body>
 <div id="cast-persistent-player" data-cast-nav-timeout-ms="{NAV_TIMEOUT_MS}">
   <audio id="fixture-audio" src="/audio.wav" loop></audio>
@@ -53,6 +55,13 @@ def _page_html(marker: str, script: str, *, links: dict[str, str] | None = None,
 </div>
 <script src="/js/{script}"></script>
 </body></html>""".encode()
+
+
+def _feed_alternates(prefix: str) -> str:
+    return (
+        f'<link rel="alternate" type="application/rss+xml" title="mp3" href="{prefix}mp3.xml">'
+        f'<link rel="alternate" type="application/atom+xml" title="atom" href="{prefix}atom.xml">'
+    )
 
 
 def _silent_wav(seconds: int = 30, rate: int = 8000) -> bytes:
@@ -151,6 +160,8 @@ def _make_handler(site: _Site, *, foreign: bool):
                 self._send(_silent_wav(), "audio/wav")
             elif path == "/lang/en":
                 self._send(_page_html("EN PAGE", site.script, links=LINKS, title_lang="en"))
+            elif path.startswith("/listen/"):
+                self._send(_page_html("LISTEN PAGE", site.script, links=LINKS, head=_feed_alternates(path)))
             elif path == "/untitled":
                 self._send(_page_html("UNTITLED", site.script, links=LINKS).replace(b"<title>UNTITLED</title>", b""))
             elif path.startswith("/page/") or path == "/old":
@@ -304,6 +315,34 @@ def test_title_language_follows_the_destination(nav, site):
     nav.wait_for_function("() => document.title === 'B PAGE'")
     assert _same_document(nav)
     assert nav.evaluate("() => document.querySelector('title').hasAttribute('lang')") is False
+
+
+def _feed_alternates_in_head(page) -> list[str]:
+    return page.evaluate("""() => Array.from(
+            document.head.querySelectorAll('link[rel~="alternate"][type$="+xml"]'),
+            (link) => link.getAttribute('href'))""")
+
+
+def test_feed_alternates_follow_the_destination(nav, site):
+    # Feed autodiscovery links describe the page they came with: a swap takes
+    # the destination's set over and drops it on a page without feeds.
+    assert _feed_alternates_in_head(nav) == []
+    _add_link(nav, "to-feeds", "/listen/show/")
+    nav.locator("#to-feeds").click()
+    nav.wait_for_function("() => document.title === 'LISTEN PAGE'")
+    assert _same_document(nav)
+    assert _feed_alternates_in_head(nav) == ["/listen/show/mp3.xml", "/listen/show/atom.xml"]
+
+    _add_link(nav, "to-other-feeds", "/listen/other/")
+    nav.locator("#to-other-feeds").click()
+    nav.wait_for_function("() => location.pathname === '/listen/other/'")
+    nav.wait_for_function("() => document.querySelector('#to-other-feeds') === null")
+    assert _feed_alternates_in_head(nav) == ["/listen/other/mp3.xml", "/listen/other/atom.xml"]
+
+    nav.locator("#to-b").click()
+    nav.wait_for_function("() => document.title === 'B PAGE'")
+    assert _same_document(nav)
+    assert _feed_alternates_in_head(nav) == []
 
 
 # ---- final-origin guard -------------------------------------------------------

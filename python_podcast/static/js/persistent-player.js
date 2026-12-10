@@ -1106,6 +1106,26 @@
     }
   }
 
+  // Feed autodiscovery links (docs/seo.rst) belong to the page they came
+  // with: take the destination's set over, none when it has none (flat pages).
+  var FEED_ALTERNATES = 'link[rel~="alternate"][type="application/rss+xml"],' +
+    'link[rel~="alternate"][type="application/atom+xml"]';
+
+  function syncFeedAlternates(doc) {
+    var head = document.head;
+    if (!head || !doc.head) {
+      return;
+    }
+    var stale = head.querySelectorAll(FEED_ALTERNATES);
+    for (var i = 0; i < stale.length; i++) {
+      stale[i].parentNode.removeChild(stale[i]);
+    }
+    var incoming = doc.head.querySelectorAll(FEED_ALTERNATES);
+    for (var j = 0; j < incoming.length; j++) {
+      head.appendChild(document.importNode(incoming[j], false));
+    }
+  }
+
   function navigateTo(url, options) {
     var push = !options || options.push !== false;
     var token = ++navToken;
@@ -1259,6 +1279,7 @@
           document.title = doc.title;
           syncTitleLanguage(doc);
         }
+        syncFeedAlternates(doc);
         onContentReady();
         // Cleanup, connection and processing callbacks can start a newer
         // navigation. Finish connecting the replacement before yielding focus.
