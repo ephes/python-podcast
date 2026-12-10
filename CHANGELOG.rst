@@ -6,9 +6,10 @@ Unreleased
 
 * Add the management command ``podcast_feed_check``: it checks the episodes
   of the podcast feeds for a missing duration (empty ``itunes:duration``),
-  enclosures without URL or with a size of 0, empty podcast and item authors,
-  iTunes artwork that is missing, not JPEG/PNG or not a 1400 to 3000 pixel
-  square, and missing cover images, and exits non-zero on a problem. It writes
+  enclosures without URL or with a size of 0, an empty podcast author and item
+  authors that render empty (with django-cast's default feed repository all of
+  them), iTunes artwork that is missing, not JPEG/PNG or not a 1400 to 3000
+  pixel square, and missing cover images, and exits non-zero on a problem. It writes
   nothing by default; ``--fill-missing-durations --apply`` probes and stores
   the missing durations with django-cast's ffprobe probe and retires the
   cached feeds (without ``--apply`` it only lists the audios). See

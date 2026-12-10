@@ -90,21 +90,24 @@ Podcast Feed Check
 ------------------
 
 ``manage.py podcast_feed_check`` reads the episodes the podcast feeds list
-(live, public, with an audio) and reports, per podcast and episode, a missing
+(live, public, with an audio that has at least one file; the checks and the
+duration fill skip all others) and reports, per podcast and episode, a missing
 duration (empty ``itunes:duration`` in every audio feed and ``"duration":
 null`` in the player), enclosures without URL or with a size of 0, an empty
-podcast or item author (django-cast renders the episode owner's first and last
-name as item ``itunes:author``), iTunes artwork that is missing, not JPEG/PNG
+podcast author, item authors that render empty (django-cast renders the episode
+owner's full name, but its default feed repository, used here, keeps only the
+username, so every item author is empty until django-cast fixes that), iTunes artwork that is missing, not JPEG/PNG
 or not a square of 1400 to 3000 pixels, and episodes without any cover image.
 It exits non-zero when it finds a problem and writes nothing; ``--podcast
 SLUG`` limits it to one show. Run it on the host as the ``python-podcast`` user
 in the site directory (the settings read the site ``.env`` themselves), first
-on staging, then on production. Pass the settings module of the systemd units
-(``config.settings.production``): without it ``manage.py`` falls back to
-``config.settings.local``, which would write to the same database but retire a
-different feed cache::
+on staging, then on production. Pass the settings module of the host's units
+(``DJANGO_SETTINGS_MODULE`` in the site ``.env``: ``config.settings.staging``
+on staging, ``config.settings.production`` on production): without it
+``manage.py`` falls back to ``config.settings.local``, which would write to
+the same database but retire a different feed cache::
 
-    .venv/bin/python manage.py podcast_feed_check --settings=config.settings.production
+    sudo -u python-podcast .venv/bin/python manage.py podcast_feed_check --settings=config.settings.production
 
 ``--fill-missing-durations`` lists the audios without a duration that would be
 probed; add ``--apply`` to run django-cast's ffprobe duration probe on them

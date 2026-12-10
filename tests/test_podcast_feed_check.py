@@ -7,7 +7,6 @@ import pytest
 from cast.feeds import feed_cache_generation
 from cast.models import Audio, Episode, Podcast
 from cast.models.itunes import ItunesArtWork
-from django.conf import settings
 from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.files.storage import InMemoryStorage
@@ -48,7 +47,10 @@ def make_audio(owner, *, duration=timedelta(minutes=61), formats=("mp3", "m4a"),
 
 
 @pytest.fixture
-def show(db, monkeypatch):
+def show(db, monkeypatch, settings):
+    # Most tests check data, not django-cast's default feed repository, which
+    # renders every item author empty (test_default_repository_...).
+    settings.CAST_REPOSITORY = "django"
     monkeypatch.setattr(DjangoViteAssetLoader, "generate_vite_asset", lambda *args, **kwargs: "")
     monkeypatch.setattr(DjangoViteAssetLoader, "generate_vite_ws_client", lambda *args, **kwargs: "")
     Locale.objects.get_or_create(language_code=get_supported_content_language_variant(settings.LANGUAGE_CODE))
@@ -241,6 +243,24 @@ def test_apply_reports_a_storage_error_of_the_probe_and_continues(show):
     assert error.endswith("3 problem(s).")
 
 
+def test_default_repository_renders_every_item_author_empty(show, client, settings):
+    settings.CAST_REPOSITORY = "default"
+    for number in range(1, 5):
+        add_episode(show, f"pp-{number}", make_audio(show.owner))
+
+    out, error = run_failing()
+
+    assert (
+        "podcast show: item itunes:author is empty in 4 of 4 episodes "
+        "(django-cast's default feed repository keeps only the owner's username): pp-4, pp-3, pp-2, ..."
+    ) in out
+    assert error.endswith("1 problem(s).")
+    # The feed the check mirrors.
+    feed = ElementTree.fromstring(client.get("/show/feed/podcast/mp3/rss.xml").content)
+    authors = [item.findtext("{http://www.itunes.com/dtds/podcast-1.0.dtd}author") for item in feed.iter("item")]
+    assert authors == [""] * 4
+
+
 def test_apply_requires_fill_missing_durations(show):
     with pytest.raises(CommandError, match="--apply only works together with --fill-missing-durations"):
         call_command("podcast_feed_check", "--apply", stdout=StringIO())
@@ -290,7 +310,10 @@ def test_empty_authors_artwork_and_cover_are_reported(show):
     assert "podcast show: author is empty (channel itunes:author)" in out
     assert "podcast show: iTunes artwork cast_images/itunes_artwork/cover" in out
     assert ".webp is not JPEG/PNG" in out
-    assert "episode show/pp-1: item author is empty (owner without first and last name)" in out
+    assert (
+        "podcast show: item itunes:author is empty in 1 of 1 episodes "
+        "(owner missing or without first and last name): pp-1"
+    ) in out
     assert "episode show/pp-1: no cover image (neither episode nor podcast)" in out
     assert error.endswith("4 problem(s).")
 
@@ -343,6 +366,7 @@ def test_restricted_podcasts_are_skipped_like_their_feeds(show, client):
 def test_only_feed_episodes_and_the_selected_podcast_are_checked(show):
     add_episode(show, "draft", make_audio(show.owner, duration=None)).unpublish()
     add_episode(show, "no-audio", None)
+    add_episode(show, "no-files", make_audio(show.owner, duration=None, formats=()))
     other = show.get_parent().add_child(instance=Podcast(title="Other", slug="other", owner=show.owner))
     add_episode(other, "other-1", make_audio(show.owner, duration=None))
 
