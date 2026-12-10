@@ -36,6 +36,7 @@ from typing import Any
 from cast.blog_index import public_posts
 from cast.feeds import rotate_feed_cache_generation
 from cast.models import Audio, Episode, Podcast
+from cast.models.itunes import ItunesArtWork
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from PIL import Image as PILImage
@@ -149,21 +150,25 @@ class Command(BaseCommand):
             problems.append(Problem(where, "iTunes artwork is missing"))
             return problems
         try:
-            # Loading the row can already open the file (ImageField fills missing dimensions).
-            artwork = podcast.itunes_artwork
-            name = artwork.original.name
+            # Only the file name: an artwork instance without stored dimensions would let
+            # Django's ImageField open the file with every Pillow plugin.
+            name = (
+                ItunesArtWork.objects.filter(pk=podcast.itunes_artwork_id).values_list("original", flat=True).first()
+            )
             if not name:
                 problems.append(Problem(where, "iTunes artwork is missing"))
                 return problems
-            with artwork.original.open("rb") as file:
+            with ItunesArtWork._meta.get_field("original").storage.open(name, "rb") as file:
                 try:
                     # Only the JPEG/PNG header: other formats (WebP allocates its canvas on
                     # open) are rejected unopened; the pixel data is not decoded.
                     with PILImage.open(file, formats=sorted(ARTWORK_FORMATS)) as image:
-                        width, height = image.size
+                        image_format, (width, height) = image.format, image.size
                 except UnidentifiedImageError:
-                    problems.append(Problem(where, f"iTunes artwork {name} is not JPEG/PNG"))
-                    return problems
+                    image_format = None
+            if image_format not in ARTWORK_FORMATS:  # the JPEG plugin also returns MPO
+                problems.append(Problem(where, f"iTunes artwork {name} is not JPEG/PNG"))
+                return problems
         except Exception:  # unreadable storage object
             problems.append(Problem(where, f"iTunes artwork {podcast.itunes_artwork_id} cannot be read"))
             return problems
