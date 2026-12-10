@@ -35,7 +35,6 @@ from typing import Any
 from cast.blog_index import public_posts
 from cast.feeds import rotate_feed_cache_generation
 from cast.models import Audio, Episode, Podcast
-from cast.models.audio import AudioDurationProbeError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from PIL import Image as PILImage
@@ -144,27 +143,32 @@ class Command(BaseCommand):
         problems = []
         if not podcast.author_name.strip():
             problems.append(Problem(where, "author is empty (channel itunes:author)"))
-        artwork = podcast.itunes_artwork
-        if artwork is None or not artwork.original:
+        if podcast.itunes_artwork_id is None:
             problems.append(Problem(where, "iTunes artwork is missing"))
-        else:
+            return problems
+        try:
+            # Loading the row can already open the file (ImageField fills missing dimensions).
+            artwork = podcast.itunes_artwork
             name = artwork.original.name
-            try:
-                with artwork.original.open("rb") as file, PILImage.open(file) as image:
-                    image_format, (width, height) = image.format, image.size
-            except Exception:  # unreadable storage object or not an image
-                problems.append(Problem(where, f"iTunes artwork {name} cannot be read as an image"))
+            if not name:
+                problems.append(Problem(where, "iTunes artwork is missing"))
                 return problems
-            if image_format not in ARTWORK_FORMATS:
-                problems.append(Problem(where, f"iTunes artwork {name} is {image_format}, not JPEG/PNG"))
-            if width != height or not ARTWORK_MIN_PIXELS <= width <= ARTWORK_MAX_PIXELS:
-                problems.append(
-                    Problem(
-                        where,
-                        f"iTunes artwork is {width}x{height}, not a square of "
-                        f"{ARTWORK_MIN_PIXELS} to {ARTWORK_MAX_PIXELS} pixels",
-                    )
+            with artwork.original.open("rb") as file, PILImage.open(file) as image:
+                image.load()  # decode it: a truncated file has a valid header
+                image_format, (width, height) = image.format, image.size
+        except Exception:  # unreadable storage object or not an image
+            problems.append(Problem(where, f"iTunes artwork {podcast.itunes_artwork_id} cannot be read as an image"))
+            return problems
+        if image_format not in ARTWORK_FORMATS:
+            problems.append(Problem(where, f"iTunes artwork {name} is {image_format}, not JPEG/PNG"))
+        if width != height or not ARTWORK_MIN_PIXELS <= width <= ARTWORK_MAX_PIXELS:
+            problems.append(
+                Problem(
+                    where,
+                    f"iTunes artwork is {width}x{height}, not a square of "
+                    f"{ARTWORK_MIN_PIXELS} to {ARTWORK_MAX_PIXELS} pixels",
                 )
+            )
         return problems
 
     def check_episode(self, podcast: Podcast, episode: Episode) -> list[Problem]:
@@ -206,7 +210,7 @@ class Command(BaseCommand):
             files = _audio_files(audio)
             try:
                 audio.create_duration()
-            except AudioDurationProbeError as exc:
+            except Exception as exc:  # probe errors, but also storage errors from field.url
                 problems.append(Problem(label, f"duration probe failed: {exc}"))
                 continue
             probed, audio.duration = audio.duration, None
@@ -221,8 +225,10 @@ class Command(BaseCommand):
                     current.save(update_fields=["duration", "modified"])
                     # The feeds sit behind a response cache that saving an audio does not retire.
                     transaction.on_commit(rotate_feed_cache_generation)
-            for episode in sharing:
-                episode.podcast_audio.duration = current.duration if current is not None else None
+            if current is not None:
+                # The final check reads the row as stored now, also after a skipped write.
+                for episode in sharing:
+                    episode.podcast_audio = current
             if stored:
                 self.stdout.write(f"{label}: stored duration {current.duration_str}")
             else:

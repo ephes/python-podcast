@@ -212,6 +212,35 @@ def test_each_stored_duration_retires_the_feed_cache_even_if_a_later_write_fails
     assert [callback.__name__ for callback in callbacks] == ["rotate_feed_cache_generation"]
 
 
+def test_a_skipped_write_checks_the_audio_as_stored_now(show):
+    audio = make_audio(show.owner, duration=None, formats=("mp3",))
+    add_episode(show, "pp-72", audio)
+
+    def probe_while_an_editor_replaces_the_file(url):
+        Audio.objects.filter(pk=audio.pk).update(duration=timedelta(seconds=10), mp3="cast_audio/gone.mp3")
+        return timedelta(seconds=3725)
+
+    with patch(PROBE, side_effect=probe_while_an_editor_replaces_the_file):
+        out, _ = run_failing("--fill-missing-durations", "--apply")
+
+    assert "changed meanwhile, duration left as is" in out
+    assert "episode show/pp-72 [mp3]: file cast_audio/gone.mp3 cannot be read" in out
+    assert "has no duration" not in out
+
+
+def test_apply_reports_a_storage_error_of_the_probe_and_continues(show):
+    audio = make_audio(show.owner, duration=None, formats=("mp3",))
+    add_episode(show, "pp-72", audio)
+
+    with patch.object(InMemoryStorage, "url", side_effect=RuntimeError("no url")), patch(PROBE) as probe:
+        out, error = run_failing("--fill-missing-durations", "--apply")
+
+    probe.assert_not_called()
+    assert f"audio {audio.pk} (Audio): duration probe failed: no url" in out
+    assert "episode show/pp-72 [mp3]: enclosure has no URL" in out
+    assert error.endswith("3 problem(s).")
+
+
 def test_apply_requires_fill_missing_durations(show):
     with pytest.raises(CommandError, match="--apply only works together with --fill-missing-durations"):
         call_command("podcast_feed_check", "--apply", stdout=StringIO())
@@ -290,6 +319,29 @@ def test_artwork_format_comes_from_the_image_not_the_file_name(show):
     out, _ = run_failing()
 
     assert ".jpg is WEBP, not JPEG/PNG" in out
+
+
+def test_a_truncated_artwork_is_reported(show):
+    art = artwork()
+    data = art.original.read()
+    art.original.storage.delete(art.original.name)
+    art.original.storage.save(art.original.name, ContentFile(data[: len(data) // 2]))
+    show.itunes_artwork = art
+    show.save()
+
+    out, _ = run_failing()
+
+    assert f"podcast show: iTunes artwork {art.pk} cannot be read as an image" in out
+
+
+def test_an_artwork_whose_file_is_gone_is_reported(show):
+    art = show.itunes_artwork
+    ItunesArtWork.objects.filter(pk=art.pk).update(original_width=None, original_height=None)
+    art.original.storage.delete(art.original.name)
+
+    out, _ = run_failing()
+
+    assert f"podcast show: iTunes artwork {art.pk} cannot be read as an image" in out
 
 
 def test_restricted_podcasts_are_skipped_like_their_feeds(show, client):
