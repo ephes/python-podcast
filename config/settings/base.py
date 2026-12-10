@@ -427,7 +427,7 @@ WAGTAILDOCS_EXTENSIONS = [
     "xlsx",
     "zip",
 ]
-# Sets the stored Content-Type from the extension instead of the browser.
+# Keeps the bulk upload forms working with the allowlist (docs/documents.rst).
 WAGTAILDOCS_DOCUMENT_FORM_BASE = "python_podcast.core.document_forms.DocumentForm"
 
 WAGTAILADMIN_RICH_TEXT_EDITORS = {

@@ -13,25 +13,46 @@ An ``.html``, ``.svg``, ``.xml`` or ``.js`` upload is rejected as an
 unsupported document format, in the admin and in the document chooser; the
 upload form lists the supported formats.
 
-The browser's ``Content-Type`` of an upload is not used: django-storages would
-write it to the public object, so ``slides.pdf`` sent as ``text/html`` would be
-served as a page. The document form (``WAGTAILDOCS_DOCUMENT_FORM_BASE``,
-``python_podcast/core/document_forms.py``) sets it from the extension instead
-with a fixed table per allowed extension (``application/octet-stream`` for
-``key``), looked up by the same final suffix Wagtail checks. Documents keep the inline disposition, so a PDF still opens in
-the browser.
+Wagtail checks the extension case-insensitively and does not look at the file
+content. When the allowlist was introduced (December 2026) production held a
+single document, a ``.zip``, and no staged bulk upload, so every existing
+document stays editable.
+
+The stored ``Content-Type``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+django-storages would write the browser's ``Content-Type`` header to the
+public object, so ``slides.pdf`` sent as ``text/html`` would be served as a
+page. ``CustomS3Boto3Storage`` (``python_podcast/core/storage.py``) sets the
+type of every object under ``documents/`` (Wagtail documents) and
+``wagtail_uploads/`` (files the bulk uploader stages) from the table
+``UPLOAD_CONTENT_TYPES``, by the last suffix of the stored name. A suffix that
+is not in the table, such as ``key``, gets ``application/octet-stream``.
+Because the storage sets it on every write, the type also holds when Wagtail
+copies a staged upload into ``documents/``. No ``Content-Disposition`` is set,
+so a PDF still opens in the browser. Other media (audio, images) keep the
+django-storages default.
+
+Bulk uploads
+~~~~~~~~~~~~
 
 Wagtail checks the extension on every save of a document, including a title
-change. The bulk upload's edit forms carry no file field; there the form drops
-that check's error (the file was checked when it was uploaded, or is not
-changed) instead of failing with a server error. This matters when the bulk
-upload stages a file because another field failed, e.g. a submitted title
-over 255 characters. Staged files are checked against the allowlist when they
-are uploaded; production held no staged upload when the allowlist was
-introduced. When the allowlist was introduced (December 2026) production held a
-single document, a ``.zip``, so every existing document stays editable. To
-allow another format, add its extension to the list; Wagtail compares the
-extension case-insensitively and does not look at the file content.
+change. The bulk upload's edit forms carry no file field, and Django would
+answer the check's error on that missing field with a server error. The
+document form base (``WAGTAILDOCS_DOCUMENT_FORM_BASE``,
+``python_podcast/core/document_forms.py``) drops that one error in forms
+without a file field: a staged file was checked when it was uploaded (an
+upload with a file error is rejected before it is staged), and an existing
+document's file is not changed there. A file is staged when another field of
+the upload fails, e.g. a submitted title over 255 characters.
+
+Adding a format
+~~~~~~~~~~~~~~~
+
+Add the extension to ``WAGTAILDOCS_EXTENSIONS`` and its type to
+``UPLOAD_CONTENT_TYPES``; ``tests/test_document_extensions.py`` fails when an
+allowed extension other than ``key`` has no fixed type. Never add a type a
+browser runs as a page (HTML, SVG, XML, JavaScript).
 
 WhiteNoise and the security middleware
 --------------------------------------

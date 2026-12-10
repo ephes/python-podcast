@@ -14,8 +14,8 @@ Unreleased
   Limit Wagtail document uploads to ``WAGTAILDOCS_EXTENSIONS`` (csv, docx,
   epub, key, odp, ods, odt, pdf, pptx, rtf, txt, xlsx, zip): ``.html``,
   ``.svg`` and other formats a browser renders as a page are rejected, and
-  the stored ``Content-Type`` of a document comes from its extension, not
-  from the browser.
+  the media storage writes documents and staged bulk uploads with a fixed
+  ``Content-Type`` per extension instead of the browser's header.
   Remove leftovers (#15): the ``.envs/.local`` Docker env files, Travis,
   ``.dockerignore``, ``.pylintrc``, the PyCharm ``.idea`` project and
   ``analytics_cron.sh``, which called the removed ``access_log_import``

@@ -14,6 +14,8 @@ from wagtail.documents import get_document_model
 from wagtail.documents.forms import get_document_form
 from wagtail.models import Collection, UploadedFile
 
+from python_podcast.core.storage import UPLOAD_CONTENT_TYPES, CustomS3Boto3Storage
+
 
 def make_document(filename):
     Document = get_document_model()
@@ -53,23 +55,33 @@ def root_collection():
 
 
 @pytest.mark.parametrize(
-    "filename, client_type, stored_type",
+    "name, stored_type",
     [
-        ("slides.pdf", "text/html", "application/pdf"),
-        ("notes.txt", "image/svg+xml", "text/plain"),
-        ("talk.key", "text/html", "application/octet-stream"),
-        ("data:text/html,x.pdf", "text/html", "application/pdf"),
-        ("x.html?.pdf", "text/html", "application/pdf"),
-        ("Show.PDF", "text/html", "application/pdf"),
+        ("documents/slides.pdf", "application/pdf"),
+        ("documents/Show.PDF", "application/pdf"),
+        ("documents/notes.txt", "text/plain"),
+        ("documents/talk.key", "application/octet-stream"),
+        # mimetypes.guess_type() would answer text/html or image/svg+xml here.
+        ("documents/evil.html", "application/octet-stream"),
+        ("documents/evil.svg", "application/octet-stream"),
+        # Django's file name cleaning can leave only the suffix.
+        ("documents/.pdf", "application/pdf"),
+        ("wagtail_uploads/slides.pdf", "application/pdf"),
+        ("wagtail_uploads/evil.html", "application/octet-stream"),
     ],
 )
-@pytest.mark.django_db
-def test_upload_content_type_comes_from_the_extension(filename, client_type, stored_type, root_collection):
-    form_class = get_document_form(get_document_model())
-    form = form_class()
-    form.cleaned_data = {"file": SimpleUploadedFile(filename, b"content", client_type)}
+def test_document_objects_get_the_content_type_of_their_extension(name, stored_type):
+    storage = CustomS3Boto3Storage()
+    content = SimpleUploadedFile(name.rsplit("/", 1)[-1], b"content", "text/html")
 
-    assert form.clean_file().content_type == stored_type
+    assert storage._get_write_parameters(name, content)["ContentType"] == stored_type
+
+
+def test_other_media_objects_keep_the_storage_default():
+    storage = CustomS3Boto3Storage()
+    content = SimpleUploadedFile("episode.mp3", b"content", "audio/mpeg")
+
+    assert storage._get_write_parameters("cast_audio/episode.mp3", content)["ContentType"] == "audio/mpeg"
 
 
 @pytest.mark.django_db
@@ -126,8 +138,6 @@ def test_bulk_upload_completes_a_staged_document_after_metadata_correction(admin
 
 
 def test_every_allowed_extension_has_a_fixed_content_type():
-    from python_podcast.core.document_forms import CONTENT_TYPES
-
-    assert set(settings.WAGTAILDOCS_EXTENSIONS) - set(CONTENT_TYPES) == {"key"}
+    assert set(settings.WAGTAILDOCS_EXTENSIONS) - set(UPLOAD_CONTENT_TYPES) == {"key"}
     active = {"text/html", "application/xhtml+xml", "image/svg+xml", "text/xml", "application/xml", "text/javascript"}
-    assert not active & set(CONTENT_TYPES.values())
+    assert not active & set(UPLOAD_CONTENT_TYPES.values())
