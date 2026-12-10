@@ -7,9 +7,8 @@ Unreleased
 * Give the episode list of a show a link preview in ``bootstrap5`` and
   ``pp``: an og/twitter website card (title, description, list URL) with the
   show cover as JPEG rendition (target 1200×630, the card names the real
-  size) instead of no card at all, and on
-  page 1 of a podcast one ``PodcastSeries`` JSON-LD block with the MP3
-  podcast feed as ``webFeed``. The subscribe page ``/show/feed/`` gets its
+  size) instead of no card at all, and on page 1 of a podcast one
+  ``PodcastSeries`` JSON-LD block with the MP3 podcast feed as ``webFeed``. The subscribe page ``/show/feed/`` gets its
   canonical link in ``bootstrap5``, and the about page a description. See
   ``docs/seo.rst`` “Link previews”.
 
