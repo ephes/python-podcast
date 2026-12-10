@@ -1255,9 +1255,10 @@
           current.replaceWith(adopted);
         }
         if (doc.title) {
+          // Text and language of the title change together.
           document.title = doc.title;
+          syncTitleLanguage(doc);
         }
-        syncTitleLanguage(doc);
         onContentReady();
         // Cleanup, connection and processing callbacks can start a newer
         // navigation. Finish connecting the replacement before yielding focus.

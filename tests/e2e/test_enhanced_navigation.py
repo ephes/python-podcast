@@ -151,6 +151,8 @@ def _make_handler(site: _Site, *, foreign: bool):
                 self._send(_silent_wav(), "audio/wav")
             elif path == "/lang/en":
                 self._send(_page_html("EN PAGE", site.script, links=LINKS, title_lang="en"))
+            elif path == "/untitled":
+                self._send(_page_html("UNTITLED", site.script, links=LINKS).replace(b"<title>UNTITLED</title>", b""))
             elif path.startswith("/page/") or path == "/old":
                 self._send(_page_html(path.rsplit("/", 1)[-1].upper() + " PAGE", site.script, links=LINKS))
             elif path == "/redirect/public":
@@ -268,18 +270,35 @@ def _path(page) -> str:
     return page.evaluate("() => location.pathname")
 
 
+def _add_link(page, link_id: str, href: str) -> None:
+    page.evaluate(
+        """([id, href]) => {
+            const link = document.createElement('a');
+            link.id = id; link.href = href; link.textContent = id;
+            document.getElementById('paging-area').prepend(link);
+        }""",
+        [link_id, href],
+    )
+
+
 def test_title_language_follows_the_destination(nav, site):
     # pp newsletter pages label a title in their fallback language; a swap
     # takes that label over with the text and drops it again on the next page.
-    nav.evaluate("""() => {
-        const link = document.createElement('a');
-        link.id = 'to-en'; link.href = '/lang/en'; link.textContent = 'en';
-        document.getElementById('paging-area').prepend(link);
-    }""")
+    _add_link(nav, "to-en", "/lang/en")
     nav.locator("#to-en").click()
     nav.wait_for_function("() => document.title === 'EN PAGE'")
     assert _same_document(nav)
     assert nav.evaluate("() => document.querySelector('title').getAttribute('lang')") == "en"
+
+    # Without a title the old text stays, and so does its language.
+    _add_link(nav, "to-untitled", "/untitled")
+    nav.locator("#to-untitled").click()
+    nav.wait_for_function("() => document.querySelector('#marker').textContent === 'UNTITLED'")
+    assert _same_document(nav)
+    assert nav.evaluate("() => [document.title, document.querySelector('title').getAttribute('lang')]") == [
+        "EN PAGE",
+        "en",
+    ]
 
     nav.locator("#to-b").click()
     nav.wait_for_function("() => document.title === 'B PAGE'")
