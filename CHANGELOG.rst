@@ -4,6 +4,17 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to develop ``421ce264`` (from ``d46a0a64``): the
+  transcript endpoints (``/transcripts/vtt/<pk>/``, Podlove and podcastindex
+  JSON) answer 503 with ``Retry-After`` instead of a 500 when S3 is briefly
+  unreachable, as on 2026-12-10 06:35 when a failed DNS lookup of the S3
+  endpoint during the nightly package upgrade made botocore raise
+  ``EndpointConnectionError``. The relock also brings the develop commits
+  since ``d46a0a64``: Apple-compliant podcast feed artwork (migration
+  ``cast.0097`` makes the JPEG feed artwork from the stored originals),
+  ``cast.0096`` (help text only), the held-comment approval notice, the
+  X-Robots-Tag for noindex blogs and the current German catalog.
+
 * Update Wagtail 8.1 to 8.1.1 (range ``>=8.1.1,<8.2``) for its seven security
   fixes of 2026-12-07, among them stored XSS through ``TableBlock`` and
   information disclosure when copying pages recursively; nothing else in
