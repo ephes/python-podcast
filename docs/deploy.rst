@@ -86,6 +86,48 @@ chromium`` and run ``just test-e2e``. Before deploying, also check the new froze
 environment with production settings and ``migrate --plan`` against PostgreSQL,
 and retain a fresh database backup and the previous commit/lock for rollback.
 
+2026-12-10 Feed autodiscovery
+-----------------------------
+
+``8cf4395`` to ``fe8a6df`` announce the podcast feeds for autodiscovery: every
+page of the show in ``bootstrap5`` and ``pp`` lists ``<link rel="alternate">``
+for the MP3 and M4A podcast feeds first, then the blog's RSS and Atom feeds
+(``docs/seo.rst``); the ``pp`` list header links the MP3 feed and the
+subscribe page under “Abonnieren”; enhanced navigation takes the
+destination's feed links over (``persistent-player.js`` and its minified
+build). No migration, no lockfile or settings change. Local gates: prek on the
+range; on PostgreSQL 17 ``tests/test_pp_page_metadata.py``,
+``tests/test_feed_config.py``, ``tests/test_canonical_and_sitemap.py`` and
+``tests/test_newsletter.py`` (88 passed on ``fe8a6df``),
+``tests/test_performance_assets.py``, ``tests/test_navigation_runtime.py`` and
+``tests/test_navigation_assets_marker.py`` (with the above 203 passed on
+``1b1dc32``; the JavaScript is unchanged since), and
+``tests/e2e/test_enhanced_navigation.py`` (104 passed).
+
+Deployed ``fe8a6df`` over ``32297af`` on 2026-12-10 to staging (06:09 UTC)
+and production (06:12 UTC) with ``just deploy-one python_podcast <host>`` from
+ops-control ``b6d5053e``, with ``PROJECTS_ROOT`` at the parent of a clean
+worktree of ``fe8a6df``, each under the shared deploy lock of the host. Both
+``pyinfra-check`` plans changed only the source sync and the steps it
+triggers (uv sync, migrate without migrations, collectstatic, search index,
+restarts); no route, unit or ``.env`` change. No task result was ``READY`` or
+``RUNNING`` right before deploy-one, and no ``RUNNING`` row was left after it;
+web and worker run with new PIDs, ``NRestarts=0``, no warning in the journals
+of the new invocations. Verified: on staging (through the tailnet) and on
+production ``/show/`` and an episode list the MP3, M4A, RSS and Atom feeds in
+that order, in both themes; ``/impressum/`` lists none; the ``pp`` list
+header shows “Abonnieren” with the MP3 feed; the MP3 and M4A podcast feeds
+answered 200 with 68 enclosures each; the served
+``persistent-player.min.js`` carries the feed link sync. On production
+``curl -s https://python-podcast.de/show/ | grep 'rel="alternate"'`` names
+the MP3 feed first; ``/show/``, the episode, the subscribe page,
+``robots.txt`` and ``/sitemap.xml`` answered 200. The links name
+``python-podcast.de`` on staging too, like its canonical links (the Wagtail
+``Site`` there names the production host).
+
+Rollback: deploy ``32297af`` the same way, under the host's deploy lock and
+with the task result check before and after deploy-one; no database step.
+
 2026-12-10 pp theme head, header, footer and page titles
 --------------------------------------------------------
 
