@@ -9,8 +9,10 @@ import pytest
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
 from wagtail.documents import get_document_model
 from wagtail.documents.forms import get_document_form
+from wagtail.models import Collection, UploadedFile
 
 
 def make_document(filename):
@@ -44,14 +46,31 @@ def test_admin_upload_form_names_the_supported_formats():
     assert "PDF" in form_class.base_fields["file"].help_text
 
 
-@pytest.mark.django_db
-def test_admin_rejects_an_html_upload(admin_client):
-    from django.urls import reverse
-    from wagtail.models import Collection
-
+@pytest.fixture
+def root_collection():
     # The test database is built without migrations, which would add the root.
-    if not Collection.objects.exists():
-        Collection.add_root(name="Root")
+    return Collection.objects.first() or Collection.add_root(name="Root")
+
+
+@pytest.mark.parametrize(
+    "filename, client_type, stored_type",
+    [
+        ("slides.pdf", "text/html", "application/pdf"),
+        ("notes.txt", "image/svg+xml", "text/plain"),
+        ("talk.key", "text/html", "application/octet-stream"),
+    ],
+)
+@pytest.mark.django_db
+def test_upload_content_type_comes_from_the_extension(filename, client_type, stored_type, root_collection):
+    form_class = get_document_form(get_document_model())
+    form = form_class()
+    form.cleaned_data = {"file": SimpleUploadedFile(filename, b"content", client_type)}
+
+    assert form.clean_file().content_type == stored_type
+
+
+@pytest.mark.django_db
+def test_admin_rejects_an_html_upload(admin_client, root_collection):
     Document = get_document_model()
     response = admin_client.post(
         reverse("wagtaildocs:add"),
@@ -61,3 +80,43 @@ def test_admin_rejects_an_html_upload(admin_client):
     assert response.status_code == 200
     assert "file" in response.context["form"].errors
     assert not Document.objects.exists()
+
+
+@pytest.mark.django_db
+def test_bulk_upload_rejects_an_html_file(admin_client, root_collection):
+    response = admin_client.post(
+        reverse("wagtaildocs:add_multiple"),
+        {"collection": root_collection.pk, "files[]": SimpleUploadedFile("evil.html", b"<p>", "text/html")},
+    )
+
+    assert response.json()["success"] is False
+    assert not get_document_model().objects.exists()
+    assert not UploadedFile.objects.exists()
+
+
+@pytest.mark.django_db
+def test_bulk_upload_completes_a_staged_document_after_metadata_correction(admin_client, root_collection):
+    # A title over 255 characters fails the upload form on a field other than
+    # the file, so Wagtail stages the file and asks for the metadata.
+    upload = admin_client.post(
+        reverse("wagtaildocs:add_multiple"),
+        {
+            "title": "x" * 300,
+            "collection": root_collection.pk,
+            "files[]": SimpleUploadedFile("slides.pdf", b"%PDF-1.4", "text/html"),
+        },
+    )
+    staged = UploadedFile.objects.get()
+    assert upload.json()["success"] is True
+
+    prefix = f"uploaded-document-{staged.pk}"
+    response = admin_client.post(
+        reverse("wagtaildocs:create_multiple_from_uploaded_document", args=[staged.pk]),
+        {f"{prefix}-title": "Slides", f"{prefix}-collection": root_collection.pk, f"{prefix}-tags": ""},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["success"] is True
+    document = get_document_model().objects.get()
+    assert document.title == "Slides"
+    assert document.file.name.endswith(".pdf")

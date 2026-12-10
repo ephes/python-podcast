@@ -13,8 +13,20 @@ An ``.html``, ``.svg``, ``.xml`` or ``.js`` upload is rejected as an
 unsupported document format, in the admin and in the document chooser; the
 upload form lists the supported formats.
 
+The browser's ``Content-Type`` of an upload is not used: django-storages would
+write it to the public object, so ``slides.pdf`` sent as ``text/html`` would be
+served as a page. The document form (``WAGTAILDOCS_DOCUMENT_FORM_BASE``,
+``python_podcast/core/document_forms.py``) sets it from the extension instead
+(``application/octet-stream`` when Python's ``mimetypes`` does not know it,
+e.g. ``key``). Documents keep the inline disposition, so a PDF still opens in
+the browser.
+
 Wagtail checks the extension on every save of a document, including a title
-change. When the allowlist was introduced (December 2026) production held a
+change. The bulk upload's edit forms carry no file field; there the form drops
+that check's error (the file was checked when it was uploaded, or is not
+changed) instead of failing with a server error. This matters when the bulk
+upload stages a file because another field failed, e.g. a file name over 255
+characters as the title. When the allowlist was introduced (December 2026) production held a
 single document, a ``.zip``, so every existing document stays editable. To
 allow another format, add its extension to the list; Wagtail compares the
 extension case-insensitively and does not look at the file content.
