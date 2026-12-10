@@ -417,7 +417,7 @@ def test_show_card_without_cover_falls_back_to_the_description(client, site_root
         site_root,
         theme=theme,
         seo_title="Das Archiv",
-        description="<p>Über Python &amp; <b>mehr</b>.</p><p>Jeden Monat<br/>neu.</p>",
+        description='<p title="A > B">Über Python &amp; <b>mehr</b>.</p><p>Jeden Monat<br/>neu.</p>',
     )
 
     meta, json_ld = card(client.get("/show/"))

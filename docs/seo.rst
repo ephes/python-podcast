@@ -62,9 +62,10 @@ Posts and episodes get their og/twitter card and JSON-LD from django-cast
   go to ``twitter:title`` and ``twitter:description``;
 * image: the show's cover image as the JPEG rendition django-cast uses for
   episode cards (``fill-1200x630|format-jpeg|jpegquality-75``), not the WebP
-  original, with width, height and the cover's alt text. ``fill`` does not
-  upscale: a cover smaller than 1200×630 gives a smaller rendition with the
-  same aspect ratio, and the card names its real size. Wagtail creates the
+  original, with width, height and the cover's alt text. 1200×630 is the
+  target, not a guarantee: ``fill`` does not upscale a smaller cover and
+  rounds crop edges (a pixel more is possible). The card names the actual
+  size of the rendition. Wagtail creates the
   rendition on the first request after a deploy and stores it. Without a
   cover (or with a missing cover file) the card has no image and
   ``twitter:card`` is ``summary`` instead of ``summary_large_image``.

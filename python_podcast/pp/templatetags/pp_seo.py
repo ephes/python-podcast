@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import html
 import json
-import re
+from html.parser import HTMLParser
 from typing import Any
 
 from cast.models import Blog
@@ -14,7 +13,6 @@ from django import template
 from django.conf import settings
 from django.http import Http404
 from django.urls import NoReverseMatch, reverse
-from django.utils.html import strip_tags
 from django.utils.safestring import mark_safe
 from wagtail.images.models import SourceImageIOError
 from wagtail.models import Site
@@ -142,17 +140,36 @@ def pp_feed_alternates(context: Any) -> list[dict[str, Any]]:
 JSON_LD_ESCAPES = {ord("<"): "\\u003C", ord(">"): "\\u003E", ord("&"): "\\u0026"}
 
 
-# Tags that separate words: line breaks and the bounds of block elements.
-BLOCK_BOUNDARY = re.compile(r"<(?:br|/?(?:p|div|li|ul|ol|h[1-6]|blockquote))\b[^>]*>", re.IGNORECASE)
+# Elements whose bounds separate words: line breaks and block elements.
+BLOCK_TAGS = frozenset({"br", "p", "div", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote"})
+
+
+class _TextExtractor(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: Any) -> None:
+        self.handle_endtag(tag)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in BLOCK_TAGS:
+            self.parts.append(" ")
+
+    def handle_data(self, data: str) -> None:
+        self.parts.append(data)
 
 
 def _plain_text(rich_text: Any) -> str:
     """Rich text as one line of plain text; the template escapes it again.
 
-    Block boundaries become spaces, so adjacent paragraphs stay separate words.
+    The HTML parser keeps attribute values out of the text, and block
+    boundaries become spaces, so adjacent paragraphs stay separate words.
     """
-    text = BLOCK_BOUNDARY.sub(" ", str(rich_text or ""))
-    return " ".join(html.unescape(strip_tags(text)).split())
+    extractor = _TextExtractor()
+    extractor.feed(str(rich_text or ""))
+    extractor.close()
+    return " ".join("".join(extractor.parts).split())
 
 
 def _social_image(blog: Any, request: Any) -> dict[str, Any] | None:
