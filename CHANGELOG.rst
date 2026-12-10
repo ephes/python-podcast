@@ -4,6 +4,14 @@ Changelog
 Unreleased
 ----------
 
+* Give the episode list of a show a link preview in ``bootstrap5`` and
+  ``pp``: an og/twitter website card (title, description, list URL) with the
+  show cover as JPEG rendition (target 1200×630, the card names the real
+  size) instead of no card at all, and on page 1 of a podcast one
+  ``PodcastSeries`` JSON-LD block with the MP3 podcast feed as ``webFeed``. The subscribe page ``/show/feed/`` gets its
+  canonical link in ``bootstrap5``, and the about page a description. See
+  ``docs/seo.rst`` “Link previews”.
+
 * Relock django-cast to develop ``421ce264`` (from ``d46a0a64``): the
   transcript endpoints (``/transcripts/vtt/<pk>/``, Podlove and podcastindex
   JSON) answer 503 with ``Retry-After`` instead of a 500 when S3 is briefly

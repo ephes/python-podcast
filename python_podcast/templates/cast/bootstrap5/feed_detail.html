@@ -1,5 +1,13 @@
 {% extends "cast/bootstrap5/feed_detail.html" %}
 {% load static i18n %}
+{% load pp_seo %}
+
+{# The subscribe page is a page of the show: one canonical link on the site's host (docs/seo.rst). #}
+{% block meta %}
+  {{ block.super }}
+  {% url "cast:feed_detail" slug=blog.slug as feed_detail_path %}
+  <link rel="canonical" href="{% pp_site_url feed_detail_path %}">
+{% endblock meta %}
 
 {% block podlove_subscribe_button %}
   <script>
