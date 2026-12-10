@@ -1,0 +1,226 @@
+"""Check the podcast feeds' episode data and optionally fill missing durations.
+
+The check reads the same episodes the podcast feeds list (live, public episodes
+below a podcast that have an audio) and reports, per podcast and episode:
+
+* a missing duration, which renders as an empty ``<itunes:duration>`` in every
+  audio feed and as ``"duration": null`` in the player,
+* per audio format, an enclosure without URL or with a size of 0 (or a file the
+  storage cannot read), which renders as ``length="0"``,
+* an empty ``<itunes:author>`` (the podcast's author, or the episode owner's
+  full name, which django-cast uses for the item author),
+* the podcast's iTunes artwork: missing, not JPEG or PNG, or not a square of
+  1400 to 3000 pixels (Apple's requirements),
+* a missing cover image (the episode has none and the podcast neither).
+
+It exits with an error when it finds a problem. It never writes, except with
+``--fill-missing-durations --apply``: then it runs django-cast's duration probe
+(ffprobe on the stored file) for each audio of the checked episodes whose
+duration is empty and stores the result. Without ``--apply`` that option only
+lists the audios it would probe.
+
+File sizes come from the size cache django-cast keeps in ``Audio.data`` when it
+is bound to the current file name; otherwise the storage is asked, without
+storing the answer.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import PurePosixPath
+from typing import Any
+
+from cast.blog_index import public_posts
+from cast.feeds import rotate_feed_cache_generation
+from cast.models import Audio, Episode, Podcast
+from cast.models.audio import AudioDurationProbeError
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+
+ARTWORK_EXTENSIONS = frozenset({".jpg", ".jpeg", ".png"})
+ARTWORK_MIN_PIXELS = 1400
+ARTWORK_MAX_PIXELS = 3000
+
+
+@dataclass(frozen=True)
+class Problem:
+    where: str
+    message: str
+
+    def __str__(self) -> str:
+        return f"{self.where}: {self.message}"
+
+
+def _cached_size(audio: Audio, audio_format: str, file_name: str) -> int | None:
+    data = audio.data if isinstance(audio.data, dict) else {}
+    sizes, names = data.get("size"), data.get("size_file_names")
+    if not isinstance(sizes, dict) or not isinstance(names, dict) or names.get(audio_format) != file_name:
+        return None
+    size = sizes.get(audio_format)
+    if isinstance(size, int) and not isinstance(size, bool) and size >= 0:
+        return size
+    return None
+
+
+def _file_size(audio: Audio, audio_format: str) -> int | None:
+    """Return the enclosure size the feed would render, or ``None`` if unreadable."""
+    field = getattr(audio, audio_format)
+    cached = _cached_size(audio, audio_format, field.name)
+    if cached is not None:
+        return cached
+    try:
+        return field.size
+    except (OSError, ValueError):
+        return None
+
+
+def _audio_files(audio: Audio) -> dict[str, str]:
+    return {audio_format: getattr(audio, audio_format).name or "" for audio_format in Audio.audio_formats}
+
+
+class Command(BaseCommand):
+    help = (
+        "Check the podcast feeds for missing durations, empty enclosures, empty authors, artwork and covers. "
+        "Exits with an error on problems. Writes nothing unless --fill-missing-durations --apply is given."
+    )
+
+    def add_arguments(self, parser: Any) -> None:
+        parser.add_argument("--podcast", metavar="SLUG", help="Only check the podcast with this slug.")
+        parser.add_argument(
+            "--fill-missing-durations",
+            action="store_true",
+            help="List the audios without a duration that would be probed (dry run unless --apply).",
+        )
+        parser.add_argument(
+            "--apply",
+            action="store_true",
+            help="With --fill-missing-durations: probe the durations with ffprobe and store them.",
+        )
+
+    def handle(self, *args: Any, **options: Any) -> None:
+        if options["apply"] and not options["fill_missing_durations"]:
+            raise CommandError("--apply only works together with --fill-missing-durations.")
+        podcasts = Podcast.objects.live().order_by("path")
+        if options["podcast"]:
+            podcasts = podcasts.filter(slug=options["podcast"])
+            if not podcasts.exists():
+                raise CommandError(f"No live podcast with slug {options['podcast']!r}.")
+
+        problems: list[Problem] = []
+        episode_count = 0
+        for podcast in podcasts:
+            episodes = list(self.feed_episodes(podcast))
+            episode_count += len(episodes)
+            if options["fill_missing_durations"]:
+                problems += self.fill_missing_durations(episodes, apply=options["apply"])
+            problems += self.check_podcast(podcast)
+            for episode in episodes:
+                problems += self.check_episode(podcast, episode)
+
+        for problem in problems:
+            self.stdout.write(str(problem))
+        summary = f"Checked {podcasts.count()} podcast(s) and {episode_count} feed episode(s)"
+        if problems:
+            raise CommandError(f"{summary}: {len(problems)} problem(s).")
+        self.stdout.write(self.style.SUCCESS(f"{summary}: no problems."))
+
+    @staticmethod
+    def feed_episodes(podcast: Podcast) -> Any:
+        """Episodes as the podcast feeds select them (newest first)."""
+        return (
+            public_posts(Episode.objects.live())
+            .descendant_of(podcast)
+            .filter(podcast_audio__isnull=False)
+            .select_related("podcast_audio", "owner")
+            .order_by("-visible_date", "-pk")
+        )
+
+    def check_podcast(self, podcast: Podcast) -> list[Problem]:
+        where = f"podcast {podcast.slug}"
+        problems = []
+        if not podcast.author_name.strip():
+            problems.append(Problem(where, "author is empty (channel itunes:author)"))
+        artwork = podcast.itunes_artwork
+        if artwork is None or not artwork.original:
+            problems.append(Problem(where, "iTunes artwork is missing"))
+        else:
+            extension = PurePosixPath(artwork.original.name).suffix.lower()
+            if extension not in ARTWORK_EXTENSIONS:
+                problems.append(
+                    Problem(where, f"iTunes artwork {artwork.original.name} is {extension or 'unknown'}, not JPEG/PNG")
+                )
+            width, height = artwork.original_width, artwork.original_height
+            if width is None or height is None:
+                problems.append(Problem(where, "iTunes artwork has no stored dimensions"))
+            elif width != height or not ARTWORK_MIN_PIXELS <= width <= ARTWORK_MAX_PIXELS:
+                problems.append(
+                    Problem(
+                        where,
+                        f"iTunes artwork is {width}x{height}, not a square of "
+                        f"{ARTWORK_MIN_PIXELS} to {ARTWORK_MAX_PIXELS} pixels",
+                    )
+                )
+        return problems
+
+    def check_episode(self, podcast: Podcast, episode: Episode) -> list[Problem]:
+        where = f"episode {podcast.slug}/{episode.slug}"
+        audio = episode.podcast_audio
+        problems = []
+        if audio.duration is None:
+            problems.append(Problem(where, f"audio {audio.pk} has no duration (empty itunes:duration)"))
+        for audio_format, field in audio.uploaded_audio_files:
+            try:
+                url = field.url
+            except (OSError, ValueError, NotImplementedError):
+                url = ""
+            if not url:
+                problems.append(Problem(f"{where} [{audio_format}]", "enclosure has no URL"))
+            size = _file_size(audio, audio_format)
+            if size is None:
+                problems.append(Problem(f"{where} [{audio_format}]", f"file {field.name} cannot be read"))
+            elif size == 0:
+                problems.append(Problem(f"{where} [{audio_format}]", "enclosure length is 0"))
+        if episode.owner is None or not episode.owner.get_full_name().strip():
+            problems.append(Problem(where, "item author is empty (owner without first and last name)"))
+        if episode.cover_image_id is None and podcast.cover_image_id is None:
+            problems.append(Problem(where, "no cover image (neither episode nor podcast)"))
+        return problems
+
+    def fill_missing_durations(self, episodes: list[Episode], *, apply: bool) -> list[Problem]:
+        episodes_by_audio: dict[int, list[Episode]] = {}
+        for episode in episodes:
+            if episode.podcast_audio.duration is None:
+                episodes_by_audio.setdefault(episode.podcast_audio.pk, []).append(episode)
+        problems = []
+        filled = 0
+        for sharing in episodes_by_audio.values():
+            audio = sharing[0].podcast_audio
+            label = f"audio {audio.pk} ({audio.name})"
+            if not apply:
+                self.stdout.write(f"{label}: would probe the duration (dry run, use --apply)")
+                continue
+            files = _audio_files(audio)
+            try:
+                audio.create_duration()
+            except AudioDurationProbeError as exc:
+                problems.append(Problem(label, f"duration probe failed: {exc}"))
+                continue
+            probed, audio.duration = audio.duration, None
+            if probed is None:
+                problems.append(Problem(label, "duration probe found no readable file"))
+                continue
+            with transaction.atomic():
+                current = Audio.objects.select_for_update().filter(pk=audio.pk).first()
+                if current is None or current.duration is not None or _audio_files(current) != files:
+                    self.stdout.write(f"{label}: changed meanwhile, duration left as is")
+                    continue
+                current.duration = probed
+                current.save(update_fields=["duration", "modified"])
+            filled += 1
+            for episode in sharing:
+                episode.podcast_audio.duration = probed
+            self.stdout.write(f"{label}: stored duration {current.duration_str}")
+        if filled:
+            # The feeds sit behind a response cache that saving an audio does not retire.
+            rotate_feed_cache_generation()
+        return problems
