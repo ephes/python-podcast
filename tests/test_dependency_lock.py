@@ -31,3 +31,9 @@ def test_locked_allauth_meets_security_floor():
     # (docs/login_rate_limits.rst).
     for version in _locked_versions("django-allauth"):
         assert version in SpecifierSet(">=65.23.0")
+
+
+def test_locked_gunicorn_meets_security_floor():
+    # gunicorn 27 hardens the HTTP parser against request smuggling.
+    for version in _locked_versions("gunicorn"):
+        assert version in SpecifierSet(">=27.0.1")
