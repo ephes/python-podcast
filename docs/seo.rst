@@ -58,13 +58,17 @@ episodes, transcripts; in ``bootstrap5`` also the subscribe page
 
 MP3 comes first on the assumption that every episode has an MP3 file (on
 2026-12-10 all four podcast feeds had the same 68 episodes); an episode
-without one is only in the feeds of its other formats. A blog that is not a podcast lists only its RSS and Atom feeds. Shows whose
+without one is only in the feeds of its other formats.
+
+A blog that is not a podcast lists only its RSS and Atom feeds. Shows whose
 feeds are not public get no autodiscovery links in the head and no feed
 section in the ``pp`` list header: the tag applies the feed routes' own
-lookup, so shows with a view restriction or a slug that another live blog on
-the site shares (the routes answer 404) and shows with a non-ASCII slug
-(which the routes cannot address) are left out. Other feed links of the themes (the “Feeds” button of
-``bootstrap5``'s navigation) are unchanged. The OGA and
+lookup and requires it to find the show being rendered. Shows with a view
+restriction or a slug that another live blog on the site shares (the routes
+answer 404 or serve the other blog), unpublished shows and shows with a
+non-ASCII slug (which the routes cannot address) are left out. Other feed
+links of the themes (the “Feeds” button of ``bootstrap5``'s navigation) are
+unchanged. The OGA and
 Opus feeds stay reachable from the subscribe page but are not announced:
 MP3 plays everywhere, M4A is the smaller alternative. The links come from the
 ``pp_feed_alternates`` tag (``python_podcast/pp/templatetags/pp_seo.py``),

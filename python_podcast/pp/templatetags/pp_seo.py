@@ -76,14 +76,15 @@ def _is_podcast(blog: Any) -> bool:
     return bool(getattr(getattr(blog, "specific_class", None), "is_podcast", False))
 
 
-def _feeds_are_public(request: Any, slug: str) -> bool:
-    """The feed routes' own lookup: a unique live blog with this slug on the
-    request's site, without direct or inherited view restrictions."""
+def _feeds_are_public(request: Any, blog: Any) -> bool:
+    """The feed routes' own lookup finds this blog: the unique live blog with
+    its slug on the request's site, without direct or inherited view
+    restrictions."""
     try:
-        get_site_specific_unrestricted_page_or_404(Blog, request, slug=slug)
+        found = get_site_specific_unrestricted_page_or_404(Blog, request, slug=blog.slug)
     except Http404:
         return False
-    return True
+    return found.pk == blog.pk
 
 
 @register.simple_tag(takes_context=True)
@@ -121,7 +122,7 @@ def pp_feed_alternates(context: Any) -> list[dict[str, Any]]:
         paths = [reverse(url_name, kwargs=kwargs) for url_name, kwargs, *_rest in feeds]
     except NoReverseMatch:
         return []
-    if not _feeds_are_public(request, slug):
+    if not _feeds_are_public(request, blog):
         return []
     root_url = _site_root_url(request)
     return [

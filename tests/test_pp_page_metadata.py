@@ -234,6 +234,19 @@ def test_show_with_ambiguous_slug_announces_no_feeds(client, site_root, theme):
 
 
 @pytest.mark.django_db
+def test_feeds_of_another_blog_with_the_same_slug_are_not_announced(site_root):
+    # The feed routes find the live blog with the slug; a page of an
+    # unpublished show with that slug must not announce its feeds.
+    owner = UserFactory()
+    site_root.root_page.add_child(instance=Blog(title="Live", slug="show", owner=owner))
+    other = site_root.root_page.add_child(instance=Page(title="Andere", slug="other"))
+    draft = other.add_child(instance=Podcast(title="Entwurf", slug="show", owner=owner, live=False))
+    request = RequestFactory().get("/other/show/")
+
+    assert render_to_string("cast/_feed_alternates.html", {"blog": draft}, request=request).strip() == ""
+
+
+@pytest.mark.django_db
 def test_show_with_unicode_slug_gets_no_feed_links(site_root):
     # Wagtail allows Unicode slugs, the feed routes only ASCII ones. The pp
     # newsletter pages of such a show must still render.
