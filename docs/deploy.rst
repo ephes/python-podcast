@@ -119,6 +119,43 @@ name; the pixel data is not decoded, so the check does not catch a damaged
 file with a valid header. Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-10 Link preview of the show list
+---------------------------------------
+
+``0c07c87`` to ``8ea1606`` (merge ``5a5099b``) give the episode list an
+og/twitter website card and, on a podcast's own address, ``PodcastSeries``
+JSON-LD, the ``bootstrap5`` subscribe page a canonical link and the about
+page a description (see ``docs/seo.rst`` "Link previews"). No migration,
+lockfile, settings or ``.env`` change of its own. Local gates on PostgreSQL
+17: prek on the range; ``tests/test_pp_page_metadata.py``,
+``tests/test_canonical_and_sitemap.py``, ``tests/test_cast_react_theme.py``,
+``tests/test_csp.py``, ``tests/test_feed_config.py``,
+``tests/test_player_card_queries.py`` and ``tests/test_navigation_runtime.py``
+(204 passed) on the merged lock.
+
+Deployed ``5a5099b`` on 2026-12-10 to staging (10:45 UTC, over ``da9961d``)
+and production (10:47 UTC, over the django-cast relock ``aa64bac``, which was
+already live there) with ``just deploy-one python_podcast <host>`` from
+ops-control ``27766cf4``, with ``PROJECTS_ROOT`` at the parent of a clean
+worktree of ``5a5099b``, each under the shared deploy lock of the host. On
+staging the deploy also brought ``aa64bac`` (django-cast ``421ce264``) and
+applied its migrations ``cast.0096`` and ``cast.0097``; production had them
+already. Both ``pyinfra-check`` plans changed only the source sync and the
+steps it triggers; no route, unit or ``.env`` change. No task result was
+``READY`` or ``RUNNING`` before or after deploy-one; web and worker run with
+new PIDs and ``NRestarts=0``, no warning from the new processes. Verified on
+staging (through the tailnet) and production: ``/show/`` has the website card
+with ``og:image`` as the JPEG rendition
+``….fill-1200x630.format-jpeg.jpegquality-75.jpg`` (200, ``image/jpeg``) and
+exactly one JSON-LD block with the MP3 feed as ``webFeed``; ``/show/?page=2``
+has the card with its own URL and no JSON-LD; ``/show/feed/`` has exactly one
+canonical link (``https://python-podcast.de/show/feed/``); ``/about/`` has its
+description. An episode, the MP3 feed and ``/sitemap.xml`` answered 200.
+
+Rollback: deploy ``aa64bac`` the same way (not ``da9961d``: that would undo
+the django-cast relock on production), under the host's deploy lock and with
+the task result check before and after deploy-one; no database step.
+
 2026-12-10 Wagtail 8.1.1 and allauth settings
 ---------------------------------------------
 
