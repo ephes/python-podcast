@@ -114,7 +114,7 @@ file with a valid header. Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
 2026-12-10 Link preview of the show list
----------------------------------------
+----------------------------------------
 
 ``0c07c87`` to ``8ea1606`` (merge ``5a5099b``) give the episode list an
 og/twitter website card and, on a podcast's own address, ``PodcastSeries``
@@ -184,7 +184,7 @@ Rollback: deploy ``5968fb6`` the same way, under the host's deploy lock and
 with the task result check before and after deploy-one; no database step.
 
 2026-12-10 Podcast feed check and pp_72 duration
------------------------------------------------
+------------------------------------------------
 
 ``470612b`` to ``18fc8dd`` add ``manage.py podcast_feed_check`` (see "Podcast
 Feed Check" above). No migration, no lockfile, settings or ``.env`` change.
