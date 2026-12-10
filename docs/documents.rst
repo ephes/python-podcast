@@ -37,7 +37,10 @@ image under ``original_images/`` and then deletes it. Other media (audio,
 images, renditions) keep the django-storages default. A name the storage had
 to reduce to a bare suffix and then rename on a collision (e.g. two uploads
 named ``🎙.pdf``) also ends up as ``application/octet-stream``: it downloads
-instead of opening inline, which is safe.
+instead of opening inline, which is safe. Wagtail's extension check sees no
+extension in such a stored name (``.pdf`` or ``.pdf_<random>``), so the
+document's edit form accepts a change only together with a new file; give
+uploads a name with at least one ASCII letter or digit before the suffix.
 
 Bulk uploads
 ~~~~~~~~~~~~
