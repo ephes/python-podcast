@@ -14,11 +14,7 @@ Unreleased
   heading reads “Beschreibung”. Shows with view restrictions or a non-ASCII
   slug, whose feeds are not reachable, get no autodiscovery links and no feed
   section in the pp header. Enhanced navigation (``persistent-player.js``
-  and its minified build) takes the destination's feed links over, also when
-  going back to an htmx pagination entry. Going back from a page reached by
-  enhanced navigation to a paginated list now restores the list instead of
-  the page just left: enhanced navigation keeps htmx's current history path
-  up to date. See ``docs/seo.rst`` “Feed autodiscovery”.
+  and its minified build) takes the destination's feed links over. See ``docs/seo.rst`` “Feed autodiscovery”.
 
 * Remove the skeleton placeholders from the pp theme: the layout declares the
   site language instead of ``en-US``, the description is the page's search

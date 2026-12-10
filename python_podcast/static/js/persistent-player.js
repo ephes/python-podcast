@@ -1108,65 +1108,21 @@
 
   // Feed autodiscovery links (docs/seo.rst) belong to the page they came
   // with: take the destination's set over, none when it has none (flat pages).
-  // htmx restores only the body and title of its own history entries (list
-  // pagination), so the set is remembered per URL and put back on restore.
   var FEED_ALTERNATES = 'link[rel~="alternate"][type="application/rss+xml"],' +
     'link[rel~="alternate"][type="application/atom+xml"]';
-  var feedAlternatesByUrl = {};
 
-  function feedAlternatesKey() {
-    return window.location.pathname + window.location.search;
-  }
-
-  function rememberFeedAlternates() {
-    if (!document.head) {
+  function syncFeedAlternates(doc) {
+    var head = document.head;
+    if (!head || !doc.head) {
       return;
     }
-    var links = document.head.querySelectorAll(FEED_ALTERNATES);
-    var copies = [];
-    for (var i = 0; i < links.length; i++) {
-      copies.push(links[i].cloneNode(false));
-    }
-    feedAlternatesByUrl[feedAlternatesKey()] = copies;
-  }
-
-  function replaceFeedAlternates(links) {
-    var head = document.head;
     var stale = head.querySelectorAll(FEED_ALTERNATES);
     for (var i = 0; i < stale.length; i++) {
       stale[i].parentNode.removeChild(stale[i]);
     }
-    for (var j = 0; j < links.length; j++) {
-      head.appendChild(document.importNode(links[j], false));
-    }
-  }
-
-  function syncFeedAlternates(doc) {
-    if (!document.head || !doc.head) {
-      return;
-    }
-    replaceFeedAlternates(doc.head.querySelectorAll(FEED_ALTERNATES));
-    rememberFeedAlternates();
-  }
-
-  function restoreFeedAlternates() {
-    var links = feedAlternatesByUrl[feedAlternatesKey()];
-    if (document.head && links) {
-      replaceFeedAlternates(links);
-    }
-  }
-
-  // htmx (2.x) saves the displayed page under the path it last put into
-  // history, read from this sessionStorage key, before it restores one of its
-  // entries. Without the update it would file the page of an enhanced
-  // navigation under its last pagination URL and restore that page on back.
-  var HTMX_HISTORY_PATH_KEY = "htmx-current-path-for-history";
-
-  function followHtmxHistoryPath() {
-    try {
-      window.sessionStorage.setItem(HTMX_HISTORY_PATH_KEY, window.location.pathname + window.location.search);
-    } catch (error) {
-      // No sessionStorage: htmx keeps its in-memory path (no fix possible).
+    var incoming = doc.head.querySelectorAll(FEED_ALTERNATES);
+    for (var j = 0; j < incoming.length; j++) {
+      head.appendChild(document.importNode(incoming[j], false));
     }
   }
 
@@ -1303,7 +1259,6 @@
           // and relative links match the displayed page.
           window.history.replaceState(window.history.state, "", finalUrl);
         }
-        followHtmxHistoryPath();
         // Set the destination base before any connectedCallback or media load.
         // Retire htmx-owned polling/extensions/listeners: a synchronous "delete"
         // swap runs htmx's element cleanup (htmx:beforeCleanupElement) before
@@ -1446,11 +1401,6 @@
     document.body.addEventListener("htmx:beforeRequest", onExternalSwap);
     document.body.addEventListener("htmx:beforeSwap", onExternalSwap);
     document.body.addEventListener("htmx:historyRestore", invalidateNavigation);
-    // htmx list pagination keeps the head: the new entry has the same feeds.
-    document.body.addEventListener("htmx:pushedIntoHistory", rememberFeedAlternates);
-    document.body.addEventListener("htmx:replacedInHistory", rememberFeedAlternates);
-    document.body.addEventListener("htmx:historyRestore", restoreFeedAlternates);
-    rememberFeedAlternates();
     // Seed the initial history entry so the first back lands here cleanly.
     if (window.history.state == null) {
       window.history.replaceState({ castNav: true }, "", window.location.href);

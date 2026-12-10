@@ -68,8 +68,9 @@ MP3 plays everywhere, M4A is the smaller alternative. The links come from the
 rendered by ``templates/cast/_feed_alternates.html`` in the ``additionalheaders``
 block of ``bootstrap5`` and the ``feed_alternates`` block of ``pp``. Like the
 canonical links, they use the hostname of the Wagtail ``Site``. Enhanced
-navigation takes the destination's feed links over, and puts them back when
-htmx restores one of its history entries (``docs/enhanced_navigation.rst``).
+navigation takes the destination's feed links over
+(``docs/enhanced_navigation.rst``, also for the open gap with htmx history
+entries).
 
 The list header of ``pp`` links the MP3 podcast feed and the subscribe page
 ``/show/feed/`` under “Abonnieren”. ``pp`` has no subscribe page template of
