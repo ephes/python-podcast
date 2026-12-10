@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from allauth.core.ratelimit import respond_429
 from bs4 import BeautifulSoup
@@ -6,6 +8,8 @@ from django.template.loader import render_to_string
 from django.test import RequestFactory
 from django_vite.core.asset_loader import DjangoViteAssetLoader
 from wagtail.coreutils import get_supported_content_language_variant
+from wagtail.images.models import Image
+from wagtail.images.tests.utils import get_test_image_file
 from wagtail.models import Collection, Locale, Page, PageViewRestriction, Site
 
 from python_podcast.users.tests.factories import UserFactory
@@ -334,3 +338,137 @@ def test_flat_pages_have_a_title_in_the_react_layout(client, site_root):
     soup, content = parse(response)
     assert "cr-page-content" in content  # cast-react's server-rendered page layout
     assert_page_chrome(soup, content, "Impressum (python-podcast)")
+
+
+def card(response):
+    """og/twitter properties and JSON-LD blocks in the head of a response."""
+    assert response.status_code == 200
+    head = BeautifulSoup(response.content, "html.parser").head
+    meta = {}
+    for tag in head.select('meta[property^="og:"], meta[name^="twitter:"]'):
+        key = tag.get("property") or tag["name"]
+        assert key not in meta, key
+        meta[key] = tag["content"]
+    json_ld = [json.loads(tag.string) for tag in head.select('script[type="application/ld+json"]')]
+    return meta, json_ld
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("theme", THEMES)
+def test_show_list_has_a_website_card_and_podcast_series(client, site_root, theme):
+    cover = Image.objects.create(title="Cover", file=get_test_image_file(filename="cover.png", size=(1400, 1400)))
+    show, owner = add_show(
+        site_root,
+        theme=theme,
+        search_description="Ein Podcast über Python",
+        author="Jochen & Dominik",
+        cover_image=cover,
+        cover_alt_text="Logo der Sendung",
+    )
+    for num in range(7):  # two pages of five posts
+        show.add_child(instance=Post(title=f"Beitrag {num}", slug=f"beitrag-{num}", owner=owner))
+
+    meta, json_ld = card(client.get("/show/", {"utm_source": "test"}))
+
+    image_url = meta["og:image"]
+    assert image_url.startswith("http://testserver/") and image_url.endswith(".jpg")
+    assert "format-jpeg" in image_url
+    assert meta == {
+        "twitter:card": "summary_large_image",
+        "twitter:title": "Folgen & Gäste",
+        "twitter:description": "Ein Podcast über Python",
+        "twitter:image": image_url,
+        "twitter:image:alt": "Logo der Sendung",
+        "og:type": "website",
+        "og:url": "http://testserver/show/",
+        "og:title": "Folgen & Gäste",
+        "og:description": "Ein Podcast über Python",
+        "og:site_name": "Folgen & Gäste",
+        "og:image": image_url,
+        "og:image:type": "image/jpeg",
+        "og:image:width": "1200",
+        "og:image:height": "630",
+        "og:image:alt": "Logo der Sendung",
+    }
+    assert json_ld == [
+        {
+            "@context": "https://schema.org",
+            "@type": "PodcastSeries",
+            "name": "Folgen & Gäste",
+            "description": "Ein Podcast über Python",
+            "url": "http://testserver/show/",
+            "webFeed": "http://testserver/show/feed/podcast/mp3/rss.xml",
+            "image": image_url,
+            "author": {"@type": "Person", "name": "Jochen & Dominik"},
+        }
+    ]
+
+    # Follow-up pages share the card under their own URL, without the series.
+    meta, json_ld = card(client.get("/show/", {"page": "2"}))
+    assert meta["og:url"] == "http://testserver/show/?page=2"
+    assert meta["og:image"] == image_url
+    assert json_ld == []
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("theme", THEMES)
+def test_show_card_without_cover_falls_back_to_the_description(client, site_root, theme):
+    show, _owner = add_show(
+        site_root, theme=theme, seo_title="Das Archiv", description="<p>Über Python &amp; <b>mehr</b></p>"
+    )
+
+    meta, json_ld = card(client.get("/show/"))
+
+    assert meta["twitter:card"] == "summary"
+    assert "og:image" not in meta and "twitter:image" not in meta
+    assert meta["og:title"] == meta["twitter:title"] == "Das Archiv"
+    assert meta["og:description"] == "Über Python & mehr"
+    assert [(item["name"], item["description"]) for item in json_ld] == [("Folgen & Gäste", "Über Python & mehr")]
+    assert "image" not in json_ld[0] and "author" not in json_ld[0]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("theme", THEMES)
+def test_blog_list_has_a_card_without_podcast_series(client, site_root, theme):
+    owner = UserFactory()
+    site_root.root_page.add_child(instance=Blog(title="Notizen", slug="notizen", template_base_dir=theme, owner=owner))
+
+    meta, json_ld = card(client.get("/notizen/"))
+
+    assert meta["og:type"] == "website"
+    assert meta["og:url"] == "http://testserver/notizen/"
+    assert meta["og:description"] == "Notizen"
+    assert json_ld == []
+
+
+@pytest.mark.django_db
+def test_podcast_series_json_ld_cannot_close_its_script(client, site_root):
+    add_show(site_root, theme="bootstrap5", search_description="</script><script>alert(1)</script> & mehr")
+
+    content = client.get("/show/").content.decode()
+
+    assert "</script><script>alert(1)" not in content
+    assert "\\u003C/script\\u003E" in content
+    _meta, json_ld = card(client.get("/show/"))
+    assert json_ld[0]["description"] == "</script><script>alert(1)</script> & mehr"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("theme", [*THEMES, "plain"])
+def test_about_page_has_a_description(client, site_root, theme):
+    soup, _content = parse(client.get("/about/", {"template_base_dir": theme}))
+
+    descriptions = [tag["content"] for tag in soup.head.select('meta[name="description"]')]
+    assert descriptions == [
+        "Das sind Jochen & Dominik, Freelancer im Bereich Data Science und passionierte Pythonistas. "
+        "Wir machen den Podcast „just for fun“."
+    ]
+    assert soup.head.select('link[rel~="canonical"]') == []
+
+
+@pytest.mark.django_db
+def test_about_page_has_a_description_in_the_react_layout(client, site_root):
+    soup, _content = parse(client.get("/about/", {"theme": "react"}))
+
+    descriptions = [tag["content"] for tag in soup.head.select('meta[name="description"]')]
+    assert len(descriptions) == 1 and descriptions[0].startswith("Das sind Jochen & Dominik")

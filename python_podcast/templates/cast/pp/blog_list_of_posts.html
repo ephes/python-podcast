@@ -17,6 +17,7 @@
   {# Follow-up pages (?page=N) are their own canonical page, filtered lists #}
   {# point to the unfiltered list (docs/seo.rst). #}
   <link rel="canonical" href="{% pp_list_canonical_url %}">
+  {% include "cast/_website_card.html" %}
 {% endblock %}
 
 {# Title (SEO or page title) and description (search description, then #}

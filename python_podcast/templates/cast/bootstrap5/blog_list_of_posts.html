@@ -11,6 +11,7 @@
   {% with canonical_url=list_canonical_url %}
     {{ block.super }}
   {% endwith %}
+  {% include "cast/_website_card.html" %}
 {% endblock meta %}
 
 {% block hero_canvas %}<canvas id="heroCanvas"></canvas>{% endblock hero_canvas %}

@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
+import html
+import json
 from typing import Any
 
 from cast.models import Blog
+from cast.models.pages import SOCIAL_COVER_RENDITION_SPEC
 from cast.site_lookup import get_site_specific_unrestricted_page_or_404
 from django import template
 from django.conf import settings
 from django.http import Http404
 from django.urls import NoReverseMatch, reverse
+from django.utils.html import strip_tags
+from django.utils.safestring import mark_safe
+from wagtail.images.models import SourceImageIOError
 from wagtail.models import Site
 
 register = template.Library()
@@ -129,6 +135,89 @@ def pp_feed_alternates(context: Any) -> list[dict[str, Any]]:
         {"type": feed_type, "title": f"{blog.title} ({label})", "href": f"{root_url}{path}", "podcast": podcast}
         for path, (_url_name, _kwargs, feed_type, label, podcast) in zip(paths, feeds, strict=True)
     ]
+
+
+# Characters that could end the JSON-LD <script> element or open markup.
+JSON_LD_ESCAPES = {ord("<"): "\\u003C", ord(">"): "\\u003E", ord("&"): "\\u0026"}
+
+
+def _plain_text(rich_text: Any) -> str:
+    """Rich text as one line of plain text; the template escapes it again."""
+    return " ".join(html.unescape(strip_tags(str(rich_text or ""))).split())
+
+
+def _social_image(blog: Any, request: Any) -> dict[str, Any] | None:
+    """The blog cover as the JPEG rendition django-cast uses for episode cards.
+
+    The source may be WebP, which not every link preview shows. Wagtail creates
+    the rendition on the first request and stores it.
+    """
+    cover_image = blog.cover_image
+    if cover_image is None:
+        return None
+    try:
+        rendition = cover_image.get_rendition(SOCIAL_COVER_RENDITION_SPEC)
+    except SourceImageIOError:
+        return None
+    return {
+        "url": request.build_absolute_uri(rendition.url),
+        "width": rendition.width,
+        "height": rendition.height,
+        "alt": blog.cover_alt_text,
+    }
+
+
+@register.simple_tag(takes_context=True)
+def pp_website_card(context: Any) -> dict[str, Any]:
+    """Link preview of a show's episode list: an og/twitter website card.
+
+    Title and description follow the list's search metadata (SEO title, search
+    description, then the show description), the URL is the list's canonical
+    URL. A podcast's list also gets ``PodcastSeries`` JSON-LD where the card
+    names the show's own address (page 1, and filtered lists, which point
+    there), with the MP3 podcast feed as ``webFeed``.
+    """
+    blog = context.get("blog")
+    request = context.get("request")
+    if blog is None or request is None:
+        return {}
+    description = blog.search_description or _plain_text(blog.description) or blog.title
+    card: dict[str, Any] = {
+        "title": blog.seo_title or blog.title,
+        "description": description,
+        "url": pp_list_canonical_url(context),
+        "site_name": blog.title,
+        "image": _social_image(blog, request),
+    }
+    if _is_podcast(blog) and card["url"] == context.get("canonical_url"):
+        series: dict[str, Any] = {
+            "@context": "https://schema.org",
+            "@type": "PodcastSeries",
+            "name": blog.title,
+            "description": description,
+            "url": card["url"],
+        }
+        web_feed = next((feed["href"] for feed in pp_feed_alternates(context) if feed["podcast"]), None)
+        if web_feed:
+            series["webFeed"] = web_feed
+        if card["image"]:
+            series["image"] = card["image"]["url"]
+        if blog.author_name:
+            series["author"] = {"@type": "Person", "name": blog.author_name}
+        payload = json.dumps(series, ensure_ascii=False).translate(JSON_LD_ESCAPES)
+        card["json_ld"] = mark_safe(f'<script type="application/ld+json">{payload}</script>')
+    return card
+
+
+@register.simple_tag
+def pp_page_meta(description: str) -> dict[str, str]:
+    """Search metadata for a flat page, shaped like a page for the theme bases.
+
+    bootstrap5 reads ``page.search_description`` (with ``page.title`` as a
+    filter argument, which must exist); pp and react render their
+    ``description`` block, which the flat page fills from the same value.
+    """
+    return {"search_description": description, "seo_title": "", "title": ""}
 
 
 @register.simple_tag

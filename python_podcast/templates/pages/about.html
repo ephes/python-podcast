@@ -1,5 +1,15 @@
 {% extends cast_session_base_template|default:cast_base_template %}
+{% load pp_seo %}
 {% block title %}Über uns (python-podcast){% endblock title %}
+{# bootstrap5 takes the description from page.search_description, pp and react #}
+{# from their description block. Flat pages carry no canonical (docs/seo.rst). #}
+{% block meta %}
+  {% pp_page_meta "Das sind Jochen & Dominik, Freelancer im Bereich Data Science und passionierte Pythonistas. Wir machen den Podcast „just for fun“." as page %}
+  {{ block.super }}
+{% endblock meta %}
+{% block description %}
+  <meta name="description" content="{{ page.search_description }}">
+{% endblock description %}
 {% block content %}
   <h2><a href="/">python-podcast.de</a></h2>
   <p>

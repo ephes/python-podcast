@@ -1,0 +1,26 @@
+{% load pp_seo %}
+{# Link preview of a show's episode list (docs/seo.rst): og/twitter website card, #}
+{# PodcastSeries JSON-LD for a podcast's own address. #}
+{% pp_website_card as card %}
+{% if card %}
+  <meta name="twitter:card" content="{% if card.image %}summary_large_image{% else %}summary{% endif %}">
+  <meta name="twitter:title" content="{{ card.title }}">
+  <meta name="twitter:description" content="{{ card.description }}">
+  {% if card.image %}
+    <meta name="twitter:image" content="{{ card.image.url }}">
+    {% if card.image.alt %}<meta name="twitter:image:alt" content="{{ card.image.alt }}">{% endif %}
+  {% endif %}
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ card.url }}">
+  <meta property="og:title" content="{{ card.title }}">
+  <meta property="og:description" content="{{ card.description }}">
+  <meta property="og:site_name" content="{{ card.site_name }}">
+  {% if card.image %}
+    <meta property="og:image" content="{{ card.image.url }}">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="{{ card.image.width }}">
+    <meta property="og:image:height" content="{{ card.image.height }}">
+    {% if card.image.alt %}<meta property="og:image:alt" content="{{ card.image.alt }}">{% endif %}
+  {% endif %}
+  {% if card.json_ld %}{{ card.json_ld }}{% endif %}
+{% endif %}

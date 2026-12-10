@@ -197,3 +197,12 @@ def test_sitemap_lists_only_indexable_live_pages(client, site_root, show):
         "http://testserver/archiv-2/",
         "http://testserver/show/%C3%BCber-python/",
     }
+
+
+@pytest.mark.parametrize("theme", ["bootstrap5"])
+def test_subscribe_page_has_one_canonical_on_the_site_host(client, settings, show):
+    # pp has no subscribe page of its own; django-cast renders it in plain.
+    settings.ALLOWED_HOSTS = ["testserver", "alias.example"]
+
+    assert canonicals(client.get("/show/feed/", {"utm_source": "test"})) == ["http://testserver/show/feed/"]
+    assert canonicals(client.get("/show/feed/", HTTP_HOST="alias.example")) == ["http://testserver/show/feed/"]

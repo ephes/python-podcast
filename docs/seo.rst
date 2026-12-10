@@ -21,6 +21,10 @@ one ``<link rel="canonical">``:
   that; a list with any other parameter, even an empty one, points to the
   unfiltered list. That covers the facets (closed to crawlers in robots.txt),
   the date range, searches and orderings;
+* the subscribe page ``/<show>/feed/`` points to itself in ``bootstrap5``
+  (``python_podcast/templates/cast/bootstrap5/feed_detail.html``). ``pp`` has
+  no subscribe page template of its own; django-cast renders the page in its
+  ``plain`` theme, without a canonical link;
 * the episode transcript ``/<show>/<episode>/transcript/`` points to itself.
   The same transcript is also reachable as ``/transcripts/html/<pk>/``
   without an episode. Both themes render that URL with ``noindex, follow``
@@ -38,7 +42,43 @@ redirect and fall back to the default site, so their pages name
 ``python-podcast.de`` as canonical.
 
 The flat pages (about, impressum, privacy policy) are Django templates outside
-the show and carry no canonical link.
+the show and carry no canonical link. The about page has its own description
+(two sentences of its text, ``pp_page_meta`` in ``pages/about.html``).
+
+Link previews
+-------------
+
+Posts and episodes get their og/twitter card and JSON-LD from django-cast
+(``cast/includes/post_social_meta.html``). The episode list of a show (in
+``bootstrap5`` and ``pp``) has a website card of its own, rendered by
+``templates/cast/_website_card.html`` from the ``pp_website_card`` tag
+(``python_podcast/pp/templatetags/pp_seo.py``):
+
+* ``og:type`` ``website``, ``og:url`` the list's canonical URL (follow-up
+  pages keep ``?page=N``), ``og:site_name`` the show title;
+* title: the SEO title, else the title; description: the search description,
+  else the show description as plain text, else the title. The same values
+  go to ``twitter:title`` and ``twitter:description``;
+* image: the show's cover image as the JPEG rendition django-cast uses for
+  episode cards (``fill-1200x630|format-jpeg|jpegquality-75``), not the WebP
+  original, with width, height and the cover's alt text. Wagtail creates the
+  rendition on the first request after a deploy and stores it. Without a
+  cover (or with a missing cover file) the card has no image and
+  ``twitter:card`` is ``summary`` instead of ``summary_large_image``.
+
+On a podcast's list, where the card names the show's own address (page 1,
+and filtered lists, which point there), one ``PodcastSeries`` JSON-LD block
+follows with name, description, URL, the MP3 podcast feed as ``webFeed`` (the
+first podcast feed of the autodiscovery links below, left out when the feeds
+are not public), the image and the show's author. Follow-up pages and blogs
+that are not podcasts get no JSON-LD.
+
+Check after a deploy::
+
+    curl -s https://python-podcast.de/show/ | grep -E 'og:image"|ld\+json'
+
+``og:image`` must end in ``.jpg`` and there must be exactly one JSON-LD
+block.
 
 Feed autodiscovery
 ------------------
