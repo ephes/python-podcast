@@ -4,6 +4,9 @@ Changelog
 Unreleased
 ----------
 
+* ``podcast_feed_check --deep-artwork`` decodes podcast cover pixels to detect
+  damaged images before publication. The default check reads the header.
+
 * Select a public, live show with ``podcast_feed_check --podcast-id ID``.
   An ambiguous ``--podcast SLUG`` now reports the matching page IDs before checking or repairing media.
 

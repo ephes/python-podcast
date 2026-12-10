@@ -14,8 +14,7 @@ and episode:
   alone, so there every item author is empty),
 * the podcast's iTunes artwork: missing, not JPEG or PNG, or not a square of
   1400 to 3000 pixels (Apple's requirements; format and size come from the
-  image header, not the file name; the pixel data is not decoded, so a
-  damaged file with a valid header passes),
+  image header; --deep-artwork also decodes the pixels),
 * a missing cover image (the episode has none and the podcast neither).
 
 It exits with an error when it finds a problem. It never writes, except with
@@ -33,7 +32,8 @@ storing the answer.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from io import BytesIO
+from typing import Any, BinaryIO
 
 from cast import appsettings as cast_settings
 from cast.blog_index import public_posts
@@ -41,6 +41,7 @@ from cast.feeds import rotate_feed_cache_generation
 from cast.models import Audio, Episode, Podcast
 from cast.models.itunes import ItunesArtWork
 from django.contrib.auth import get_user_model
+from django.core.files.storage import Storage
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from PIL import Image as PILImage
@@ -49,6 +50,7 @@ from PIL import UnidentifiedImageError
 ARTWORK_FORMATS = frozenset({"JPEG", "PNG"})
 ARTWORK_MIN_PIXELS = 1400
 ARTWORK_MAX_PIXELS = 3000
+ARTWORK_MAX_BYTES = 64 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -87,6 +89,45 @@ def _audio_files(audio: Audio) -> dict[str, str]:
     return {audio_format: getattr(audio, audio_format).name or "" for audio_format in Audio.audio_formats}
 
 
+def _inspect_artwork(file: BinaryIO, name: str, *, deep: bool) -> str | None:
+    try:
+        # Restrict plugins before opening: some other formats allocate a canvas on open.
+        with PILImage.open(file, formats=sorted(ARTWORK_FORMATS)) as image:
+            if image.format not in ARTWORK_FORMATS:  # the JPEG plugin also returns MPO
+                return f"iTunes artwork {name} is not JPEG/PNG"
+            width, height = image.size
+            if width != height or not ARTWORK_MIN_PIXELS <= width <= ARTWORK_MAX_PIXELS:
+                return (
+                    f"iTunes artwork is {width}x{height}, not a square of "
+                    f"{ARTWORK_MIN_PIXELS} to {ARTWORK_MAX_PIXELS} pixels"
+                )
+            if deep:
+                image.load()
+    except UnidentifiedImageError:
+        return f"iTunes artwork {name} is not JPEG/PNG"
+    except Exception:
+        if deep:  # All storage I/O finished before decoding the in-memory file.
+            return f"iTunes artwork {name} is damaged or cannot be decoded"
+        raise
+    return None
+
+
+def _check_stored_artwork(storage: Storage, name: str, *, deep: bool) -> str | None:
+    if not deep:
+        with storage.open(name, "rb") as file:
+            return _inspect_artwork(file, name, deep=False)
+
+    limit_message = f"iTunes artwork {name} exceeds the {ARTWORK_MAX_BYTES}-byte read limit"
+    # S3 storage can spool the entire object on the first read.
+    if storage.size(name) > ARTWORK_MAX_BYTES:
+        return limit_message
+    with storage.open(name, "rb") as file:
+        data = file.read(ARTWORK_MAX_BYTES + 1)
+    if len(data) > ARTWORK_MAX_BYTES:
+        return limit_message
+    return _inspect_artwork(BytesIO(data), name, deep=True)
+
+
 class Command(BaseCommand):
     help = (
         "Check the podcast feeds for missing durations, empty enclosures, empty authors, artwork and covers. "
@@ -94,6 +135,11 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser: Any) -> None:
+        parser.add_argument(
+            "--deep-artwork",
+            action="store_true",
+            help="Decode JPEG/PNG artwork pixels after checking dimensions (64 MiB input limit).",
+        )
         selection = parser.add_mutually_exclusive_group()
         selection.add_argument("--podcast", metavar="SLUG", help="Select a public, live podcast by unique slug.")
         selection.add_argument(
@@ -140,7 +186,7 @@ class Command(BaseCommand):
             episode_count += len(episodes)
             if options["fill_missing_durations"]:
                 problems += self.fill_missing_durations(episodes, apply=options["apply"])
-            problems += self.check_podcast(podcast)
+            problems += self.check_podcast(podcast, deep_artwork=options["deep_artwork"])
             problems += self.check_item_authors(podcast, episodes)
             for episode in episodes:
                 problems += self.check_episode(podcast, episode)
@@ -163,7 +209,7 @@ class Command(BaseCommand):
             .order_by("-visible_date", "-pk")
         )
 
-    def check_podcast(self, podcast: Podcast) -> list[Problem]:
+    def check_podcast(self, podcast: Podcast, *, deep_artwork: bool) -> list[Problem]:
         where = f"podcast {podcast.slug}"
         problems = []
         if not podcast.author_name.strip():
@@ -180,28 +226,12 @@ class Command(BaseCommand):
             if not name:
                 problems.append(Problem(where, "iTunes artwork is missing"))
                 return problems
-            with ItunesArtWork._meta.get_field("original").storage.open(name, "rb") as file:
-                try:
-                    # Only the JPEG/PNG header: other formats (WebP allocates its canvas on
-                    # open) are rejected unopened; the pixel data is not decoded.
-                    with PILImage.open(file, formats=sorted(ARTWORK_FORMATS)) as image:
-                        image_format, (width, height) = image.format, image.size
-                except UnidentifiedImageError:
-                    image_format = None
-            if image_format not in ARTWORK_FORMATS:  # the JPEG plugin also returns MPO
-                problems.append(Problem(where, f"iTunes artwork {name} is not JPEG/PNG"))
-                return problems
-        except Exception:  # unreadable storage object
-            problems.append(Problem(where, f"iTunes artwork {podcast.itunes_artwork_id} cannot be read"))
-            return problems
-        if width != height or not ARTWORK_MIN_PIXELS <= width <= ARTWORK_MAX_PIXELS:
-            problems.append(
-                Problem(
-                    where,
-                    f"iTunes artwork is {width}x{height}, not a square of "
-                    f"{ARTWORK_MIN_PIXELS} to {ARTWORK_MAX_PIXELS} pixels",
-                )
-            )
+            storage = ItunesArtWork._meta.get_field("original").storage
+            message = _check_stored_artwork(storage, name, deep=deep_artwork)
+        except Exception:  # Includes backend-specific storage exceptions.
+            message = f"iTunes artwork {podcast.itunes_artwork_id} cannot be read"
+        if message:
+            problems.append(Problem(where, message))
         return problems
 
     @staticmethod

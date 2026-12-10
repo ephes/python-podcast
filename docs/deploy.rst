@@ -114,9 +114,12 @@ probed; add ``--apply`` to run django-cast's ffprobe duration probe on them
 and store the result. The probe reads the file through its public media URL,
 so ffprobe on the host must reach CloudFront. A write is skipped when the
 audio was edited during the probe. Each stored duration retires the cached
-feed responses. The artwork format and size are read from the image header, not the file
-name; the pixel data is not decoded, so the check does not catch a damaged
-file with a valid header. Record the run (problems before,
+feed responses. The default artwork check reads the image header. Before publication,
+use ``podcast_feed_check --deep-artwork`` to also decode the pixels. It accepts
+up to 64 MiB of input per original and decodes only square JPEG or PNG images
+from 1400 to 3000 pixels. A decoding failure, an oversized file or a storage
+read failure is reported as a feed problem with a nonzero exit status.
+Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
 2026-12-10 Unambiguous feed check and staged shownote archive runs

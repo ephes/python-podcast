@@ -20,6 +20,7 @@ from wagtail.images.models import Image
 from wagtail.images.tests.utils import get_test_image_file
 from wagtail.models import Collection, Locale, Page, PageViewRestriction, Site
 
+from python_podcast.pp.management.commands import podcast_feed_check
 from python_podcast.users.tests.factories import UserFactory
 
 PROBE = "cast.models.audio.Audio._get_audio_duration"
@@ -333,6 +334,46 @@ def test_artwork_requirements(show, art, expected):
     out, _ = run_failing()
 
     assert f"podcast show: {expected}" in out
+
+
+@pytest.mark.parametrize("image_format", ["JPEG", "PNG"])
+def test_deep_artwork_decodes_only_complete_images(image_format):
+    data = image_bytes(1400, 1400, image_format)
+    inspect = podcast_feed_check._inspect_artwork
+    assert inspect(BytesIO(data), "cover", deep=False) is None
+    assert inspect(BytesIO(data), "cover", deep=True) is None
+    truncated = data[: len(data) // 2]
+    assert inspect(BytesIO(truncated), "cover", deep=False) is None
+    assert "damaged" in inspect(BytesIO(truncated), "cover", deep=True)
+
+
+def test_deep_artwork_checks_dimensions_before_decoding():
+    data = image_bytes(1400, 1000, "JPEG")
+    assert "1400x1000" in podcast_feed_check._inspect_artwork(BytesIO(data[: len(data) // 2]), "cover", deep=True)
+
+
+def test_deep_artwork_bounds_storage_reads(monkeypatch):
+    storage = InMemoryStorage()
+    name = storage.save("cover", ContentFile(b"12345"))
+    monkeypatch.setattr(podcast_feed_check, "ARTWORK_MAX_BYTES", 4)
+    check = podcast_feed_check._check_stored_artwork
+    with patch.object(storage, "open", side_effect=AssertionError):
+        assert "4-byte read limit" in check(storage, name, deep=True)
+    with patch.object(storage, "size", return_value=4):  # stale storage metadata
+        assert "4-byte read limit" in check(storage, name, deep=True)
+
+
+def test_deep_artwork_command_reports_truncated_cover(show):
+    original = show.itunes_artwork.original
+    data = image_bytes(1400, 1400, "JPEG")
+    original.storage.delete(original.name)
+    original.storage.save(original.name, ContentFile(data[: len(data) // 2]))
+    assert "no problems" in run()
+    out, _ = run_failing("--deep-artwork")
+    assert "damaged" in out
+    original.storage.delete(original.name)
+    out, _ = run_failing("--deep-artwork")
+    assert "cannot be read" in out
 
 
 def test_artwork_format_comes_from_the_image_not_the_file_name(show):
