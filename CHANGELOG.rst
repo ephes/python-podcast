@@ -10,7 +10,7 @@ Unreleased
   so ``just logs -f -g 'a;b'`` ran ``b`` as a command, and the recipes
   interpolated their arguments into the recipe shell. ``just logs-follow``
   uses ``tail -F`` and takes ``-n``/``-g``. Lines end at LF (the old viewer
-  also split at a bare CR). Same viewer and tests as homepage. Remove ``just deploy-bootstrap``, ``OPS_LIBRARY_PATH`` and
+  also split at a bare CR; ``logs-follow -g`` still does). Same viewer and tests as homepage. Remove ``just deploy-bootstrap``, ``OPS_LIBRARY_PATH`` and
   ``ANSIBLE_GALAXY_CMD``: ops-control deploys both hosts with pyinfra and no
   longer has the Ansible collections the recipe installed, so it failed.
   Remove ``scripts/prod_backup.py`` (it needed the Docker setup removed on
