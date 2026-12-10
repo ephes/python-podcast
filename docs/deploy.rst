@@ -93,6 +93,7 @@ owner's full name, but its default feed repository, used here, keeps only the
 username, so every item author is empty until django-cast fixes that), iTunes artwork that is missing, not JPEG/PNG
 or not a square of 1400 to 3000 pixels, and episodes without any cover image.
 By default it checks every public, live podcast and exits non-zero on problems.
+The check is read-only unless you pass ``--fill-missing-durations --apply``.
 For a single show, use ``--podcast SLUG`` or ``--podcast-id ID``. If several
 public, live shows share a slug, the command stops before checking media and
 lists their Wagtail page IDs. Repeat the command with the intended page ID.
