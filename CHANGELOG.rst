@@ -4,6 +4,9 @@ Changelog
 Unreleased
 ----------
 
+* Select episodes by page ID with repeatable ``convert_show_notes --episode-id``.
+  Ambiguous slugs now show a dry-run command using a candidate ID.
+
 * ``just logs`` reads only the requested tail of ``logs/dev.log`` instead of
   the whole file, and ``-g``/``logs-grep`` filter it in Python, literally and
   ignoring case: the pattern was pasted into a ``shell=True`` command line,

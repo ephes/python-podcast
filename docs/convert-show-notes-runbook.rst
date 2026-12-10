@@ -118,13 +118,17 @@ Safety model
 * Repeat ``--slug <slug>`` to select episodes. Every distinct slug must identify
   exactly one episode across all podcasts. The command reports unknown slugs and
   lists candidate page IDs for ambiguous slugs, then rejects the entire
-  selection before loading episode bodies. With a valid selection, it loads
+  selection before loading episode bodies. To retry, use the page ID of the
+  intended episode, for example ``python manage.py convert_show_notes --episode-id 42``.
+  Repeat ``--episode-id`` to select several episodes. Use one selector type per
+  invocation. An unknown ID rejects the entire selection, and repeated IDs are
+  processed once. With a valid selection, the command loads
   the selected episodes in batches of up to 20, in primary-key order.
   Each loaded episode must still have the selected ID and slug. If it is
   renamed or deleted before loading, the command reports an edit conflict
-  under the requested slug, leaves that episode untouched and continues with
+  under the originally selected slug, leaves that episode untouched and continues with
   the other selections.
-  Omit ``--slug`` to process the full archive.
+  Omit both selectors to process the full archive.
 * ``--force`` re-converts from the original legacy body, ignoring the "already
   converted" guard. Use it to regenerate conversions after the converter has
   been improved. It uses the live body if it is still legacy. Otherwise it
@@ -202,7 +206,9 @@ is saving it at that very moment, the episode is an *edit conflict*:
 This holds for ``--apply``, ``--publish`` and ``--force``, and also when
 ``--publish`` only publishes an existing conversion draft. To resolve it, run
 the command again for the listed slugs: it then starts from the current
-content. A dry run takes no lock.
+content. If a listed slug is shared by several episodes, retry with
+``--episode-id`` and the page ID from that episode's receipt line
+(``pk=...``). A dry run takes no lock.
 
 The command never waits for a lock. Wagtail locks the page row and its revision
 rows in different orders depending on the action (overwriting a draft: revision,
@@ -240,6 +246,10 @@ Convert and publish in one step::
 
     uv run python manage.py convert_show_notes --slug pytest --publish
 
+Select episodes by page ID when a slug is shared by several podcasts::
+
+    uv run python manage.py convert_show_notes --episode-id 42 --apply
+
 Regenerate an existing draft after improving the converter::
 
     uv run python manage.py convert_show_notes --slug pytest --apply --force
@@ -253,11 +263,12 @@ Recommended procedure
 3. Convert a few episodes with ``--apply`` and review the draft revisions in
    Wagtail.
 4. Publish the reviewed episodes (re-run with ``--publish`` for those slugs, or
+   for their page IDs with ``--episode-id`` if the slugs are shared, or
    publish the drafts from the Wagtail admin). Episodes reported as a conflict
    are not published by the command; handle them in the Wagtail admin.
 5. Repeat in batches. Because the command is idempotent, already-converted
    episodes are skipped automatically. Re-run the slugs reported as changed
-   during the run.
+   during the run (by page ID from the receipt line for a shared slug).
 
 Implementation
 --------------

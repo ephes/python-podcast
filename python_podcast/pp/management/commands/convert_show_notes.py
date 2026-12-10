@@ -142,13 +142,22 @@ class Command(BaseCommand):
                 "also contains unpublished changes outside the detail section."
             ),
         )
-        parser.add_argument(
+        selectors = parser.add_mutually_exclusive_group()
+        selectors.add_argument(
             "--slug",
             action="append",
             dest="slugs",
             default=[],
             metavar="SLUG",
             help="Limit conversion to these slugs. May be repeated; every slug must match exactly one episode.",
+        )
+        selectors.add_argument(
+            "--episode-id",
+            action="append",
+            dest="episode_ids",
+            type=int,
+            metavar="ID",
+            help="Limit conversion to these episode page IDs. May be repeated.",
         )
         parser.add_argument(
             "--force",
@@ -166,6 +175,10 @@ class Command(BaseCommand):
         apply = options["apply"] or publish
         force = options["force"]
         slugs = options["slugs"]
+        episode_ids = options["episode_ids"]
+
+        if slugs and episode_ids:  # call_command can supply keyword options directly.
+            raise CommandError("Use either --slug or --episode-id.")
 
         episodes = Episode.objects.order_by("pk")
         if apply:
@@ -188,9 +201,22 @@ class Command(BaseCommand):
                 f"{slug} (IDs: {', '.join(map(str, ids))})" for slug, ids in ids_by_slug.items() if len(ids) > 1
             ]
             if ambiguous:
-                selection_errors.append(f"Ambiguous episode slug(s): {', '.join(ambiguous)}")
+                example_id = next(ids[0] for ids in ids_by_slug.values() if len(ids) > 1)
+                selection_errors.append(
+                    f"Ambiguous episode slug(s): {', '.join(ambiguous)}. "
+                    f"Choose a listed ID, for example: python manage.py convert_show_notes --episode-id {example_id}"
+                )
             if selection_errors:
                 raise CommandError(". ".join(selection_errors))
+            batch = self._selected_episodes(episodes, selected)
+        elif episode_ids:
+            requested = set(episode_ids)
+            # Values outside a signed bigint cannot be page IDs or bound as SQLite integers.
+            candidates = [pk for pk in requested if -(2**63) <= pk < 2**63]
+            selected = list(episodes.filter(pk__in=candidates).values_list("pk", "slug"))
+            missing_ids = requested.difference(pk for pk, slug in selected)
+            if missing_ids:
+                raise CommandError(f"Unknown episode ID(s): {', '.join(map(str, sorted(missing_ids)))}")
             batch = self._selected_episodes(episodes, selected)
         else:
             batch = self._archive_episodes(episodes)
