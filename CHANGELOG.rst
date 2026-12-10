@@ -12,9 +12,9 @@ Unreleased
   ``(python-podcast)`` suffix like episodes, and the about, impressum and
   privacy pages, the pp error pages and the rate limit page get German titles
   instead of an empty ``<title>``. The rate limit page now uses the active
-  theme; for the ``plain`` and ``react`` themes, whose layouts these pages
-  cannot fill, the flat pages and the rate limit page use the site default
-  theme, or ``bootstrap5`` when that is ``plain`` or ``react`` too. Newsletter
+  theme; for the ``plain`` theme, whose layout these pages cannot fill, the
+  flat pages and the rate limit page use the site default theme, or
+  ``bootstrap5`` when that is ``plain`` too. Newsletter
   pages label their title and text with the language of the template
   django-cast rendered (``en`` for its fallback); enhanced navigation takes
   the title language over with the title. See README “Episode titles and

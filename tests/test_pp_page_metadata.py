@@ -11,9 +11,9 @@ from wagtail.models import Collection, Locale, Page, Site
 from python_podcast.users.tests.factories import UserFactory
 
 THEMES = ["pp", "bootstrap5"]
-# plain and react bases have no text-only title and no content block: the
-# flat pages and the 429 page fall back to the site default (bootstrap5 here).
-NAVIGATION_ASSETS = {"pp": "pp-v2", "bootstrap5": "bootstrap5-v1", "plain": "bootstrap5-v1", "react": "bootstrap5-v1"}
+# The plain base has no text-only title and no content block: the flat pages
+# and the 429 page fall back to the site default (bootstrap5 here).
+NAVIGATION_ASSETS = {"pp": "pp-v2", "bootstrap5": "bootstrap5-v1", "plain": "bootstrap5-v1"}
 # Leftovers of the theme skeleton that must not reach any page.
 PLACEHOLDERS = ["Title of my Site", "Description of my site", "The header", "The footer", "Implement in your own"]
 
@@ -123,7 +123,7 @@ def test_pp_header_footer_and_description(client, site_root):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("theme", [*THEMES, "plain", "react"])
+@pytest.mark.parametrize("theme", [*THEMES, "plain"])
 @pytest.mark.parametrize(
     ("path", "expected_title"),
     [
@@ -182,10 +182,17 @@ def test_rate_limit_page_uses_the_active_theme(site_root, theme):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize(("site_theme", "query"), [("plain", {}), ("plain", {"theme": "react"})])
-def test_flat_pages_fall_back_to_a_usable_site_theme(client, site_root, site_theme, query):
+def test_flat_pages_fall_back_to_a_usable_site_theme(client, site_root):
     # Neither the active theme nor the site default can hold the page: bootstrap5.
-    TemplateBaseDirectory.objects.update_or_create(site=site_root, defaults={"name": site_theme})
-    soup, content = parse(client.get("/impressum/", query))
+    TemplateBaseDirectory.objects.update_or_create(site=site_root, defaults={"name": "plain"})
+    soup, content = parse(client.get("/impressum/"))
     assert_page_chrome(soup, content, "Impressum (python-podcast)")
     assert [tag["content"] for tag in soup.select('meta[name="cast-navigation-assets"]')] == ["bootstrap5-v1"]
+
+
+@pytest.mark.django_db
+def test_flat_pages_have_a_title_in_the_react_layout(client, site_root):
+    response = client.get("/impressum/", {"theme": "react"})
+    soup, content = parse(response)
+    assert "cr-page-content" in content  # cast-react's server-rendered page layout
+    assert_page_chrome(soup, content, "Impressum (python-podcast)")
