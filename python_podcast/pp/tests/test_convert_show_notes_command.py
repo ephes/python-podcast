@@ -1074,8 +1074,9 @@ def test_episode_ids_select_only_the_requested_page(settings):
 
     children = [{"type": "paragraph", "value": SHOWNOTE_HTML}]
     settings.DATABASE_ROUTERS = [ConversionWriteRouter()]
-    other = _make_episode(slug="shared", detail_children=children)
-    target = _make_episode(slug="shared", detail_children=children, podcast_slug="second-show")
+    with transaction.atomic(using="legacy"):
+        other = _make_episode(slug="shared", detail_children=children)
+        target = _make_episode(slug="shared", detail_children=children, podcast_slug="second-show")
     selectors = ("--episode-id", str(target.pk), "--episode-id", str(target.pk))
 
     receipt = f"Episode shared (pk={target.pk})"
