@@ -90,7 +90,8 @@ Podcast Feed Check
 ------------------
 
 ``manage.py podcast_feed_check`` reads the episodes the podcast feeds list
-(live, public, with an audio) and reports, per podcast and episode, a missing
+(live, public, with an audio that has at least one file; the checks and the
+duration fill skip all others) and reports, per podcast and episode, a missing
 duration (empty ``itunes:duration`` in every audio feed and ``"duration":
 null`` in the player), enclosures without URL or with a size of 0, an empty
 podcast author, item authors that render empty (django-cast renders the episode

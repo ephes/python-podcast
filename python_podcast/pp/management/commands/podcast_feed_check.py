@@ -1,7 +1,7 @@
 """Check the podcast feeds' episode data and optionally fill missing durations.
 
 The check reads the same podcasts and episodes the podcast feeds list (live and
-without a view restriction; episodes need an audio) and reports, per podcast
+without a view restriction; episodes need an audio with at least one file) and reports, per podcast
 and episode:
 
 * a missing duration, which renders as an empty ``<itunes:duration>`` in every
