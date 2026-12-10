@@ -413,6 +413,36 @@ def test_deep_artwork_requires_exact_png_pixel_stream(interlaced):
             assert result is None
 
 
+def test_deep_artwork_verifies_large_png_chunks_in_bounded_blocks(monkeypatch):
+    width = 1400
+    data = image_bytes(width, width, "PNG")
+    # Replace the small IDAT with one uncompressed chunk larger than the read budget.
+    start = data.index(b"IDAT") - 4
+    pixels = bytes(width * (1 + 3 * width))
+    payload = zlib.compress(pixels, level=0)
+    chunk = b"IDAT" + payload
+    data = data[:start] + len(payload).to_bytes(4, "big") + chunk + zlib.crc32(chunk).to_bytes(4, "big") + data[-12:]
+
+    class BoundedReads(BytesIO):
+        def read(self, size=-1):
+            assert 0 < size <= 65536
+            return super().read(size)
+
+    inflater = zlib.decompressobj()
+    original_decompress = inflater.decompress
+
+    class BoundedInflate:
+        def decompress(self, block, max_length):
+            assert 0 < max_length <= 65536
+            return original_decompress(block, max_length)
+
+        def __getattr__(self, attr):
+            return getattr(inflater, attr)
+
+    monkeypatch.setattr(zlib, "decompressobj", BoundedInflate)
+    podcast_feed_check._verify_png(BoundedReads(data), width, width)
+
+
 def test_deep_artwork_reports_animated_png():
     buffer = BytesIO()
     first = PILImage.new("RGB", (1400, 1400), "white")

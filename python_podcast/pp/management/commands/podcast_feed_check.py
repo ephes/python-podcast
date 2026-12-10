@@ -117,17 +117,25 @@ def _verify_png(file: BinaryIO, width: int, height: int) -> None:
     while header := file.read(8):
         length = int.from_bytes(header[:4], "big")
         kind = header[4:]
-        chunk = file.read(length)
-        checksum = zlib.crc32(chunk, zlib.crc32(kind))
-        if len(chunk) != length or file.read(4) != checksum.to_bytes(4, "big"):
-            raise ValueError("Invalid PNG chunk")
+        checksum = zlib.crc32(kind)
+        left = length
+        while left:
+            block = file.read(min(left, 65536))
+            if not block:
+                raise ValueError("Truncated PNG chunk")
+            left -= len(block)
+            checksum = zlib.crc32(block, checksum)
+            if kind == b"IDAT":
+                while block and not inflater.eof:
+                    remaining -= len(inflater.decompress(block, min(65536, remaining + 1)))
+                    if remaining < 0:
+                        raise ValueError("Excess PNG pixel data")
+                    block = inflater.unconsumed_tail
+        if file.read(4) != checksum.to_bytes(4, "big"):
+            raise ValueError("Invalid PNG checksum")
         if kind == b"IHDR":
             raise ValueError("Duplicate PNG header")
-        elif kind == b"IDAT" and not inflater.eof:
-            remaining -= len(inflater.decompress(chunk, remaining + 1))
-            if remaining < 0:
-                raise ValueError("Excess PNG pixel data")
-        elif kind == b"IEND":
+        if kind == b"IEND":
             if length or remaining or not inflater.eof:
                 raise ValueError("Incomplete PNG")
             return
