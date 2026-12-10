@@ -86,6 +86,46 @@ chromium`` and run ``just test-e2e``. Before deploying, also check the new froze
 environment with production settings and ``migrate --plan`` against PostgreSQL,
 and retain a fresh database backup and the previous commit/lock for rollback.
 
+2026-12-10 WhiteNoise order, document allowlist, leftovers
+----------------------------------------------------------
+
+``577639c`` to ``344b15b`` list WhiteNoise once, directly after
+``SecurityMiddleware`` in the production settings, limit Wagtail document
+uploads to ``WAGTAILDOCS_EXTENSIONS``, write documents and staged bulk uploads
+with a fixed ``Content-Type`` per extension (``python_podcast/core/storage.py``),
+keep the bulk upload forms working with the allowlist and delete the tracked
+leftovers of #15 (``.envs``, ``.idea``, Travis, ``analytics_cron.sh`` and
+others); see ``docs/documents.rst``. No migration, no lockfile or ``.env``
+change. Before the deploy production held one document (a ``.zip``) and no
+staged upload, and no cron or timer on either host called
+``analytics_cron.sh`` (read-only checks). Local gates: prek on the range; on
+PostgreSQL 17 ``tests/test_document_extensions.py``,
+``tests/test_production_middleware.py``, the other
+``tests/test_production_*.py``, ``tests/test_csp.py`` and
+``tests/test_transcript_storage_config.py`` (92 passed); Sphinx build.
+
+Deployed ``c9f175c`` over ``fe8a6df`` on 2026-12-10 to staging (06:16 UTC)
+and production (06:18 UTC) with ``just deploy-one python_podcast <host>`` from
+ops-control ``b6d5053e``, with ``PROJECTS_ROOT`` at the parent of a clean
+worktree of ``c9f175c``, each under the shared deploy lock of the host. Both
+``pyinfra-check`` plans changed only the source sync and the steps it
+triggers; no route, unit or ``.env`` change. No task result was ``READY`` or
+``RUNNING`` right before deploy-one and none was ``RUNNING`` after it; web and
+worker run with new PIDs and ``NRestarts=0``, no warning in the production
+journals since the restart. The ``--delete`` sync removed the leftovers from
+both site directories. Verified: a static file now carries
+``Referrer-Policy: same-origin`` and ``Cross-Origin-Opener-Policy:
+same-origin`` (before: only Traefik's HSTS and nosniff) and no CSP header, on
+staging through the tailnet and on production; on the staging host the
+production settings list WhiteNoise once after ``SecurityMiddleware``, a
+``.html`` document fails validation and the storage writes
+``documents/x.pdf`` sent as ``text/html`` as ``application/pdf`` (no object
+written). On production ``/show/`` (MP3 feed first among the alternates), the
+MP3 feed, ``robots.txt`` and ``/sitemap.xml`` answered 200.
+
+Rollback: deploy ``fe8a6df`` the same way, under the host's deploy lock and
+with the task result check before and after deploy-one; no database step.
+
 2026-12-10 Feed autodiscovery
 -----------------------------
 
