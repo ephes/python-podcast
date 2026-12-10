@@ -86,6 +86,36 @@ chromium`` and run ``just test-e2e``. Before deploying, also check the new froze
 environment with production settings and ``migrate --plan`` against PostgreSQL,
 and retain a fresh database backup and the previous commit/lock for rollback.
 
+Podcast Feed Check
+------------------
+
+``manage.py podcast_feed_check`` reads the episodes the podcast feeds list
+(live, public, with an audio) and reports, per podcast and episode, a missing
+duration (empty ``itunes:duration`` in every audio feed and ``"duration":
+null`` in the player), enclosures without URL or with a size of 0, an empty
+podcast or item author (django-cast renders the episode owner's first and last
+name as item ``itunes:author``), iTunes artwork that is missing, not JPEG/PNG
+or not a square of 1400 to 3000 pixels, and episodes without any cover image.
+It exits non-zero when it finds a problem and writes nothing; ``--podcast
+SLUG`` limits it to one show. Run it on the host as the ``python-podcast`` user
+in the site directory (the settings read the site ``.env`` themselves), first
+on staging, then on production. Pass the settings module of the systemd units
+(``config.settings.production``): without it ``manage.py`` falls back to
+``config.settings.local``, which would write to the same database but retire a
+different feed cache::
+
+    .venv/bin/python manage.py podcast_feed_check --settings=config.settings.production
+
+``--fill-missing-durations`` lists the audios without a duration that would be
+probed; add ``--apply`` to run django-cast's ffprobe duration probe on them
+and store the result. The probe reads the file through its public media URL,
+so ffprobe on the host must reach CloudFront. A write is skipped when the
+audio was edited during the probe. Each stored duration retires the cached
+feed responses. The artwork format and size are read from the image header, not the file
+name; the pixel data is not decoded, so the check does not catch a damaged
+file with a valid header. Record the run (problems before,
+audios filled, problems after) in the deploy record below.
+
 2026-12-10 WhiteNoise order, document allowlist, leftovers
 ----------------------------------------------------------
 

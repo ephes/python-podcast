@@ -4,6 +4,16 @@ Changelog
 Unreleased
 ----------
 
+* Add the management command ``podcast_feed_check``: it checks the episodes
+  of the podcast feeds for a missing duration (empty ``itunes:duration``),
+  enclosures without URL or with a size of 0, empty podcast and item authors,
+  iTunes artwork that is missing, not JPEG/PNG or not a 1400 to 3000 pixel
+  square, and missing cover images, and exits non-zero on a problem. It writes
+  nothing by default; ``--fill-missing-durations --apply`` probes and stores
+  the missing durations with django-cast's ffprobe probe and retires the
+  cached feeds (without ``--apply`` it only lists the audios). See
+  ``docs/deploy.rst`` “Podcast Feed Check”.
+
 * Serve static files through the security middleware: the production
   settings listed WhiteNoise twice, the first time in front of
   ``SecurityMiddleware``, so files under ``/static/`` went out without
