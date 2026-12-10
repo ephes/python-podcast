@@ -129,6 +129,16 @@ def test_signup_language_follows_the_rendered_templates(client, site, show):
 
 
 @pytest.mark.django_db
+def test_newsletter_page_labels_the_english_fallback(client, site, show):
+    # Without French templates django-cast renders the English page with French active.
+    enable_newsletter(site, language="fr")
+    response = client.get(reverse("cast:newsletter-subscribe", kwargs={"slug": show.slug}))
+    soup = BeautifulSoup(response.content, "html.parser")
+    assert soup.html["lang"] == "de-DE"
+    assert soup.select_one("main section.cast-newsletter")["lang"] == "en"
+
+
+@pytest.mark.django_db
 def test_restricted_show_page_has_no_signup(client, site, show):
     # django-cast's signup page answers 404 for restricted podcasts, so the form must not point there.
     enable_newsletter(site)
@@ -172,6 +182,7 @@ def test_signup_confirmation_and_unsubscribe_in_the_pp_layout(client, site, show
     assert [tag["content"] for tag in soup.head.select('meta[name="robots"]')] == ["noindex"]
     assert soup.title.get_text().startswith("Anmeldung bestätigen")
     assert soup.select_one("main section.cast-newsletter")["lang"] == "de"
+    assert soup.html["lang"] == "de-DE"
 
     assert client.post(confirm_path).status_code == 200
     subscriber.refresh_from_db()

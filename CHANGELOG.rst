@@ -12,7 +12,11 @@ Unreleased
   ``(python-podcast)`` suffix like episodes, and the about, impressum and
   privacy pages, the pp error pages and the rate limit page get German titles
   instead of an empty ``<title>``. The rate limit page now uses the active
-  theme. See README “Episode titles and bookmarks”.
+  theme; for the ``plain`` and ``react`` themes, whose layouts these pages
+  cannot fill, the flat pages and the rate limit page use the site default
+  theme. Newsletter pages label their text with the language of the template
+  django-cast rendered (``en`` for its fallback). See README “Episode titles
+  and bookmarks”.
 
 * Finish issue #27 in the pp theme and in the default bootstrap5 theme. In
   pp, posts without an episode get a canonical link. In both themes,

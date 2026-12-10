@@ -11,7 +11,9 @@ from wagtail.models import Collection, Locale, Page, Site
 from python_podcast.users.tests.factories import UserFactory
 
 THEMES = ["pp", "bootstrap5"]
-NAVIGATION_ASSETS = {"pp": "pp-v2", "bootstrap5": "bootstrap5-v1"}
+# plain and react bases have no text-only title and no content block: the
+# flat pages and the 429 page fall back to the site default (bootstrap5 here).
+NAVIGATION_ASSETS = {"pp": "pp-v2", "bootstrap5": "bootstrap5-v1", "plain": "bootstrap5-v1", "react": "bootstrap5-v1"}
 # Leftovers of the theme skeleton that must not reach any page.
 PLACEHOLDERS = ["Title of my Site", "Description of my site", "The header", "The footer", "Implement in your own"]
 
@@ -26,6 +28,8 @@ def site_root(settings, monkeypatch):
     root = Page.get_first_root_node() or Page.add_root(title="Root")
     Site.objects.all().delete()
     site = Site.objects.create(hostname="testserver", port=80, root_page=root, is_default_site=True)
+    # The live site default theme.
+    TemplateBaseDirectory.objects.create(site=site, name="bootstrap5")
     return site
 
 
@@ -100,9 +104,9 @@ def test_show_pages_share_the_title_contract(client, site_root, theme):
 @pytest.mark.django_db
 def test_pp_header_footer_and_description(client, site_root):
     show, owner = add_show(site_root, search_description="Ein Podcast über Python")
-    show.add_child(instance=Episode(title="Testfolge", slug="testfolge", owner=owner))
+    show.add_child(instance=Episode(title="Python und list<T>", slug="testfolge", owner=owner))
 
-    for path, description in [("/show/", "Ein Podcast über Python"), ("/show/testfolge/", "Testfolge")]:
+    for path, description in [("/show/", "Ein Podcast über Python"), ("/show/testfolge/", "Python und list<T>")]:
         soup, _content = parse(client.get(path))
         assert [tag["content"] for tag in soup.head.select('meta[name="description"]')] == [description]
         # Site chrome stays outside the swap target of enhanced navigation.
@@ -119,7 +123,7 @@ def test_pp_header_footer_and_description(client, site_root):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize("theme", [*THEMES, "plain", "react"])
 @pytest.mark.parametrize(
     ("path", "expected_title"),
     [
@@ -166,7 +170,7 @@ def test_pp_site_serves_its_404_page(client, site_root):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize("theme", [*THEMES, "plain"])
 def test_rate_limit_page_uses_the_active_theme(site_root, theme):
     request = RequestFactory().get("/accounts/login/", {"template_base_dir": theme})
     response = respond_429(request)
@@ -175,3 +179,11 @@ def test_rate_limit_page_uses_the_active_theme(site_root, theme):
     assert_page_chrome(soup, content, "Zu viele Anfragen (python-podcast)")
     assert "Bitte wartet einen Moment" in soup.get_text()
     assert [tag["content"] for tag in soup.select('meta[name="cast-navigation-assets"]')] == [NAVIGATION_ASSETS[theme]]
+
+
+@pytest.mark.django_db
+def test_flat_pages_fall_back_to_a_usable_site_theme(client, site_root):
+    TemplateBaseDirectory.objects.update_or_create(site=site_root, defaults={"name": "plain"})
+    soup, content = parse(client.get("/impressum/"))
+    assert_page_chrome(soup, content, "Impressum (python-podcast)")
+    assert [tag["content"] for tag in soup.select('meta[name="cast-navigation-assets"]')] == ["bootstrap5-v1"]

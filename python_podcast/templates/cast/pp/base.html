@@ -2,11 +2,10 @@
 {% load django_vite %}
 {% load cast_audio_player %}
 {% load pp_persistent_player %}
-{% load i18n %}
+{% load pp_seo %}
 {% cast_audio_player_mode as audio_player_mode %}
-{% get_current_language as LANGUAGE_CODE %}
 <!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE }}">
+<html lang="{% pp_site_language %}">
   <head>
     {# pp-v2: every pp page loads the comments stylesheet, so comment-enabled posts #}
     {# share the asset set and enhanced navigation keeps the persistent player. #}
@@ -22,7 +21,7 @@
       <title>{% block title %}{% firstof page.seo_title page.title "python-podcast" %}{% endblock title %}</title>
       {% block description %}
         {% if page.search_description or page.title %}
-          <meta name="description" content="{{ page.search_description|default:page.title|striptags }}">
+          <meta name="description" content="{{ page.search_description|default:page.title }}">
         {% endif %}
       {% endblock description %}
     {% endblock %}

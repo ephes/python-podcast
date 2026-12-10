@@ -125,6 +125,9 @@ def test_episode_transcript_points_to_itself(client, theme, episode_with_transcr
     assert canonicals(response) == ["http://testserver/show/folge/transcript/"]
     assert robots(response) == (["index, follow"] if theme == "pp" else [])
     assert "Hallo" in response.content.decode()
+    # The episode transcript describes itself with the episode (search description, then title).
+    head = BeautifulSoup(response.content, "html.parser").head
+    assert [tag["content"] for tag in head.select('meta[name="description"]')] == ["Folge"]
 
 
 @THEMES

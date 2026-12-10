@@ -1,13 +1,13 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
-from cast.models.newsletter import NewsletterSettings
 from cast.newsletter.mail import enabled_newsletter_site_for, newsletter_template_names
 from cast.views.newsletter import NewsletterSignupForm
 from django import template
-from django.template import Context, TemplateDoesNotExist
-from django.template.loader import get_template, select_template
+from django.template import Context
+from django.template.loader import select_template
 from django.urls import reverse
 from django.utils import translation
 from django.utils.html import format_html
@@ -15,34 +15,21 @@ from django.utils.html import format_html
 register = template.Library()
 
 # Templates of django-cast's public newsletter pages (docs/features/newsletter.rst).
-PAGE_TEMPLATES = (
-    "form.html",
-    "subscribe.html",
-    "subscribe_done.html",
-    "confirm.html",
-    "confirm_done.html",
-    "confirm_invalid.html",
-    "unsubscribe.html",
-    "unsubscribe_done.html",
-)
+NEWSLETTER_PAGE_TEMPLATE = re.compile(r"cast/newsletter/(?P<language>[a-z]+)/[^/]+\.html")
 
 
-@register.simple_tag
-def pp_newsletter_language(newsletter_settings: NewsletterSettings) -> str:
-    """Language of django-cast's newsletter pages, or "" when it is not certain.
+@register.simple_tag(takes_context=True)
+def pp_newsletter_language(context: Context) -> str:
+    """Language of the newsletter page being rendered, or "" when it is not known.
 
-    django-cast picks each page template separately and falls back to English
-    for a missing one. Only a language with all page templates is reported, so
-    a partly translated language never labels an English page; "" leaves the
-    ``lang`` attribute out and the page keeps the layout's language.
+    django-cast renders each page from ``cast/newsletter/<language>/<name>``
+    and falls back to English for a missing one, with the configured language
+    active either way. The directory of the template it picked is therefore
+    the language of the text. "" leaves the ``lang`` attribute out and the
+    page keeps the layout's language.
     """
-    language = newsletter_settings.template_language
-    for name in PAGE_TEMPLATES:
-        try:
-            get_template(f"cast/newsletter/{language}/{name}")
-        except TemplateDoesNotExist:
-            return ""
-    return language
+    match = NEWSLETTER_PAGE_TEMPLATE.fullmatch(getattr(context, "template_name", None) or "")
+    return match["language"] if match else ""
 
 
 @register.simple_tag(takes_context=True)

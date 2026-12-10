@@ -23,8 +23,6 @@
 
 {% block title %}{% if episode %}{% blocktrans with title=episode.title %}Transcript: {{ title }}{% endblocktrans %}{% else %}{% translate "Transcript" %}{% endif %} (python-podcast){% endblock title %}
 
-{% block description %}{% endblock description %}
-
 {% block main %}
   <article class="transcript">
     <header>

@@ -1,10 +1,11 @@
-"""Canonical URLs for the pp and bootstrap5 themes (docs/seo.rst)."""
+"""Canonical URLs for the pp and bootstrap5 themes (docs/seo.rst) and the pp site language."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from django import template
+from django.conf import settings
 from wagtail.models import Site
 
 register = template.Library()
@@ -49,3 +50,14 @@ def pp_site_url(context: Any, path: str) -> str:
     if site is None:
         return request.build_absolute_uri(path)
     return f"{site.root_url}{path}"
+
+
+@register.simple_tag
+def pp_site_language() -> str:
+    """The site's language for ``<html lang>``.
+
+    ``LANGUAGE_CODE`` from the settings, not the active language: django-cast
+    activates the newsletter language while it renders a newsletter page, and
+    the pp chrome around it stays German. Also works without a request (500).
+    """
+    return settings.LANGUAGE_CODE
