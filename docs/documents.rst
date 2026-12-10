@@ -25,13 +25,19 @@ django-storages would write the browser's ``Content-Type`` header to the
 public object, so ``slides.pdf`` sent as ``text/html`` would be served as a
 page. ``CustomS3Boto3Storage`` (``python_podcast/core/storage.py``) sets the
 type of every object under ``documents/`` (Wagtail documents) and
-``wagtail_uploads/`` (files the bulk uploader stages) from the table
+``wagtail_uploads/`` (files the bulk uploaders of documents and images
+stage) from the table
 ``UPLOAD_CONTENT_TYPES``, by the last suffix of the stored name. A suffix that
 is not in the table, such as ``key``, gets ``application/octet-stream``.
 Because the storage sets it on every write, the type also holds when Wagtail
 copies a staged upload into ``documents/``. No ``Content-Disposition`` is set,
-so a PDF still opens in the browser. Other media (audio, images) keep the
-django-storages default.
+so a PDF still opens in the browser. A staged image is written as
+``application/octet-stream`` too; Wagtail only reads it back to create the
+image under ``original_images/`` and then deletes it. Other media (audio,
+images, renditions) keep the django-storages default. A name the storage had
+to reduce to a bare suffix and then rename on a collision (e.g. two uploads
+named ``🎙.pdf``) also ends up as ``application/octet-stream``: it downloads
+instead of opening inline, which is safe.
 
 Bulk uploads
 ~~~~~~~~~~~~
