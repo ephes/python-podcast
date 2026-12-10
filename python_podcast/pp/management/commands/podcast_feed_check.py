@@ -31,6 +31,7 @@ storing the answer.
 
 from __future__ import annotations
 
+import zlib
 from contextlib import closing
 from dataclasses import dataclass
 from io import BytesIO
@@ -91,6 +92,39 @@ def _audio_files(audio: Audio) -> dict[str, str]:
     return {audio_format: getattr(audio, audio_format).name or "" for audio_format in Audio.audio_formats}
 
 
+def _verify_png(file: BinaryIO, width: int, height: int) -> None:
+    # Pillow load() can recover all pixels even when the zlib trailer is missing.
+    # Check the chunks and the compressed stream without retaining inflated data.
+    file.seek(8)  # PNG signature was already checked by Pillow.
+    inflater = zlib.decompressobj()
+    # At most 16-bit RGBA and seven interlacing passes with a filter byte per row.
+    remaining = height * (width * 8 + 7)
+    while True:
+        header = file.read(8)
+        if len(header) != 8:
+            raise ValueError("Missing PNG end chunk")
+        length = int.from_bytes(header[:4], "big")
+        kind = header[4:]
+        checksum = zlib.crc32(kind)
+        left = length
+        while left:
+            chunk = file.read(min(left, 16384))
+            if not chunk:
+                raise ValueError("Truncated PNG chunk")
+            left -= len(chunk)
+            checksum = zlib.crc32(chunk, checksum)
+            if kind == b"IDAT" and not inflater.eof:
+                remaining -= len(inflater.decompress(chunk, remaining + 1))
+                if remaining < 0:
+                    raise ValueError("Excess PNG pixel data")
+        if file.read(4) != checksum.to_bytes(4, "big"):
+            raise ValueError("Invalid PNG checksum")
+        if kind == b"IEND":
+            if length or not inflater.eof:
+                raise ValueError("Incomplete PNG")
+            return
+
+
 def _inspect_artwork(file: BinaryIO, name: str, *, deep: bool) -> str | None:
     try:
         # Restrict plugins before opening: some other formats allocate a canvas on open.
@@ -108,13 +142,7 @@ def _inspect_artwork(file: BinaryIO, name: str, *, deep: bool) -> str | None:
                     return f"iTunes artwork {name} is animated; use a single-frame cover"
                 image.load()
                 if image.format == "PNG":
-                    # Pixel decoding alone does not check the IDAT checksums or end chunk.
-                    with PILImage.open(file, formats=["PNG"]) as png:
-                        png.verify()
-                    # Pillow stops after the IEND header, before its CRC.
-                    file.seek(-8, 1)
-                    if file.read(12) != b"\x00\x00\x00\x00IEND\xaeB`\x82":
-                        return f"iTunes artwork {name} has a damaged PNG end chunk"
+                    _verify_png(file, width, height)
     except UnidentifiedImageError:
         return f"iTunes artwork {name} is not JPEG/PNG"
     except Exception:
@@ -138,7 +166,11 @@ def _check_stored_artwork(storage: Storage, name: str, *, deep: bool) -> str | N
             # Enforce the bound on the GET itself even if the object was replaced.
             response = file.obj.get(Range=f"bytes=0-{ARTWORK_MAX_BYTES}")
             with closing(response["Body"]) as body:
+                if response["ContentLength"] > ARTWORK_MAX_BYTES:
+                    return limit_message
                 data = body.read(ARTWORK_MAX_BYTES + 1)
+                if len(data) != response["ContentLength"]:
+                    raise OSError("Incomplete S3 response")
         else:
             data = file.read(ARTWORK_MAX_BYTES + 1)
     if len(data) > ARTWORK_MAX_BYTES:

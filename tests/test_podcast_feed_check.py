@@ -1,3 +1,4 @@
+import zlib
 from datetime import timedelta
 from io import BytesIO, StringIO
 from unittest.mock import MagicMock, patch
@@ -374,6 +375,21 @@ def test_deep_artwork_checks_png_integrity():
         assert "damaged" in podcast_feed_check._inspect_artwork(BytesIO(damaged), "cover", deep=True)
 
 
+def test_deep_artwork_detects_incomplete_png_zlib_stream():
+    data = image_bytes(1400, 1400, "PNG")
+    idat = data.index(b"IDAT")
+    offset = idat - 4
+    length = int.from_bytes(data[offset:idat], "big")
+    next_chunk = idat + 8 + length
+    assert data.startswith(b"IEND", next_chunk + 4)
+    # Remove the zlib trailer but give the shortened IDAT a matching length and CRC.
+    end = idat + length
+    chunk = data[idat:end]
+    crc = zlib.crc32(chunk).to_bytes(4, "big")
+    damaged = data[:offset] + (length - 4).to_bytes(4, "big") + chunk + crc + data[next_chunk:]
+    assert "damaged" in podcast_feed_check._inspect_artwork(BytesIO(damaged), "cover", deep=True)
+
+
 def test_deep_artwork_reports_animated_png():
     buffer = BytesIO()
     first = PILImage.new("RGB", (1400, 1400), "white")
@@ -390,9 +406,17 @@ def test_deep_artwork_limits_s3_get_after_size_check(monkeypatch):
     storage.open.return_value.__enter__.return_value = file
     body = BytesIO(b"12345")
     file.obj = MagicMock()
-    file.obj.get.return_value = {"Body": body}
+    file.obj.get.return_value = {"Body": body, "ContentLength": 5}
     assert "4-byte read limit" in podcast_feed_check._check_stored_artwork(storage, "cover", deep=True)
     file.obj.get.assert_called_once_with(Range="bytes=0-4")
+    assert body.closed
+
+    data = image_bytes(1400, 1400, "JPEG")
+    monkeypatch.setattr(podcast_feed_check, "ARTWORK_MAX_BYTES", len(data) + 10)
+    body = BytesIO(data)
+    file.obj.get.return_value = {"Body": body, "ContentLength": len(data) + 1}
+    with pytest.raises(OSError, match="Incomplete S3 response"):
+        podcast_feed_check._check_stored_artwork(storage, "cover", deep=True)
     assert body.closed
 
 
