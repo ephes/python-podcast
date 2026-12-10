@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shlex
 import uuid
 from collections import Counter
 from collections.abc import Iterator
@@ -240,7 +241,11 @@ class Command(BaseCommand):
                 try:
                     horizon = episodes.aggregate(horizon=models.Max("pk"))["horizon"]
                 except Error as exc:
-                    raise CommandError(f"Episode selection interrupted ({type(exc).__name__}).") from None
+                    raise CommandError(
+                        f"Episode selection interrupted ({type(exc).__name__}). "
+                        f"{self._batch_progress([])} "
+                        "Remaining episodes in the requested scope were not processed."
+                    ) from None
             if staged:
                 self.stdout.write(f"Archive range: after {after or 0}, through {horizon or 0} (inclusive).")
                 self.stdout.flush()
@@ -305,9 +310,16 @@ class Command(BaseCommand):
                         self.stdout.write(f"Error IDs: {', '.join(failures)}")
                     if limit and len(results) == limit and results[-1].pk < horizon:
                         mode = " --publish" if publish else " --apply" if apply else ""
+                        # Keep an explicit settings module so the next stage writes to the same database.
+                        django_options = "".join(
+                            f" --{name} {shlex.quote(options[name])}"
+                            for name in ("settings", "pythonpath")
+                            if options.get(name)
+                        )
                         self.stdout.write(
                             f"Continue: python manage.py convert_show_notes --limit {limit} "
                             f"--after-id {results[-1].pk} --through-id {horizon}{mode}{' --force' if force else ''}"
+                            f"{django_options}"
                         )
                     else:
                         self.stdout.write("Archive range exhausted.")

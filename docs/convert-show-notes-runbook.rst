@@ -166,7 +166,8 @@ completed stage with more work prints a continuation command, for example::
 
     python manage.py convert_show_notes --limit 3 --after-id 42 --through-id 57 --apply
 
-Copy that command to keep the original upper bound and conversion mode.
+Copy that command to keep the original upper bound and conversion mode. An
+explicit ``--settings`` or ``--pythonpath`` option is repeated in it.
 The cursor excludes page 42 and includes page 57. Episodes added with higher
 IDs wait for a new archive run. Skips, conflicts and failures all count toward
 the limit. If the upper ID was deleted or supplied above the last episode,
@@ -379,6 +380,10 @@ committed revision counts, and the failures and conflicts of the processed
 episodes. The requested scope is incomplete. The selection
 error has no episode receipt of its own, and the command exits without the
 normal final summary. Retry the original scope once selection is working again.
+For an archive stage, keep the printed upper bound as ``--through-id`` and pass
+the last verified episode ID as ``--after-id`` instead of rerunning the first
+command, which would pick a new upper bound and, with ``--force``, could create
+further revisions for episodes that already have receipts.
 
 Pressing Ctrl-C during the batch reports settled progress to stderr and keeps
 the interrupt exit status (130). If the current episode has no settled result,

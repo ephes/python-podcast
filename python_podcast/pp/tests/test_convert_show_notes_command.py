@@ -1908,3 +1908,34 @@ def test_archive_interrupt_after_commit_before_receipt_emits_no_continuation(mon
 def test_invalid_archive_options_refused_before_selection(args):
     with pytest.raises(CommandError):
         _run(*args)
+
+
+@pytest.mark.django_db
+def test_archive_stage_continuation_keeps_an_explicit_settings_module():
+    children = [{"type": "paragraph", "value": SHOWNOTE_HTML}]
+    first, _ = (_make_episode(slug=f"stage-settings-{i}", detail_children=children) for i in range(2))
+
+    output = _run("--limit", "1", "--settings", "config.settings.test")
+
+    continuation = output.split("Continue: python manage.py convert_show_notes ")[1].strip().split()
+    assert continuation[-2:] == ["--settings", "config.settings.test"]
+    assert continuation[:4] == ["--limit", "1", "--after-id", str(first.pk)]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_archive_upper_bound_failure_reports_incomplete_scope():
+    _make_episode(slug="horizon-failure", detail_children=[{"type": "paragraph", "value": SHOWNOTE_HTML}])
+
+    def fail_upper_bound(execute, sql, params, many, context):
+        if sql.startswith("SELECT MAX("):
+            raise OperationalError("synthetic database error")
+        return execute(sql, params, many, context)
+
+    with connection.execute_wrapper(fail_upper_bound), pytest.raises(CommandError) as error:
+        call_command("convert_show_notes", "--apply", stdout=StringIO())
+
+    diagnostic = str(error.value)
+    assert "Episode selection interrupted (OperationalError)." in diagnostic
+    assert "0 episode(s) processed, 0 failed." in diagnostic
+    assert "Remaining episodes in the requested scope were not processed." in diagnostic
+    assert "synthetic database error" not in diagnostic
