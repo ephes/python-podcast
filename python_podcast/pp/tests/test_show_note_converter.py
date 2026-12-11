@@ -33,6 +33,40 @@ def test_heading_followed_by_list_becomes_single_link_list():
 
 
 @pytest.mark.parametrize(
+    ("preserved", "reason"),
+    [
+        ('<li id="reference"><a href="https://example.com/a">A</a></li>', "list item has HTML attributes"),
+        (
+            '<li id="group">Topic<ul><li><a href="https://example.com/a">A</a></li></ul></li>',
+            "list item has HTML attributes",
+        ),
+        (
+            '<li>Topic<ul><li><a href="https://example.com/a">A</a></li>'
+            '<li id="reference"><a href="https://example.com/b">B</a></li></ul></li>',
+            "nested list item has HTML attributes",
+        ),
+        (
+            '<li>Steps<ol><li><a href="https://example.com/a">First</a></li>'
+            '<li><a href="https://example.com/b">Second</a></li></ol></li>',
+            "nested ordered list",
+        ),
+    ],
+)
+def test_preserves_list_item_semantics_between_convertible_siblings(preserved, reason):
+    before = '<li><a href="https://example.com/before">Before</a></li>'
+    after = '<li><a href="https://example.com/after">After</a></li>'
+    conversion = convert_paragraph_html(f"<h3>News</h3><ul>{before}{preserved}{after}</ul>")
+
+    assert _types(conversion) == ["show_note_heading", "show_note_link_list", "paragraph", "show_note_link_list"]
+    assert conversion.blocks[1].value["items"][0]["title"] == "Before"
+    assert conversion.blocks[2].value == f"<ul>{preserved}</ul>"
+    assert conversion.blocks[3].value["items"][0]["title"] == "After"
+    assert len(conversion.warnings) == 1
+    assert "News" in conversion.warnings[0]
+    assert reason in conversion.warnings[0]
+
+
+@pytest.mark.parametrize(
     "item",
     [
         '<li><a href="https://example.com/blank"></a></li>',
@@ -1150,7 +1184,7 @@ def test_visible_space_inside_nested_group_is_preserved(spacer, between, after, 
     assert _types(conversion) == ["show_note_heading", "paragraph"]
     space = BeautifulSoup(spacer, "html.parser").get_text()
     assert conversion.blocks[1].value.count(space) == 1
-    assert conversion.warnings == [f"Ambiguous list item preserved as prose: {reason}"]
+    assert conversion.warnings == [f"News: Ambiguous list item preserved as prose: {reason}"]
 
 
 @pytest.mark.parametrize("trailing", ["&nbsp;", "\N{EM SPACE}"])

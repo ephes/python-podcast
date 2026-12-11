@@ -10,7 +10,7 @@ Design rules (see the conversion spec):
 
 * Split a paragraph by headings (``h1``-``h6``).
 * A standalone ``h3`` heading becomes ``show_note_heading``.
-* An ``h3`` heading immediately followed by a ``ul``/``ol`` becomes a
+* An ``h3`` heading immediately followed by an eligible ``ul`` becomes a
   ``show_note_link_list``.
 * Both show-note templates render ``h3``, so a heading of any other level stays
   original HTML (with a following list) to keep the outline's hierarchy.
@@ -193,7 +193,7 @@ class _Builder:
             return
 
         entries, warnings = parse_link_list(list_tag)
-        self.warnings.extend(warnings)
+        self.warnings.extend(f"{heading_text}: {warning}" for warning in warnings)
 
         if entries is None:
             # The list wrapper or its direct contents must be preserved whole.
@@ -307,9 +307,11 @@ def parse_list_item(li: Tag) -> tuple[dict | None, str | None]:
     """Parse a single ``li`` into a link-item dict or flag it as ambiguous.
 
     A flat ``li`` (one logical line of links) is parsed directly. A ``li`` shaped
-    as a topic label followed by a single nested list of sub-links is flattened
+    as a topic label followed by a single unordered list of sub-links is flattened
     into one item (label -> prefix, sub-links -> main link + extra links).
     """
+    if li.attrs:
+        return None, "list item has HTML attributes"
     if li.find(lambda tag: tag.name == "br" and bool(tag.attrs)) is not None:
         return None, "has a line break with HTML attributes"
 
@@ -397,6 +399,8 @@ def _parse_grouped_item(li: Tag, nested: Tag) -> tuple[dict | None, str | None]:
     that would lose structure (multi-link sub-items, several notes, very large
     groups, deeper nesting) is reported as ambiguous so the caller preserves it.
     """
+    if nested.name == "ol":
+        return None, "nested ordered list needs its numbering"
     if nested.attrs:
         return None, "nested list has HTML attributes"
 
@@ -439,6 +443,8 @@ def _parse_grouped_item(li: Tag, nested: Tag) -> tuple[dict | None, str | None]:
     links: list[dict] = []
     notes: list[tuple[int, str]] = []
     for position, sub in enumerate(sub_items):
+        if sub.attrs:
+            return None, "nested list item has HTML attributes"
         if _direct_nested_list(sub) is not None:
             return None, "nested group is more than two levels deep"
         item, _warning = _parse_flat_item(sub)

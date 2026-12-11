@@ -4,6 +4,10 @@ Changelog
 Unreleased
 ----------
 
+* Shownote conversion preserves list items with HTML attributes, including
+  fragment targets, and groups containing such items or numbered sub-lists.
+  Eligible neighbouring items still convert in order.
+
 * Relock django-cast to develop ``3a59ca70`` (from ``421ce264``): social
   previews and newsletter teasers fall back to the overview text when the
   search description is only whitespace, and line breaks and list items

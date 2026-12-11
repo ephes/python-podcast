@@ -40,11 +40,16 @@ What the command does
   If any link title is blank after whitespace normalization, the whole item
   stays as original HTML with a warning, including when the blank title is on
   an extra link or a nested sub-link. Eligible sibling items still convert.
-* A list item shaped as a *topic label + a nested list of single-link
+* A list item shaped as a *topic label + a nested unordered list of single-link
   sub-items* is flattened into one item: the label becomes the ``prefix``, the
   first sub-link the main link, the rest ``extra_links``, and a lone sub-item
   note the item ``note``. This covers the common ``Django 5.0 -> Release Notes /
   What's new`` shownote shape without nesting.
+  A numbered sub-list keeps the whole topic in HTML so its steps retain
+  their numbering. An HTML attribute on a list item (for example a fragment
+  target such as ``id="install"``) keeps that item in HTML. If the item is
+  inside a group, the whole group stays together. The warning names the
+  section and gives the reason. Eligible siblings still convert in order.
   If text or markup follows the nested list inside the parent item, the group
   stays as original HTML with a warning so the trailing content remains after
   its links. Ordinary whitespace still allows the group to convert.
