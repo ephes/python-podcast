@@ -4,6 +4,11 @@ Changelog
 Unreleased
 ----------
 
+* Add ``just smoke staging|production``: it checks the deployed public pages
+  under the site names. ``docs/deploy.rst`` lists SSH host and site name per
+  host; probes with old or SSH names ended as ``DisallowedHost`` errors in
+  Sentry.
+
 * Shownote conversion preserves list items with HTML attributes, including
   fragment targets, and groups containing such items or numbered sub-lists.
   Eligible neighbouring items still convert in order.

@@ -143,6 +143,24 @@ deploy-staging:
 deploy-production:
     cd "{{OPS_CONTROL}}" && PROJECTS_ROOT="{{PROJECTS_ROOT}}" SOPS_AGE_KEY_FILE="{{SOPS_AGE_KEY_FILE}}" just deploy-one python_podcast production
 
+# Check a deployed host's public pages (staging or production) under the site's own name.
+# The SSH host names (staging.wersdoerfer.de, wersdoerfer.de) are not the site names.
+smoke $host:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    case "$host" in
+        staging) base=https://python-podcast.staging.django-cast.com ;;
+        production) base=https://python-podcast.de ;;
+        *) echo "smoke: host must be staging or production" >&2; exit 2 ;;
+    esac
+    failed=0
+    for path in /show/ /show/feed/podcast/mp3/rss.xml /accounts/login/ /robots.txt /sitemap.xml; do
+        code=$(curl -q -sS -o /dev/null -w '%{http_code}' --max-time 20 "$base$path") || code=000
+        echo "$code $base$path"
+        [ "$code" = 200 ] || failed=1
+    done
+    exit "$failed"
+
 # Help for common issues
 troubleshoot:
     @echo "Common issues and solutions:"

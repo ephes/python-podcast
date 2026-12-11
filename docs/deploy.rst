@@ -34,6 +34,42 @@ and diff first: uncommitted local changes are included in deployment.
 ``PROJECTS_ROOT`` and ``SOPS_AGE_KEY_FILE`` are forwarded, with spaces
 supported.
 
+Hosts and Site Names
+--------------------
+
+The SSH host name is not the site name. Check a deploy under the site name:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Host
+     - SSH (``root@``)
+     - Site
+   * - staging
+     - ``staging.wersdoerfer.de``
+     - ``https://python-podcast.staging.django-cast.com``
+   * - production
+     - ``wersdoerfer.de``
+     - ``https://python-podcast.de``
+
+``staging.python-podcast.de`` and ``staging.wersdoerfer.de`` are old names:
+an old ``django_cast`` Traefik route on staging answers them with 502.
+``ALLOWED_HOSTS`` holds the site name and ``localhost`` (ops-control
+``python_podcast_django_allowed_hosts``). A request sent straight to the app
+port with one of the two old names as ``Host``, or without its own ``Host``
+header (curl then sends ``127.0.0.1:<port>``), fails with ``DisallowedHost``
+and reaches Sentry as an error; through Traefik the old names get its 502.
+A probe on the host itself sets the site name as ``Host`` header and
+``X-Forwarded-Proto: https``, as Traefik does.
+
+After a deploy, check the public pages with::
+
+    just smoke staging      # or: just smoke production
+
+It requests ``/show/``, the MP3 podcast feed, ``/accounts/login/``,
+``robots.txt`` and ``sitemap.xml`` under the site name and fails unless each
+answers 200.
+
 Ops-control Prerequisites
 -------------------------
 

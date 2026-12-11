@@ -85,5 +85,71 @@ class DeployRecipeTests(unittest.TestCase):
             self.assertNotIn(retired, justfile)
 
 
+class SmokeRecipeTests(unittest.TestCase):
+    """``just smoke`` probes the site names, never the SSH host names."""
+
+    PATHS = ["/show/", "/show/feed/podcast/mp3/rss.xml", "/accounts/login/", "/robots.txt", "/sitemap.xml"]
+
+    def run_smoke(self, host, failing_url=None):
+        real_just = shutil.which("just")
+        if real_just is None:
+            self.skipTest("just is required for the smoke recipe tests")
+        repo = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            curl = bin_dir / "curl"
+            curl.write_text(
+                "#!/usr/bin/env python3\n"
+                "import os, sys\n"
+                "if sys.argv[1] != '-q': sys.exit(99)  # ~/.curlrc must not apply\n"
+                "url = sys.argv[-1]\n"
+                "with open(os.environ['RECORD'], 'a') as fh: fh.write(url + '\\n')\n"
+                "sys.stdout.write('503' if url == os.environ.get('FAILING_URL') else '200')\n"
+            )
+            curl.chmod(0o755)
+            record = root / "urls"
+            record.touch()
+            env = os.environ.copy()
+            env.update(PATH=str(bin_dir) + os.pathsep + env["PATH"], RECORD=str(record))
+            if failing_url:
+                env["FAILING_URL"] = failing_url
+            result = subprocess.run(
+                [real_just, "--justfile", str(repo / "justfile"), "smoke", host],
+                cwd=root,
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            return result, record.read_text().split()
+
+    def test_site_names(self):
+        sites = {
+            "staging": "https://python-podcast.staging.django-cast.com",
+            "production": "https://python-podcast.de",
+        }
+        for host, base in sites.items():
+            with self.subTest(host=host):
+                result, urls = self.run_smoke(host)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(urls, [base + path for path in self.PATHS])
+                self.assertNotIn("wersdoerfer.de", result.stdout)
+
+    def test_failing_page(self):
+        url = "https://python-podcast.staging.django-cast.com/robots.txt"
+        result, urls = self.run_smoke("staging", failing_url=url)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"503 {url}", result.stdout)
+        # Every page is still checked after a failure.
+        self.assertEqual(len(urls), len(self.PATHS))
+
+    def test_unknown_host(self):
+        result, urls = self.run_smoke("staging.wersdoerfer.de")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("host must be staging or production", result.stderr)
+        self.assertEqual(urls, [])
+
+
 if __name__ == "__main__":
     unittest.main()
