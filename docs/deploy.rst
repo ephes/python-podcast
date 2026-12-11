@@ -136,6 +136,30 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-11 Shownote list semantics
+---------------------------------
+
+``69fcafa`` keeps shownote list items with HTML attributes (for example a
+fragment target) and numbered sub-lists as original HTML during
+``convert_show_notes``; eligible neighbouring items still convert, and the
+warning names the section. No migration, settings or ``.env`` change. Local
+gates: pre-commit hooks on the changed files,
+``python_podcast/pp/tests/test_show_note_converter.py`` and
+``test_convert_show_notes_command.py`` on a local PostgreSQL (230 passed).
+
+Deployed ``69fcafa`` on 2026-12-11 to staging and then production with ``just
+deploy-one python_podcast <host>`` from ops-control ``cdb464d8``, with
+``PROJECTS_ROOT`` at a clean worktree of ``69fcafa``. Production already ran
+the django-cast relock ``3a59ca70`` (``3abf3ab``); staging was still on
+``421ce264`` and received it with this deploy (``cast.0098``, help text
+only). Both ``pyinfra-check`` plans changed only the source sync and the steps
+it triggers. No open database tasks before either restart. Verified on both
+hosts: the deployed ``converter.py`` has the sha256 of the worktree, web and
+worker are active with ``NRestarts=0``, the journal holds no warning since the
+deploy and ``/show/`` answers 200. A converter probe on each host (heading,
+plain item, item with ``id``, numbered sub-list) kept the ``id`` once and both
+numbered steps in one HTML paragraph, with two warnings naming the section.
+
 2026-12-11 Enclosure size verification
 --------------------------------------
 
