@@ -4,6 +4,15 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to develop ``3a59ca70`` (from ``421ce264``): social
+  previews and newsletter teasers fall back to the overview text when the
+  search description is only whitespace, and line breaks and list items
+  separate words in the teaser. The relock also brings the develop commits
+  since ``421ce264``: ``cast.0098`` (help text only), the media backup,
+  restore, sizes and stale command options, feed check guidance in the
+  episode editor, chapter links and images in chapter feeds, localized player
+  and gallery texts and ``sync_renditions`` keeping shared files.
+
 * ``podcast_feed_check --verify-enclosure-sizes`` compares cached feed lengths
   with storage metadata and reports stale lengths and missing audio objects.
 
