@@ -4,6 +4,9 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to ``b55e2c98`` so the podcast pipeline can create
+  missing guests through the editor API before crediting them in a draft.
+
 * Relock django-cast to ``580c9c95`` so the diarization check no longer
   blocks the MP3 upload. Use per-user file locks on production and staging
   to allow immediate retries after interrupted audio or video processing.

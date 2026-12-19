@@ -32,3 +32,19 @@ def test_existing_token_header_still_authenticates_cast_api():
 
     assert anonymous.status_code in (401, 403)
     assert authenticated.status_code == 200
+
+
+@pytest.mark.django_db
+def test_editor_token_can_create_and_reuse_a_contributor():
+    user = UserFactory(is_staff=True, is_superuser=True)
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Token {Token.objects.create(user=user).key}")
+    url = reverse("cast:api:editor_contributors")
+    payload = {"display_name": "Guest Example", "slug": "guest-example", "default_role": "guest"}
+
+    created = client.post(url, payload, format="json")
+    assert created.status_code == 201
+    assert client.get(url, {"slug": payload["slug"]}).json()["results"] == [created.json()]
+    retry = client.post(url, {**payload, "display_name": "Different"}, format="json")
+    assert retry.status_code == 200
+    assert retry.json() == created.json()

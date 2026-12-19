@@ -116,6 +116,22 @@ chromium`` and run ``just test-e2e``. Before deploying, also check the new froze
 environment with production settings and ``migrate --plan`` against PostgreSQL,
 and retain a fresh database backup and the previous commit/lock for rollback.
 
+Editor contributor creation
+---------------------------
+
+The django-cast update from ``580c9c95`` to ``b55e2c98`` adds
+``POST /api/editor/contributors/`` without a schema or settings change.
+The pipeline's editor needs Wagtail admin access and ``cast.add_contributor``
+to create a missing speaker. Scoped tokens also need ``write``. Existing
+contributors can still be assigned without the add permission.
+
+For a live check, use a unique synthetic slug and display name. Verify the
+filtered list is empty before posting, require HTTP 201 and confirm the new
+ID with a second filtered GET. Remove only the unused test snippet matching
+that ID, slug and name through the site management shell, then confirm the
+filtered list is empty again. No episode or audio request is necessary.
+To roll back, redeploy the previous lockfile. Existing snippets remain usable.
+
 Editor audio uploads
 --------------------
 
