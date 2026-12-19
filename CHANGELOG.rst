@@ -4,6 +4,9 @@ Changelog
 Unreleased
 ----------
 
+* Update cast-bootstrap5 to ``3f19527e`` to keep long episode titles,
+  comments and embedded videos within the page on narrow screens.
+
 * Relock django-cast to ``b55e2c98`` so the podcast pipeline can create
   missing guests through the editor API before crediting them in a draft.
 

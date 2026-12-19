@@ -45,6 +45,10 @@ and its episodes use the show's ``noindex`` setting for their robots directive.
 Follow-up list pages, transcripts (also in the default ``bootstrap5`` theme)
 and ``/sitemap.xml`` are described in ``docs/seo.rst``.
 
+On narrow screens the default ``bootstrap5`` theme wraps long words and links
+in episode titles, shownotes and comments. Embedded video frames in rich
+text shrink to fit the column. Existing episodes need no edits.
+
 Basic Commands
 --------------
 
