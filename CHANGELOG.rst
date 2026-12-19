@@ -4,6 +4,10 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to ``580c9c95`` so the diarization check no longer
+  blocks the MP3 upload. Use per-user file locks on production and staging
+  to allow immediate retries after interrupted audio or video processing.
+
 * Add ``just smoke staging|production``: it checks the deployed public pages
   under the site names. ``docs/deploy.rst`` lists SSH host and site name per
   host; probes with old or SSH names ended as ``DisallowedHost`` errors in

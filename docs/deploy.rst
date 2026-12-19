@@ -116,6 +116,29 @@ chromium`` and run ``just test-e2e``. Before deploying, also check the new froze
 environment with production settings and ``migrate --plan`` against PostgreSQL,
 and retain a fresh database backup and the previous commit/lock for rollback.
 
+Editor audio uploads
+--------------------
+
+The pipeline checks diarization support by posting the collection and mode
+without a file to ``/api/editor/media/audios/``. The expected response is
+HTTP 400 with a missing-file error. Since the November upgrade, this probe
+could consume a two-hour cache lease, causing the MP3 request to receive
+HTTP 429 while still sending data. django-cast ``580c9c95`` checks for the
+file before taking a lock.
+
+Production and staging each run on a single host. The workers on each host
+share ``CAST_MEDIA_UPLOAD_LOCK_DIR`` under ``DJANGO_CACHE_LOCATION/upload-locks``.
+The OS releases the per-user lock when processing finishes or the worker
+exits. Leave the empty files in place. A 429 indicates concurrent audio or
+video processing. After an interrupted response, check the audio list before
+retrying to avoid duplicate uploads. Revisit locking before distributing
+workers across hosts.
+
+This relock from ``3a59ca70`` also brings the intervening gallery, transcript,
+disk-backed video upload and media maintenance changes. No migration or
+environment change is needed. Roll back by redeploying ``2fa1d6e`` with its
+previous lockfile when uploads are idle.
+
 Podcast Feed Check
 ------------------
 

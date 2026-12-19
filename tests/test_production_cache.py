@@ -32,17 +32,35 @@ DUMMY_PRODUCTION_ENV = {
 # so the test sees where the entries land and not only the settings dict.
 PROBE = """
 import json
+from types import SimpleNamespace
 import django
 from django.conf import settings
 from django.core.cache import caches
 
 django.setup()
 from wagtail.images.models import Rendition
+from cast.media_ingest import MediaUploadInProgress, upload_lock
+
+user = SimpleNamespace(pk=42)
+try:
+    with upload_lock(user):
+        try:
+            with upload_lock(user):
+                raise AssertionError("parallel media upload admitted")
+        except MediaUploadInProgress:
+            pass
+        raise ConnectionAbortedError
+except ConnectionAbortedError:
+    pass
+with upload_lock(user):
+    pass
+
 
 caches["default"].set("probe-default", 1)
 Rendition.cache_backend.set("probe-rendition", 1)
 print(json.dumps({
     "caches": settings.CACHES,
+    "upload_locks": settings.CAST_MEDIA_UPLOAD_LOCK_DIR,
     "rendition_backend_is_renditions": Rendition.cache_backend is caches["renditions"],
 }))
 """
@@ -78,6 +96,7 @@ def test_production_caches_are_sized_and_keep_renditions_apart(tmp_path):
     assert caches["default"]["LOCATION"] == str(cache_location)
     assert caches["renditions"]["LOCATION"] == str(cache_location / "renditions")
 
+    assert probe["upload_locks"] == str(cache_location / "upload-locks")
     assert probe["rendition_backend_is_renditions"] is True
     assert len(list(cache_location.glob("*.djcache"))) == 1
     assert len(list((cache_location / "renditions").glob("*.djcache"))) == 1

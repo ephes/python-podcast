@@ -42,8 +42,8 @@ DATABASES["default"]["CONN_HEALTH_CHECKS"] = True  # noqa F405
 # CACHES
 # ------------------------------------------------------------------------------
 # The default cache holds short-lived data that must not be culled early: the
-# rate-limit counters of allauth, the comment throttle and the upload admission
-# of django-cast, its feed responses and code-block HTML. Django's default of
+# rate-limit counters of allauth, the comment throttle of django-cast,
+# its feed responses and code-block HTML. Django's default of
 # 300 entries made every cull (a random third of the files) drop live
 # counters, so it keeps 10,000 entries as homepage does. Wagtail renditions
 # get their own alias and directory: page views create one entry per image and
@@ -64,6 +64,10 @@ CACHES = {
         "OPTIONS": {"MAX_ENTRIES": 10000},
     },
 }
+
+# All workers share one host. Keep per-user audio/video locks only while
+# processing the upload so a failed attempt can be retried immediately.
+CAST_MEDIA_UPLOAD_LOCK_DIR = str(Path(env("DJANGO_CACHE_LOCATION")) / "upload-locks")
 
 # django-indieweb rate-limit client keys. Traefik is the only reverse proxy and
 # appends the client address, so the last X-Forwarded-For entry is the client;
