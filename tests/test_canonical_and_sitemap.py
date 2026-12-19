@@ -159,14 +159,14 @@ def test_transcript_without_episode_stays_out_of_the_index(client, theme, episod
 
 
 @THEMES
-def test_transcript_of_noindex_show_is_noindex(client, show, episode_with_transcript):
+def test_transcript_of_noindex_show_is_noindex(client, theme, show, episode_with_transcript):
     show.noindex = True
     show.save_revision().publish()
 
     response = client.get("/show/folge/transcript/")
 
     assert canonicals(response) == ["http://testserver/show/folge/transcript/"]
-    assert robots(response) == ["noindex, follow"]
+    assert robots(response) == (["noindex"] if theme == "bootstrap5" else ["noindex, follow"])
 
 
 def sitemap_locations(client):

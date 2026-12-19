@@ -143,6 +143,9 @@ Robots directive
 A show's ``noindex`` setting (Wagtail's Promote tab) applies to the show,
 its posts and episodes and their transcripts. ``pp`` writes ``index, follow``
 on indexable pages, ``bootstrap5`` writes no robots tag there.
+For an episode transcript of a show marked ``noindex``, the Bootstrap
+theme supplies the single ``noindex`` tag. The ``pp`` theme writes
+``noindex, follow``. Both allow crawlers to follow links.
 
 Sitemap
 -------
