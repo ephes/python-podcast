@@ -17,6 +17,12 @@ Unreleased
   of the site's address because ``WAGTAILADMIN_BASE_URL`` held the admin path.
   The path is now ``CMS_URL``, and staging links to staging.
 
+* Relock django-cast to ``b8170ee0``: drafts of an episode survive a deleted
+  contributor or link, removing a link that is in use shows a message instead
+  of HTTP 500, a GIF image no longer breaks its page and feed, the editor API
+  keeps the gallery layout, and the audio search finds tags and subtitles. No
+  migration; the deploy rebuilds the search index.
+
 * Relock django-cast to ``abf84bf6``: while the missing image sizes of an
   episode are created, each original is loaded from S3 once instead of once
   per size. No migration.
