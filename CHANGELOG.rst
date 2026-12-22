@@ -4,6 +4,13 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to ``a01faab0``: an invisible control character in one
+  episode no longer breaks the whole feed. "Generate again" really transcribes
+  again instead of returning the old text. Changes to a draft through the
+  editor API reach the transcript workflow (glossary, guest name), and values
+  that are too long are answered with the name of the field. Audio files with
+  two chapters at the same start time can be uploaded. No migration.
+
 * Relock cast-bootstrap5 to ``69e65dd`` and django-cast to ``744f42cc``. A
   search without results keeps the chosen month, category and tag for the next
   search. In the Bootstrap 5 theme the picture gallery opens again after paging
