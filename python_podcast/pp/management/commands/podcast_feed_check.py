@@ -8,10 +8,8 @@ and episode:
   audio feed and as ``"duration": null`` in the player,
 * per audio format, an enclosure without URL or with a size of 0 (or a file the
   storage cannot read), which renders as ``length="0"``,
-* an empty ``<itunes:author>``: the podcast's author, and per podcast the
-  episodes whose item author renders empty (django-cast renders the owner's
-  full name; its default feed repository rebuilds the owner from the username
-  alone, so there every item author is empty),
+* an empty podcast author (``<itunes:author>`` of the channel; django-cast also
+  uses it for every episode whose owner has no full name),
 * the podcast's iTunes artwork: missing, not JPEG or PNG, or not a square of
   1400 to 3000 pixels (Apple's requirements; format and size come from the
   image header; --deep-artwork also decodes the pixels),
@@ -38,12 +36,10 @@ from dataclasses import dataclass
 from io import BytesIO
 from typing import Any, BinaryIO
 
-from cast import appsettings as cast_settings
 from cast.blog_index import public_posts
 from cast.feeds import rotate_feed_cache_generation
 from cast.models import Audio, Episode, Podcast
 from cast.models.itunes import ItunesArtWork
-from django.contrib.auth import get_user_model
 from django.core.files.storage import Storage
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -298,7 +294,6 @@ class Command(BaseCommand):
             if options["fill_missing_durations"]:
                 problems += self.fill_missing_durations(episodes, apply=options["apply"])
             problems += self.check_podcast(podcast, deep_artwork=options["deep_artwork"])
-            problems += self.check_item_authors(podcast, episodes)
             for episode in episodes:
                 problems += self.check_episode(podcast, episode, verified)
 
@@ -316,7 +311,7 @@ class Command(BaseCommand):
             public_posts(Episode.objects.live())
             .descendant_of(podcast)
             .filter(podcast_audio__isnull=False)
-            .select_related("podcast_audio", "owner")
+            .select_related("podcast_audio")
             .order_by("-visible_date", "-pk")
         )
 
@@ -344,33 +339,6 @@ class Command(BaseCommand):
         if message:
             problems.append(Problem(where, message))
         return problems
-
-    @staticmethod
-    def check_item_authors(podcast: Podcast, episodes: list[Episode]) -> list[Problem]:
-        """One problem per podcast for the episodes whose ``<itunes:author>`` renders empty."""
-        rebuilt_from_username = cast_settings.CAST_REPOSITORY == "default"
-        empty = []
-        for episode in episodes:
-            owner = episode.owner
-            if owner is not None and rebuilt_from_username:
-                # What the default feed repository renders (cast.models.repository.contexts).
-                owner = get_user_model()(username=owner.username)
-            if owner is None or not owner.get_full_name().strip():
-                empty.append(episode.slug)
-        if not empty:
-            return []
-        reason = (
-            "django-cast's default feed repository keeps only the owner's username"
-            if rebuilt_from_username
-            else "owner missing or without first and last name"
-        )
-        examples = ", ".join(empty[:3]) + (", ..." if len(empty) > 3 else "")
-        return [
-            Problem(
-                f"podcast {podcast.slug}",
-                f"item itunes:author is empty in {len(empty)} of {len(episodes)} episodes ({reason}): {examples}",
-            )
-        ]
 
     def check_episode(self, podcast: Podcast, episode: Episode, verified: SizeResults | None) -> list[Problem]:
         where = f"episode {podcast.slug}/{episode.slug}"

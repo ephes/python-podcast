@@ -171,10 +171,10 @@ Podcast Feed Check
 duration fill skip all others) and reports, per podcast and episode, a missing
 duration (empty ``itunes:duration`` in every audio feed and ``"duration":
 null`` in the player), enclosures without URL or with a size of 0, an empty
-podcast author, item authors that render empty (django-cast renders the episode
-owner's full name, but its default feed repository, used here, keeps only the
-username, so every item author is empty until django-cast fixes that), iTunes artwork that is missing, not JPEG/PNG
-or not a square of 1400 to 3000 pixels, and episodes without any cover image.
+podcast author (django-cast also uses it as the item author of every episode,
+because its default feed repository, used here, keeps only the owner's
+username), iTunes artwork that is missing, not JPEG/PNG or not a square of
+1400 to 3000 pixels, and episodes without any cover image.
 By default it checks every public, live podcast and exits non-zero on problems.
 The check is read-only unless you pass ``--fill-missing-durations --apply``.
 For a single show, use ``--podcast SLUG`` or ``--podcast-id ID``. If several

@@ -50,9 +50,6 @@ def make_audio(owner, *, duration=timedelta(minutes=61), formats=("mp3", "m4a"),
 
 @pytest.fixture
 def show(db, monkeypatch, settings):
-    # Most tests check data, not django-cast's default feed repository, which
-    # renders every item author empty (test_default_repository_...).
-    settings.CAST_REPOSITORY = "django"
     monkeypatch.setattr(DjangoViteAssetLoader, "generate_vite_asset", lambda *args, **kwargs: "")
     monkeypatch.setattr(DjangoViteAssetLoader, "generate_vite_ws_client", lambda *args, **kwargs: "")
     Locale.objects.get_or_create(language_code=get_supported_content_language_variant(settings.LANGUAGE_CODE))
@@ -245,22 +242,16 @@ def test_apply_reports_a_storage_error_of_the_probe_and_continues(show):
     assert error.endswith("3 problem(s).")
 
 
-def test_default_repository_renders_every_item_author_empty(show, client, settings):
-    settings.CAST_REPOSITORY = "default"
+def test_item_authors_fall_back_to_the_podcast_author(show, client):
+    # The default feed repository knows the owner's username only, not the name.
     for number in range(1, 5):
         add_episode(show, f"pp-{number}", make_audio(show.owner))
 
-    out, error = run_failing()
-
-    assert (
-        "podcast show: item itunes:author is empty in 4 of 4 episodes "
-        "(django-cast's default feed repository keeps only the owner's username): pp-4, pp-3, pp-2, ..."
-    ) in out
-    assert error.endswith("1 problem(s).")
+    assert "no problems" in run()
     # The feed the check mirrors.
     feed = ElementTree.fromstring(client.get("/show/feed/podcast/mp3/rss.xml").content)
     authors = [item.findtext("{http://www.itunes.com/dtds/podcast-1.0.dtd}author") for item in feed.iter("item")]
-    assert authors == [""] * 4
+    assert authors == ["Jochen"] * 4
 
 
 def test_apply_requires_fill_missing_durations(show):
@@ -367,19 +358,15 @@ def test_empty_authors_artwork_and_cover_are_reported(show):
     show.itunes_artwork = artwork("cover.webp", image_format="WEBP")
     show.cover_image = None
     show.save()
-    add_episode(show, "pp-1", make_audio(show.owner), owner=UserFactory(username="nameless"))
+    add_episode(show, "pp-1", make_audio(show.owner))
 
     out, error = run_failing()
 
     assert "podcast show: author is empty (channel itunes:author)" in out
     assert "podcast show: iTunes artwork cast_images/itunes_artwork/cover" in out
     assert ".webp is not JPEG/PNG" in out
-    assert (
-        "podcast show: item itunes:author is empty in 1 of 1 episodes "
-        "(owner missing or without first and last name): pp-1"
-    ) in out
     assert "episode show/pp-1: no cover image (neither episode nor podcast)" in out
-    assert error.endswith("4 problem(s).")
+    assert error.endswith("3 problem(s).")
 
 
 @pytest.mark.parametrize(
