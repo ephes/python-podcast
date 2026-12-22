@@ -4,6 +4,11 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to ``3134014e``. Feeds no longer join the words before and
+  after a line break, and code blocks keep their lines. The rest is a
+  restructuring inside django-cast; pages, transcripts and the API stay the
+  same. No migration.
+
 * Going back to a page after following a jump link on it ("Skip to content",
   links within the show notes) shows that page again. Before, only the address
   changed and the content of the later page stayed. Playback continues.
