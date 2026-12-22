@@ -2157,6 +2157,9 @@ appears under Tasks Database Backend in Django admin, can leave the mention
 ``pending``, and is not retried automatically. Re-submitting the source/target
 pair queues it again.
 
+A mention set to ``spam`` in the Django admin stays spam whatever a later
+submission or check finds. To accept it again, set another status in the admin.
+
 ``INDIEWEB_RATE_LIMITS`` permits 60 receiving requests per client address and
 HTTP method in a fixed 300-second window; excess requests get ``429`` with
 ``Retry-After`` and enqueue nothing. Production's existing

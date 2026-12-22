@@ -186,6 +186,56 @@ def test_worker_claims_and_finishes_independent_mentions(client, monkeypatch, se
         assert calls == {bad_source: 1, SOURCE: 1}, "terminal tasks must not execute again"
 
 
+@pytest.fixture
+def receive(client, monkeypatch, settings, run_worker):
+    """Send the mention and let the worker read this HTML as the source page."""
+    # The worker command checks its default backend while it parses arguments.
+    settings.TASKS = {**settings.TASKS, "default": {"BACKEND": "django_tasks_db.DatabaseBackend"}}
+
+    def run(html: bytes) -> Webmention:
+        # Without a charset in the header, as many small sites send their pages.
+        response = httpx.Response(200, headers={"content-type": "text/html"}, content=html)
+        with httpx.Client(transport=httpx.MockTransport(lambda request: response)) as transport:
+            monkeypatch.setattr(
+                webmention_tasks, "process_queued_webmention", partial(process_queued_webmention, client=transport)
+            )
+            assert post_webmention(client).status_code == 202
+            run_worker()
+        return Webmention.objects.get(source_url=SOURCE)
+
+    return run
+
+
+@pytest.mark.django_db(transaction=True)
+def test_mention_marked_as_spam_in_the_admin_stays_spam_when_sent_again(admin_client, receive):
+    page = f'<a href="{TARGET}">a mention</a>'.encode()
+    mention = receive(page)
+    assert mention.status == "verified"
+
+    url = reverse("admin:indieweb_webmention_change", args=[mention.pk])
+    form = admin_client.get(url).context["adminform"].form
+    data = {name: "" if (value := form[name].value()) is None else value for name in form.fields}
+    assert admin_client.post(url, {**data, "status": "spam"}).status_code == 302
+    mention.refresh_from_db()
+    assert mention.status == "spam"
+
+    mention = receive(page)
+    assert (mention.status, mention.verified_at) == ("spam", None)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_mention_keeps_umlauts_of_a_page_that_names_its_encoding_only_in_html(receive):
+    page = (
+        '<html><head><meta charset="iso-8859-1"></head><body><article class="h-entry">'
+        f'<a class="u-in-reply-to" href="{TARGET}">episode</a>'
+        '<a class="p-author h-card" href="https://remote.example/">Jörg Müller</a>'
+        '<p class="e-content">Schöne Grüße</p></article></body></html>'
+    )
+    mention = receive(page.encode("iso-8859-1"))
+
+    assert (mention.status, mention.author_name, mention.content) == ("verified", "Jörg Müller", "Schöne Grüße")
+
+
 @pytest.mark.django_db
 def test_requests_over_the_limit_are_rejected(client, no_remote_fetch, settings):
     settings.INDIEWEB_RATE_LIMITS = {"webmention": {"limit": 2, "window": 300}}

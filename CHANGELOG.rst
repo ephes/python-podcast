@@ -4,6 +4,14 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-indieweb to ``7d5e999``: a Webmention set to spam in the Django
+  admin stays spam when its source sends it again; before, it became verified
+  once more. Names and text from pages that state their encoding only in the
+  HTML (ISO-8859-1, Windows-1252) keep their umlauts; mentions already stored
+  are not changed. The other changes concern Micropub and sending Webmentions,
+  which this site does not use, an oversized fetch timeout setting, which this
+  site does not set, and a restructuring inside django-indieweb. No migration.
+
 * Going back from an episode to page 2 (or later) of the episode list shows that
   list page again and playback continues. Before, only the address changed: the
   episode stayed on screen and a playing episode stopped.
