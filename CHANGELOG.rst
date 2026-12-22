@@ -4,6 +4,16 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to ``f575221d``. The podcast feeds offer the transparent
+  original of the show's cover as ``podcast:image`` with ``purpose="artwork"``, so
+  that apps such as Delve show it on their own light or dark background.
+  ``itunes:image`` and ``<image><url>`` stay the JPEG that Apple Podcasts requires.
+  Migration ``cast.0101`` adds a column, and ``cast.0102`` stores a copy of
+  existing transparent artwork in the media bucket. The previous version runs on
+  the new schema, but it cannot create iTunes artwork there. If it replaced the
+  image of existing artwork, save that artwork once more after upgrading again;
+  otherwise the feeds keep the transparent copy of the former image.
+
 * Error mails to the admins no longer contain the client address, cookies, headers
   with credentials, form data, the query string or the user. They still name the
   time, page, view, browser and the type and traceback of the error; the error
