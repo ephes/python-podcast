@@ -4,6 +4,12 @@ Changelog
 Unreleased
 ----------
 
+* Error mails to the admins no longer contain the client address, cookies, headers
+  with credentials, form data, the query string or the user. They still name the
+  time, page, view, browser and the type and traceback of the error; the error
+  message itself is in Sentry and in the server log (``docs/deploy.rst``, "Error
+  Mails"). The recipients stay the same. No migration.
+
 * Relock django-cast to ``47a0b010``. Quotes and lists sent to the editor API as
   Markdown keep their form; ``> Text`` was stored as an empty quote and an ordinary
   paragraph. Stored posts are not changed. No migration.
