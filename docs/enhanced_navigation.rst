@@ -80,7 +80,8 @@ Other navigation owners
 
 An htmx request or swap targeting the content region (including an ancestor or
 child) invalidates and aborts pending enhanced navigation. htmx history restores
-and non-cast popstate entries also invalidate it. Late responses and old
+and popstate entries this script does not load (see "Back and forward") also
+invalidate it. Late responses and old
 deadlines cannot overwrite that owner's DOM or address bar. Unrelated htmx
 targets, already-cancelled events and explicit non-swaps (``shouldSwap=false``)
 do not cancel enhanced navigation; our synchronous swaps do not emit
@@ -143,6 +144,13 @@ entry, forward entries kept), so the address bar and relative links such as
 origin falls back to a full navigation, as above. A full-load fallback to the
 exact active history URL forces a document reload, including when that URL
 contains a fragment.
+
+A same-page fragment link ("Skip to content", a jump link in the show notes)
+makes the browser add a history entry without any state. Back/forward to such an
+entry loads its page the same way when another page is displayed; the script
+remembers the address of the displayed page for this comparison and updates it
+when htmx paginates or restores. When the entry belongs to the displayed page,
+nothing is loaded and the browser only scrolls.
 
 Playback actions and deferred transitions
 -----------------------------------------
@@ -286,6 +294,13 @@ Playwright harness of the other browser tests, need no database content and run
 in CI in the ``dock-transitions`` job. The exact isolated local command is::
 
     uv run --locked pytest -p no:django -p no:sugar -o addopts='' -m e2e tests/e2e/test_dock_transitions.py tests/e2e/test_enhanced_navigation.py
+
+CI runs Chromium. Add ``--browser webkit`` (after ``playwright install webkit``)
+to check Safari's engine after changing history handling. Known failures there:
+the ``superseded`` and ``retires_pending_page`` cases (Playwright's second click
+arrives after the fixture's 600 ms deadline) and
+``test_destination_base_precedes_connection_and_media_requests`` (WebKit
+resolves a relative ``<img>`` address before the swap moves the base).
 
 ``tests/test_navigation_runtime.py`` additionally runs a small Node transport
 oracle when Node is installed. It checks streaming rejection and generation

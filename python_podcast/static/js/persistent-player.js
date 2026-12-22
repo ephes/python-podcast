@@ -1002,6 +1002,13 @@
 
   var navToken = 0;
   var pendingNavigation = null;
+  // Address of the page the swap target shows. After back/forward the address
+  // bar is already at the destination while the old content is still in place.
+  var displayedUrl = window.location.href;
+
+  function rememberDisplayedUrl() {
+    displayedUrl = window.location.href;
+  }
 
   // Clear the old deadline and relinquish ownership before abort dispatches
   // synchronous listeners. Callers advance navToken before cancelling.
@@ -1259,6 +1266,7 @@
           // and relative links match the displayed page.
           window.history.replaceState(window.history.state, "", finalUrl);
         }
+        rememberDisplayedUrl();
         // Set the destination base before any connectedCallback or media load.
         // Retire htmx-owned polling/extensions/listeners: a synchronous "delete"
         // swap runs htmx's element cleanup (htmx:beforeCleanupElement) before
@@ -1312,12 +1320,17 @@
   }
 
   function onPopState(event) {
-    // Only handle history entries WE created (enhanced navigation marks them
+    // Handle the history entries WE created (enhanced navigation marks them
     // with {castNav: true}, including the initial replaceState). Entries created
-    // by htmx (e.g. list pagination) or by a normal full load are left to their
-    // own handler, so we never compete with htmx's history restoration. The
+    // by htmx (e.g. list pagination) are left to their own handler, so we never
+    // compete with htmx's history restoration. An entry without any state is the
+    // browser's own, made by a same-page fragment link: nobody else loads its
+    // page, so do it here unless that page is still the displayed one. The
     // persistent player region is never touched, so audio keeps advancing.
-    if (!event.state || event.state.castNav !== true) {
+    var ours = event.state
+      ? event.state.castNav === true
+      : !sameUrlIgnoringHash(displayedUrl, window.location.href);
+    if (!ours) {
       invalidateNavigation();
       return;
     }
@@ -1401,6 +1414,10 @@
     document.body.addEventListener("htmx:beforeRequest", onExternalSwap);
     document.body.addEventListener("htmx:beforeSwap", onExternalSwap);
     document.body.addEventListener("htmx:historyRestore", invalidateNavigation);
+    // htmx moves the address (list pagination) or restores a page itself.
+    document.body.addEventListener("htmx:pushedIntoHistory", rememberDisplayedUrl);
+    document.body.addEventListener("htmx:replacedInHistory", rememberDisplayedUrl);
+    document.body.addEventListener("htmx:historyRestore", rememberDisplayedUrl);
     // Seed the initial history entry so the first back lands here cleanly.
     if (window.history.state == null) {
       window.history.replaceState({ castNav: true }, "", window.location.href);

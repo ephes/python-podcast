@@ -476,3 +476,24 @@ def test_about_page_has_a_description_in_the_react_layout(client, site_root):
 
     descriptions = [tag["content"] for tag in soup.head.select('meta[name="description"]')]
     assert len(descriptions) == 1 and descriptions[0].startswith("Das sind Jochen & Dominik")
+
+
+@pytest.mark.django_db
+def test_pp_filter_form_keeps_date_and_ordering_for_the_next_submit(client, site_root):
+    show, owner = add_show(site_root)
+    show.add_child(instance=Episode(title="Folge", slug="folge", owner=owner))
+    query = {"search": "", "date_after": "2020-01-02", "date_before": "2099-03-04", "o": "-visible_date"}
+
+    def submitted(params):
+        """What the browser would send for the form on the page of these filters."""
+        soup, _ = parse(client.get("/show/", params))
+        form = soup.select_one('form[method="get"]:has([name="o"])')
+        fields = {field["name"]: field.get("value", "") for field in form.select("input[name]")}
+        options = form.select('select[name="o"] option')
+        chosen = [option for option in options if option.has_attr("selected")] or options[:1]
+        assert len(chosen) == 1
+        return {name: fields[name] for name in ("search", "date_after", "date_before")} | {"o": chosen[0]["value"]}
+
+    assert submitted(query) == query
+    assert submitted(query | {"o": "visible_date"}) == query | {"o": "visible_date"}
+    assert submitted({}) == {"search": "", "date_after": "", "date_before": "", "o": ""}

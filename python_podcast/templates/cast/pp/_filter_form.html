@@ -6,8 +6,8 @@
   </p>
   <p>
     <label>Date:</label>
-    <input type="date" name="date_after" placeholder="YYYY/MM/DD" id="id_date_0">
-    -<input type="date" name="date_before" placeholder="YYYY/MM/DD" id="id_date_1">
+    <input type="date" name="date_after" value="{{ form.date.value.0|default_if_none:"" }}" placeholder="YYYY/MM/DD" id="id_date_0">
+    -<input type="date" name="date_before" value="{{ form.date.value.1|default_if_none:"" }}" placeholder="YYYY/MM/DD" id="id_date_1">
   </p>
   <p>
     {{ form.date_facets.errors }}
@@ -17,9 +17,9 @@
   <p>
     <label for="id_o">Ordering:</label>
     <select name="o" id="id_o">
-      <option value="" selected="">---------</option>
-      <option value="visible_date">Date</option>
-      <option value="-visible_date">Date (descending)</option>
+      <option value="">---------</option>
+      <option value="visible_date"{% if "visible_date" in form.o.value %} selected{% endif %}>Date</option>
+      <option value="-visible_date"{% if "-visible_date" in form.o.value %} selected{% endif %}>Date (descending)</option>
     </select>
   </p>
   <button type="submit">Filter</button>

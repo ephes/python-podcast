@@ -4,6 +4,13 @@ Changelog
 Unreleased
 ----------
 
+* Going back to a page after following a jump link on it ("Skip to content",
+  links within the show notes) shows that page again. Before, only the address
+  changed and the content of the later page stayed. Playback continues.
+
+* The filter form of the ``pp`` theme keeps the chosen dates and the ordering,
+  so filtering again with another search term no longer drops them.
+
 * Relock django-cast to ``a01faab0``: an invisible control character in one
   episode no longer breaks the whole feed. "Generate again" really transcribes
   again instead of returning the old text. Changes to a draft through the

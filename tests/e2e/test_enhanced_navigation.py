@@ -610,6 +610,109 @@ def test_fragment_redirect_uses_native_inheritance_and_override(nav, site, redir
     assert site.seen("/fragment-redirect", enhanced=True) == 1
 
 
+# ---- back to the entry of a native fragment link -------------------------------
+
+
+def _follow_native_fragment(page, fragment: str) -> None:
+    """Click a same-page fragment link ("Skip to content") like a visitor would."""
+    link_id = "native-" + fragment
+    if not page.locator("#" + link_id).count():
+        _add_link(page, link_id, "#" + fragment)
+    page.locator("#" + link_id).click()
+    page.wait_for_function("fragment => location.hash === '#' + fragment", arg=fragment)
+    # The browser creates this entry: it carries no castNav marker.
+    assert page.evaluate("() => history.state") is None
+
+
+@pytest.mark.parametrize("clicks", [1, 2])
+def test_back_to_native_fragment_entry_shows_its_page(nav, site, clicks):
+    for _ in range(clicks):
+        _follow_native_fragment(nav, "comments")
+    nav.locator("#to-b").click()
+    nav.wait_for_function("() => document.getElementById('marker').textContent === 'B PAGE'")
+    history_length = nav.evaluate("() => history.length")
+
+    for _ in range(2):  # the entry stays usable for later visits
+        nav.evaluate("() => history.back()")
+        nav.wait_for_function("() => document.getElementById('marker').textContent === 'A PAGE'")
+        assert nav.url == site.base + "/page/a#comments"
+        assert nav.locator("#comments").evaluate("el => el === document.activeElement")
+        nav.evaluate("() => history.forward()")
+        nav.wait_for_function("() => document.getElementById('marker').textContent === 'B PAGE'")
+        assert _path(nav) == "/page/b"
+
+    assert nav.evaluate("() => history.length") == history_length
+    assert _same_document(nav) and _audio_untouched(nav)
+
+
+def test_native_fragment_entries_of_the_shown_page_stay_browser_native(nav, site):
+    nav.locator("#to-b").click()
+    nav.wait_for_function("() => document.getElementById('marker').textContent === 'B PAGE'")
+    _follow_native_fragment(nav, "comments")
+    _follow_native_fragment(nav, "legacy")
+    nav.evaluate("() => { document.getElementById('marker').dataset.kept = 'yes'; }")
+
+    nav.evaluate("() => history.back()")
+    nav.wait_for_function("() => location.hash === '#comments'")
+    nav.evaluate("() => history.forward()")
+    nav.wait_for_function("() => location.hash === '#legacy'")
+
+    nav.wait_for_timeout(SETTLE_MS)
+    # Nothing to load: the page (with anything typed into it) is still there.
+    assert nav.evaluate("() => document.getElementById('marker').dataset.kept") == "yes"
+    assert site.seen("/page/b", enhanced=True) == 1
+    assert _same_document(nav) and _audio_untouched(nav)
+
+
+@pytest.mark.parametrize("history_attribute", ["hx-replace-url", "hx-push-url"])
+def test_native_fragment_after_htmx_pagination(nav, site, history_attribute):
+    # The shipped htmx bundle paginates and moves the address without us.
+    import cast
+
+    def paginated(route):
+        listing = '<p id="marker">A LIST 2</p><a id="to-b" href="/page/b">b</a><h2 id="comments">Comments</h2>'
+        if route.request.headers.get(NAV_HEADER.lower()) == "1":
+            listing = (
+                '<meta name="cast-navigation-assets" content="fixture-v1">'
+                f'<div id="paging-area"><h1>List</h1>{listing}</div>'
+            )
+        route.fulfill(content_type="text/html", body=listing)
+
+    nav.route("**/page/a?page=2", paginated)
+    bundle = Path(cast.__file__).parent / "static" / "cast" / "js" / "htmx.min.js"
+    nav.add_script_tag(content=bundle.read_text(encoding="utf-8"))
+    nav.wait_for_function("() => !!window.htmx")
+    nav.evaluate(
+        """historyAttribute => {
+        const link = document.getElementById('relative-page-2');
+        link.setAttribute('hx-get', '?page=2');
+        link.setAttribute('hx-target', '#paging-area');
+        link.setAttribute(historyAttribute, 'true');
+        window.htmx.process(link);
+        window.__navFetches = 0;
+        const realFetch = window.fetch;
+        window.fetch = (...args) => { window.__navFetches += 1; return realFetch(...args); };
+    }""",
+        history_attribute,
+    )
+    nav.locator("#relative-page-2").click()
+    nav.wait_for_function("() => document.getElementById('marker').textContent === 'A LIST 2'")
+    assert nav.url == site.base + "/page/a?page=2"
+
+    # The shown page is the paginated one: its fragment link loads nothing.
+    _follow_native_fragment(nav, "comments")
+    nav.wait_for_timeout(SETTLE_MS)
+    assert nav.evaluate("() => window.__navFetches") == 0
+
+    nav.locator("#to-b").click()
+    nav.wait_for_function("() => document.getElementById('marker').textContent === 'B PAGE'")
+    nav.evaluate("() => history.back()")
+    nav.wait_for_function("() => document.getElementById('marker').textContent === 'A LIST 2'")
+    assert nav.url == site.base + "/page/a?page=2#comments"
+    assert nav.evaluate("() => window.__navFetches") == 2
+    assert _same_document(nav) and _audio_untouched(nav)
+
+
 # ---- other navigation owners -------------------------------------------------
 
 
