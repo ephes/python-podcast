@@ -219,6 +219,23 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-22 django-indieweb d5f9ddc
+----------------------------------
+
+``9c1172f`` relocks django-indieweb from ``47a983a`` to ``d5f9ddc``. The
+migration ``indieweb.0034`` widens ``Auth.state`` to 1024 characters.
+
+Deployed ``9c1172f`` on 2026-12-22 to staging and then production with ``just
+deploy-one python_podcast <host>``, after the nightly database backup of the
+same day. No open database tasks before the production restart.
+Verified on both hosts: the venv names ``d5f9ddc``, ``indieweb.0034`` is
+applied, web and worker are active with ``NRestarts=0``, the journal holds no
+warning and ``just smoke`` passes. The number of counted Webmentions is the
+same as before. On staging a mention stored with a lowercase escape, a
+fragment and no trailing slash was found under the page address, in a
+transaction that was rolled back.
+Rollback: deploy ``6746ad5`` the same way; no database step.
+
 2026-12-22 Replaced images and item authors
 -------------------------------------------
 

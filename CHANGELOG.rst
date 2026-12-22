@@ -7,10 +7,10 @@ Unreleased
 * Relock django-indieweb to ``d5f9ddc``: Webmentions whose target was sent in
   another spelling of the episode address (umlauts, a fragment, without the
   trailing slash) now appear and count, including those already stored.
-  Mentions with very long author data are kept, outgoing requests try another
-  address of a host that is not reachable at the first one, and logging in
-  with a long IndieAuth ``state`` works. The migration ``indieweb.0034``
-  widens one column; a rollback needs no database step.
+  Mentions with very long author data are kept, and outgoing requests try
+  another address of a host that is not reachable at the first one. The
+  migration ``indieweb.0034`` widens a column of the IndieAuth table, which
+  this site does not use; a rollback needs no database step.
 
 * Relock django-cast to ``813306ec``: after the file of an image is replaced in
   the Wagtail admin, episodes that use it show the new image by themselves.
