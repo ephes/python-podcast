@@ -54,7 +54,8 @@ h1, h2, h3, h4, h5, h6 {
 /* django-cast newsletter: signup on the show page and its confirmation and
    unsubscribe pages (cast/pp/newsletter/base.html). */
 .pp-newsletter input[type="email"],
-.cast-newsletter input[type="email"] {
+.cast-newsletter input[type="email"],
+.cast-newsletter textarea {
     box-sizing: border-box;
     width: 100%;
     max-width: 24rem;

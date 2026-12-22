@@ -4,6 +4,12 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to ``72097853``. The newsletter can mail the whole post
+  instead of a short text (setting *Content of the mail*; the short text stays the
+  default), stores the wording of the signup as proof of consent and asks a
+  voluntary "Warum hast du dich angemeldet?" after the confirmation. The newsletter
+  stays off. Migration ``cast.0100`` adds four columns and changes no rows.
+
 * Relock django-cast to ``7efb967b``. After a contributor is renamed, transcripts
   of old episodes show the new name instead of none. No migration; run
   ``manage.py assign_transcript_speakers`` once for existing transcripts.

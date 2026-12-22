@@ -1,8 +1,8 @@
 Newsletter
 ==========
 
-The site uses django-cast's newsletter (double opt-in, one-click unsubscribe,
-no tracking; see ``docs/features/newsletter.rst`` in django-cast). Listeners
+The site uses django-cast's newsletter (double opt-in, an unsubscribe link in every
+mail, no tracking; see ``docs/features/newsletter.rst`` in django-cast). Listeners
 get one mail per new episode of the podcast they subscribed to.
 
 What this site adds
@@ -61,7 +61,11 @@ Per environment, staging first:
    ``List-Unsubscribe`` and ``List-Unsubscribe-Post`` among the signed
    headers. Production and staging use different senders.
 2. The owners have checked the "Newsletter" section of the privacy policy,
-   in particular whether it should name the mail delivery route.
+   in particular whether it should name the mail delivery route. It does not
+   yet mention what django-cast stores since ``cast.0100``: the wording of the
+   signup form and of the confirmation page as proof of consent, and the
+   voluntary answer to "Warum hast du dich angemeldet?". The link in a mail
+   needs two clicks, not one; only the mail client's own button needs one.
 3. The worker runs: ``systemctl status python-podcast-db-worker``.
 4. ``python manage.py newsletter_cleanup`` runs at least daily on the host
    (for example a systemd timer from ops-control). django-cast deletes
@@ -78,7 +82,7 @@ Per environment, staging first:
 6. In the Wagtail admin (**Settings → Newsletter settings**) set the sender,
    the imprint URL (``https://python-podcast.de/impressum/``), the privacy URL
    (``https://python-podcast.de/datenschutzerklaerung/#newsletter``), language
-   ``de`` and
+   ``de``, *Title, a short text and the link to the post* and
    *Only when an editor presses "Send newsletter"*. Then tick
    **Newsletter enabled**.
 7. Sign up on ``/show/`` with an address you control and confirm it. Open an
