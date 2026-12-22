@@ -4,6 +4,13 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to ``c5bda186``. A speaker name whose decision is taken back
+  in *Passages to check* leaves the published transcript: the files for podcast
+  apps, the transcript page and the player. Deleting a user account keeps the
+  audio and video it uploaded, with their transcripts and chapters; they were
+  deleted with it. Migration ``cast.0099`` lets audio and video exist without a
+  user; it changes no rows.
+
 * Relock django-indieweb to ``7d5e999``: a Webmention set to spam in the Django
   admin stays spam when its source sends it again; before, it became verified
   once more. Names and text from pages that state their encoding only in the
