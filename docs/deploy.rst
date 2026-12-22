@@ -219,6 +219,23 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-22 error mails without personal data
+--------------------------------------------
+
+``f1eab08`` replaces Django's handler for the error mails to the admins
+(:ref:`error-mails`). The recipients stay the same. No migration.
+
+Deployed ``f1eab08`` on 2026-12-22 to staging and then production with ``just
+deploy-one python_podcast <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the ``django`` logger has only the new handler, web and
+worker are active with ``NRestarts=0``, the journal holds no error since the start,
+``just smoke`` passes and the newsletter is off. On staging, a sample error with
+addresses, cookies, credentials and form data in a shell with the in-memory mail
+backend gave a mail with none of them; nothing was sent. On production, no error was
+provoked.
+Rollback: deploy ``219235a`` the same way; no database step.
+
 2026-12-22 django-cast 47a0b010
 -------------------------------
 
