@@ -4,6 +4,10 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to ``47a0b010``. Quotes and lists sent to the editor API as
+  Markdown keep their form; ``> Text`` was stored as an empty quote and an ordinary
+  paragraph. Stored posts are not changed. No migration.
+
 * Relock django-cast to ``1ac189dc``. A client that changes a post or episode
   through the editor API no longer removes pictures, iframes, tables, anchors or
   the quote around a paragraph. The API shows such a paragraph as a placeholder
