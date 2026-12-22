@@ -4,6 +4,10 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to ``7efb967b``. After a contributor is renamed, transcripts
+  of old episodes show the new name instead of none. No migration; run
+  ``manage.py assign_transcript_speakers`` once for existing transcripts.
+
 * Relock django-cast to ``4c74bafa``. When the file of an audio is replaced,
   approved voice samples that are a time range of it need a new approval before
   they are used for speaker recognition again. No migration.
