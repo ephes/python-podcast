@@ -219,6 +219,23 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-22 django-cast 3134014e
+-------------------------------
+
+``c02b5bd`` updates django-cast from ``a01faab0`` to ``3134014e``: feeds keep
+words and code lines apart, the rest is a restructuring without visible changes.
+No migration.
+
+Deployed ``c02b5bd`` on 2026-12-22 to staging and then production with ``just
+deploy-one python_podcast <host>``. Staging had been on a state before
+``59d5a68`` again, deployed from an older checkout; it now has that change too.
+Verified on both hosts: the venv names ``3134014e``, web and worker are active
+with ``NRestarts=0``, the journal holds no error since the start and ``just
+smoke`` passes. Transcripts (WebVTT, Podcast Index, Podlove, HTML), episode
+pages and modal facets are unchanged; the feeds differ only in the restored line
+breaks. A comment preview works on staging with and without JavaScript.
+Rollback: deploy ``916b169`` the same way; no database step.
+
 2026-12-22 Back after a jump link and pp filter form
 ----------------------------------------------------
 
