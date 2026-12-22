@@ -4,6 +4,10 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to ``b8768ec5``. Users who may choose audio, video or
+  transcripts but not add any can open the chooser again; it failed with a server
+  error. The upload tab is left out for them. No migration.
+
 * Relock django-cast to ``c5bda186``. A speaker name whose decision is taken back
   in *Passages to check* leaves the published transcript: the files for podcast
   apps, the transcript page and the player. Deleting a user account keeps the
