@@ -120,6 +120,13 @@ Safety model
   before going live.
 * ``--publish`` publishes the created revision (implies ``--apply``). It only
   ever puts the conversion live; see `Publish conflicts`_.
+* ``--publish`` never makes an episode public. An episode that is not live
+  (never published, withdrawn or waiting for its go-live date) only gets the
+  converted draft, as with ``--apply``. The report says ``not published: the
+  episode is not live`` and the summary counts such episodes; this is not an
+  error. A go-live date that was already approved stays with the revision it
+  was approved for, so that one goes live unconverted. Publish or schedule the
+  converted draft in the Wagtail admin.
 * Repeat ``--slug <slug>`` to select episodes. Every distinct slug must identify
   exactly one episode across all podcasts. The command reports unknown slugs and
   lists candidate page IDs for ambiguous slugs, then rejects the entire
@@ -193,17 +200,26 @@ Publish conflicts
 
 A Wagtail revision holds the whole page, so publishing a draft publishes every
 pending edit in it. ``--publish`` therefore compares the draft with the live
-page and publishes only when they differ in nothing but the ``detail`` section
-(the conversion itself, including corrections made to it during review).
+page and publishes only when they differ in nothing but the conversion: the
+``detail`` sections that the draft holds converted and the live page does not,
+including corrections made to them during review.
 This also covers a draft that converts a legacy sibling in a mixed live body.
 
 If the draft also changes anything else — an ``overview`` edit, a new title, a
-different cover image — the episode is a *conflict*:
+different cover image, a ``detail`` section that was edited but is not converted
+yet — the episode is a *conflict*:
 
 * nothing is published for that episode and the live page stays as it is;
 * the pending edit is kept. When the conversion had not been applied yet, it is
   saved as a new draft revision on top of the pending edit; an existing
   conversion draft is left untouched;
+* a pending edit in a ``detail`` section (also a section that was added,
+  removed or swapped with another ``detail`` section), reported as ``also
+  changes detail section``, is not converted at all: no revision is created. Once converted, the edit could not
+  be told apart from a reviewed conversion and the next ``--publish`` would put
+  it live. New block IDs alone are not an edit. With ``--force``, the sections
+  that the command replaces from the legacy source are not compared, because
+  the draft's version of them is not published;
 * the report names the fields that differ, for example
   ``-> conflict: not published, the draft (revision 42) also changes title``;
 * other episodes of the same run are still processed, the summary counts the
@@ -213,6 +229,10 @@ This applies in either order: an unrelated edit saved after ``--apply``, or
 ``--publish`` run for an episode that already had a pending draft. To resolve a
 conflict, review the draft in the Wagtail admin and publish it there once the
 other edits are meant to go live too.
+
+``--apply`` does convert a pending ``detail`` edit, into a draft for review. A
+later ``--publish`` treats that converted section as reviewed and publishes it
+with the edit, so check such drafts before running it.
 
 Edits made while the command runs
 ---------------------------------

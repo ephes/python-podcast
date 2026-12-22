@@ -4,6 +4,19 @@ Changelog
 Unreleased
 ----------
 
+* ``convert_show_notes --publish`` no longer makes withdrawn, scheduled or
+  never published episodes public. They only get the converted draft, and the
+  report names them.
+
+* ``convert_show_notes --publish`` reports a conflict for an unpublished edit
+  in a ``detail`` section that is not converted yet, instead of putting the
+  edit live with the conversion. Nothing is written for such an episode.
+
+* Links in Wagtail's emails (admin password reset, workflow and comment
+  notifications) lead to the admin again. They started with ``cms/`` instead
+  of the site's address because ``WAGTAILADMIN_BASE_URL`` held the admin path.
+  The path is now ``CMS_URL``, and staging links to staging.
+
 * Relock django-cast to ``abf84bf6``: while the missing image sizes of an
   episode are created, each original is loaded from S3 once instead of once
   per size. No migration.

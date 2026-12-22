@@ -587,7 +587,7 @@ def test_publish_summary_excludes_scheduled_revision():
         slug="scheduled-conversion", detail_children=[{"type": "paragraph", "value": SHOWNOTE_HTML}]
     )
     go_live_at = datetime.now(UTC) + timedelta(days=1)
-    Episode.objects.filter(pk=episode.pk).update(go_live_at=go_live_at, live=False)
+    Episode.objects.filter(pk=episode.pk).update(go_live_at=go_live_at)
 
     output = _run("--slug", episode.slug, "--publish")
 
@@ -602,7 +602,7 @@ def test_followup_failure_reports_scheduled_publication(monkeypatch):
     episode = _make_episode(
         slug="scheduled-callback-ep", detail_children=[{"type": "paragraph", "value": SHOWNOTE_HTML}]
     )
-    Episode.objects.filter(pk=episode.pk).update(go_live_at=datetime.now(UTC) + timedelta(days=1), live=False)
+    Episode.objects.filter(pk=episode.pk).update(go_live_at=datetime.now(UTC) + timedelta(days=1))
     original_publish = Revision.publish
 
     def fail_after_commit():
@@ -621,6 +621,171 @@ def test_followup_failure_reports_scheduled_publication(monkeypatch):
     assert episode.live_revision_id is None
     assert f"committed (revision {episode.latest_revision_id}, publication scheduled)" in output.getvalue()
     assert "Revisions: 1 created, 0 published." in output.getvalue()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("existing_draft", [False, True])
+@pytest.mark.parametrize("scheduled", [False, True])
+def test_publish_keeps_an_episode_that_is_not_live_as_draft(existing_draft, scheduled):
+    episode = _make_episode(slug="not-live-ep", detail_children=[{"type": "paragraph", "value": SHOWNOTE_HTML}])
+    go_live_at = datetime.now(UTC) + timedelta(days=1) if scheduled else None
+    Episode.objects.filter(pk=episode.pk).update(live=False, has_unpublished_changes=True, go_live_at=go_live_at)
+    if existing_draft:
+        _run("--slug", episode.slug, "--apply")
+
+    output = _run("--slug", episode.slug, "--publish")
+
+    stored = Episode.objects.get(pk=episode.pk)
+    assert not stored.live
+    assert stored.live_revision_id is None
+    assert stored.revisions.count() == 1
+    draft = stored.get_latest_revision()
+    assert draft.approved_go_live_at is None
+    assert "show_note_link_list" in _detail_types(draft.as_object())
+    assert "not published: the episode is not live" in output
+    assert "1 not published (not live)" in output
+    assert f"Revisions: {int(not existing_draft)} created, 0 published." in output
+
+
+@pytest.mark.django_db(transaction=True)
+def test_publish_does_not_revive_an_unpublished_episode_and_continues():
+    detail = [{"type": "paragraph", "value": SHOWNOTE_HTML}]
+    withdrawn = _make_episode(slug="withdrawn-ep", detail_children=detail)
+    withdrawn.save_revision().publish()
+    Episode.objects.get(pk=withdrawn.pk).unpublish()
+    live = _make_episode(slug="live-ep", detail_children=detail, num=2)
+
+    output = _run("--publish")
+
+    assert not Episode.objects.get(pk=withdrawn.pk).live
+    assert "show_note_link_list" in _detail_types(Episode.objects.get(pk=live.pk))
+    assert "Revisions: 2 created, 1 published." in output
+
+
+def _save_detail_draft(episode, position, children):
+    """Save an unpublished edit of the detail section at ``position`` in the body."""
+    draft = _latest_revision_object(episode)
+    raw = [dict(block) for block in draft.body.raw_data]
+    raw[position]["value"] = children
+    draft.body = draft.body.stream_block.to_python(raw)
+    return draft.save_revision()
+
+
+PENDING_DETAIL = [
+    {"type": "paragraph", "value": SHOWNOTE_HTML + "<p>TODO: add the missing link, do not publish</p>"},
+]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_publish_refuses_to_convert_a_pending_detail_edit():
+    episode = _make_episode(slug="detail-edit-ep", detail_children=[{"type": "paragraph", "value": SHOWNOTE_HTML}])
+    pending = _save_detail_draft(episode, 1, PENDING_DETAIL)
+
+    # A second run must not publish the edit either.
+    for _ in range(2):
+        output, error = _run_expecting_conflict("--slug", episode.slug, "--publish")
+
+        live = Episode.objects.get(pk=episode.pk)
+        assert _detail_types(live) == ["paragraph"]
+        assert "TODO" not in json.dumps(list(live.body.raw_data))
+        assert live.latest_revision_id == pending.pk
+        assert live.revisions.count() == 1
+        assert f"the draft (revision {pending.pk}) also changes detail section" in output
+        assert "Revisions: 0 created, 0 published." in output
+        assert episode.slug in error
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("converted_first", [False, True])
+def test_publish_refuses_a_pending_edit_in_a_sibling_detail_section(converted_first):
+    episode = _make_episode(slug="sibling-edit-ep", detail_children=[{"type": "paragraph", "value": SHOWNOTE_HTML}])
+    raw = [
+        *episode.body.raw_data,
+        {"type": "detail", "value": [{"type": "paragraph", "value": "<p>Prose only.</p>"}]},
+    ]
+    episode.body = episode.body.stream_block.to_python(raw)
+    episode.save_revision().publish()
+    if converted_first:
+        _run("--slug", episode.slug, "--apply")
+    pending = _save_detail_draft(episode, 2, [{"type": "paragraph", "value": "<p>TODO: unfinished.</p>"}])
+
+    output, _ = _run_expecting_conflict("--slug", episode.slug, "--publish")
+
+    live = Episode.objects.get(pk=episode.pk)
+    assert "TODO" not in json.dumps(list(live.body.raw_data))
+    assert live.latest_revision_id == pending.pk
+    assert "also changes detail section" in output
+
+
+@pytest.mark.django_db(transaction=True)
+def test_publish_does_not_convert_an_added_detail_section():
+    episode = _make_episode(slug="added-detail-ep", detail_children=[{"type": "paragraph", "value": SHOWNOTE_HTML}])
+    draft = _latest_revision_object(episode)
+    raw = [*draft.body.raw_data, {"type": "detail", "value": PENDING_DETAIL}]
+    draft.body = draft.body.stream_block.to_python(raw)
+    pending = draft.save_revision()
+
+    output, _ = _run_expecting_conflict("--slug", episode.slug, "--publish")
+
+    live = Episode.objects.get(pk=episode.pk)
+    assert live.latest_revision_id == pending.pk
+    assert "TODO" not in json.dumps(list(live.body.raw_data))
+    assert "also changes body outside the detail section, detail section" in output
+
+
+@pytest.mark.django_db(transaction=True)
+def test_force_publish_refuses_reordered_detail_sections():
+    def detail(block_id, *children):
+        return {"type": "detail", "id": block_id, "value": list(children)}
+
+    def heading(text):
+        return {"type": "show_note_heading", "value": {"heading": text}}
+
+    legacy = detail("detail-a", {"type": "paragraph", "value": SHOWNOTE_HTML})
+    episode = _make_episode(slug="reordered-details-ep", detail_children=None)
+    overview = episode.body.raw_data[0]
+    to_python = episode.body.stream_block.to_python
+    episode.body = to_python([overview, legacy])
+    episode.save_revision()  # the historical source of --force
+    episode.body = to_python([overview, legacy, detail("detail-b", heading("Published"))])
+    episode.save_revision().publish()
+    draft = _latest_revision_object(episode)
+    draft.body = to_python([overview, detail("detail-b", heading("TODO: unfinished")), legacy])
+    pending = draft.save_revision()
+
+    output, _ = _run_expecting_conflict("--slug", episode.slug, "--force", "--publish")
+
+    live = Episode.objects.get(pk=episode.pk)
+    assert live.latest_revision_id == pending.pk
+    assert "TODO" not in json.dumps(list(live.body.raw_data))
+    assert "also changes detail section" in output
+
+
+@pytest.mark.django_db(transaction=True)
+def test_publish_converts_a_legacy_detail_rebuilt_with_new_block_ids():
+    episode = _make_episode(slug="new-ids-ep", detail_children=[{"type": "paragraph", "value": SHOWNOTE_HTML}])
+    pending = _save_detail_draft(episode, 1, [{"type": "paragraph", "value": SHOWNOTE_HTML, "id": "new-child-id"}])
+
+    output = _run("--slug", episode.slug, "--publish")
+
+    live = Episode.objects.get(pk=episode.pk)
+    assert "show_note_link_list" in _detail_types(live)
+    assert live.live_revision_id != pending.pk
+    assert "1 published." in output
+
+
+@pytest.mark.django_db(transaction=True)
+def test_force_publish_regenerates_an_applied_conversion():
+    episode = _make_episode(slug="force-again-ep", detail_children=[{"type": "paragraph", "value": SHOWNOTE_HTML}])
+    episode.save_revision().publish()
+    _run("--slug", episode.slug, "--publish")
+    _run("--slug", episode.slug, "--force", "--apply")
+
+    output = _run("--slug", episode.slug, "--force", "--publish")
+
+    live = Episode.objects.get(pk=episode.pk)
+    assert live.live_revision_id == live.latest_revision_id
+    assert "Revisions: 1 created, 1 published." in output
 
 
 @pytest.mark.django_db(transaction=True)
@@ -892,6 +1057,23 @@ def test_force_preserves_current_prose_only_detail(replace_prose_id):
     assert revised.body.raw_data[2] == current_prose
     assert revised.body.raw_data[1] != notes
     assert any(child["type"] == "show_note_link_list" for child in revised.body.raw_data[1]["value"])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_force_publish_refuses_a_pending_edit_it_does_not_replace(converted_two_detail_episode):
+    episode = converted_two_detail_episode
+    edited = {"type": "detail", "id": "detail-prose", "value": [{"type": "paragraph", "value": "<p>Prose.</p>"}]}
+    legacy = Episode.objects.get(pk=episode.pk)
+    legacy.body = legacy.body.stream_block.to_python([*legacy.body.raw_data, edited])
+    legacy.save_revision().publish()
+    pending = _save_detail_draft(episode, 3, [{"type": "paragraph", "value": "<p>TODO: unfinished.</p>"}])
+
+    output, _ = _run_expecting_conflict("--slug", episode.slug, "--force", "--publish")
+
+    live = Episode.objects.get(pk=episode.pk)
+    assert live.latest_revision_id == pending.pk
+    assert "TODO" not in json.dumps(list(live.body.raw_data))
+    assert "also changes detail section" in output
 
 
 @pytest.mark.django_db(transaction=True)
@@ -1610,6 +1792,7 @@ def test_force_uses_stable_revision_identity_and_content_receipt():
     episode.body = episode.body.stream_block.to_python(raw)
     second = episode.save_revision()
     episode.revisions.filter(pk=second.pk).update(created_at=first.created_at)
+    episode.revisions.get(pk=second.pk).publish()
     _run("--slug", episode.slug, "--publish")
     canonical = json.dumps(raw, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     assert "Ärtikel" in canonical

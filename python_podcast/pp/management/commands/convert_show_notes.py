@@ -15,11 +15,15 @@ create a Wagtail draft revision and ``--publish`` to publish that revision.
 Both write modes require autocommit on the write database so each episode's
 receipt follows its commit.
 
-``--publish`` only ever puts the conversion live. If the draft differs from the
-live page in anything but the ``detail`` section (an overview edit, a changed
-title, ...), publishing it would put those unrelated edits live as well. Such an
-episode is reported as a conflict: the draft is kept, nothing is published and
-the command exits with an error.
+``--publish`` only ever puts the conversion live. An episode that is not live
+(never published, withdrawn or scheduled) stays that way: its conversion is
+saved as a draft and reported. If the draft of a live episode differs from the
+live page in anything but the conversion (an overview edit, a changed title, an
+edited ``detail`` section that is not converted yet, ...), publishing it would
+put those unrelated edits live as well. Such an episode is reported as a
+conflict: the draft is kept, nothing is published and the command exits with an
+error. For a pending ``detail`` edit no conversion is saved either, because the
+converted draft would no longer show that the edit was never published.
 
 A conversion is bound to the page state it was computed from. Before a revision
 is saved or published the command locks the page row and the rows of the page's
@@ -39,7 +43,7 @@ import json
 import shlex
 import uuid
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Collection, Iterable, Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field, replace
 from itertools import batched
@@ -59,6 +63,9 @@ LOCK_NOT_AVAILABLE = "55P03"
 SHOW_NOTE_TYPES = frozenset({"show_note_heading", "show_note_link_list", "show_note_sponsor"})
 LEGACY_REVISION_SEARCH_LIMIT = 100
 EPISODE_BATCH_SIZE = 20
+
+NOT_LIVE = "not published: the episode is not live"
+PENDING_DETAIL_EDIT = "detail section"
 
 # Page fields that describe the publication state of the page rather than its
 # content. A revision stores the values from the moment it was saved, so they
@@ -110,6 +117,8 @@ class EpisodeResult:
     source_sha256: str = ""
     # Why --publish was refused: the unrelated parts of the draft that differ from live.
     publish_conflict: list[str] = field(default_factory=list)
+    # --publish left the conversion as a draft because the episode is not live.
+    not_live: bool = False
     # The episode changed between reading it and writing the conversion; nothing was written.
     edit_conflict: bool = False
 
@@ -139,8 +148,8 @@ class Command(BaseCommand):
             "--publish",
             action="store_true",
             help=(
-                "Publish the created revision. Implies --apply. Refused for an episode whose draft "
-                "also contains unpublished changes outside the detail section."
+                "Publish the created revision. Implies --apply. An episode that is not live only gets a "
+                "draft. Refused for an episode whose draft also contains other unpublished changes."
             ),
         )
         selectors = parser.add_mutually_exclusive_group()
@@ -440,6 +449,9 @@ class Command(BaseCommand):
         # identifies that state; it is checked again, under the page lock, before
         # anything is written.
         snapshot = self._snapshot(episode) if apply else None
+        # Publishing would make a withdrawn, scheduled or never published episode public.
+        not_live = publish and not episode.live
+        publish = publish and episode.live
         historical_revision_pk = None
         source_revision_pk = None
         source_sha256 = ""
@@ -512,6 +524,10 @@ class Command(BaseCommand):
                     else:
                         result.reason = "publication unconfirmed for existing converted draft"
                 return result
+            if not_live:
+                return EpisodeResult(
+                    episode.slug, episode.pk, "skipped", reason=f"already converted, {NOT_LIVE}", not_live=True
+                )
             return EpisodeResult(episode.slug, episode.pk, "skipped", reason="already converted")
 
         if not changed_positions:
@@ -530,9 +546,11 @@ class Command(BaseCommand):
             warnings=warnings,
             source_revision_pk=source_revision_pk,
             source_sha256=source_sha256,
+            not_live=not_live,
         )
 
         merged_top: list[dict] | None = new_top
+        replaced_details: set[int] = set()
         if force:
             target_raw = episode.get_latest_revision_as_object().body.raw_data
             merged_top = self._merge_detail(target_raw, new_top, changed_positions)
@@ -540,6 +558,14 @@ class Command(BaseCommand):
                 result.status = "failed"
                 result.reason = "historical detail conflict: source sections do not match unique current block IDs"
                 return result
+            # These sections come from the reported legacy source, not from the draft.
+            replaced_details = {
+                index
+                for index, (before, after) in enumerate(
+                    zip(self._details(target_raw), self._details(merged_top), strict=True)
+                )
+                if before is not after
+            }
 
         if snapshot is not None:
             # Always edit the latest-revision object to keep other unpublished
@@ -562,7 +588,18 @@ class Command(BaseCommand):
                 target = current.get_latest_revision_as_object()
                 # Checked before the conversion is merged in: whatever differs from the
                 # live page now is somebody else's pending edit.
-                unrelated = self._unrelated_draft_changes(current, target) if publish else []
+                unrelated = self._unrelated_draft_changes(current, target, replaced_details) if publish else []
+                if PENDING_DETAIL_EDIT in unrelated:
+                    # Once converted, this edit would pass for a reviewed conversion
+                    # and the next --publish would put it live.
+                    return EpisodeResult(
+                        episode.slug,
+                        episode.pk,
+                        "skipped",
+                        reason="pending detail edit not converted",
+                        revision_pk=current.latest_revision_id,
+                        publish_conflict=unrelated,
+                    )
                 target.body = target.body.stream_block.to_python(merged_top)
                 revision = target.save_revision()
                 result.revision_pk = revision.pk
@@ -703,11 +740,29 @@ class Command(BaseCommand):
         )
 
     @staticmethod
-    def _unrelated_draft_changes(episode: Episode, draft: Episode) -> list[str]:
-        """Name what differs between the live page and ``draft`` outside the detail section.
+    def _details(raw: Iterable[dict]) -> list[dict]:
+        return [block for block in raw if block["type"] == "detail"]
 
-        An empty list means publishing ``draft`` changes nothing but the detail
-        section, so it is safe to publish as "the conversion".
+    @classmethod
+    def _without_block_ids(cls, raw):
+        """Copy raw stream data without block ids, which say nothing about its content."""
+        if isinstance(raw, dict):
+            is_block = "type" in raw and "value" in raw
+            return {key: cls._without_block_ids(value) for key, value in raw.items() if not (is_block and key == "id")}
+        if isinstance(raw, list):
+            return [cls._without_block_ids(item) for item in raw]
+        return raw
+
+    def _unrelated_draft_changes(
+        self, episode: Episode, draft: Episode, replaced_details: Collection[int] = ()
+    ) -> list[str]:
+        """Name what differs between the live page and ``draft`` apart from the conversion.
+
+        A detail section belongs to the conversion if the draft holds it
+        converted and the live page does not (including corrections made to it
+        during review), or if ``--force`` replaces it (``replaced_details``, by
+        position among the detail sections). An empty list means that
+        publishing ``draft`` puts nothing but the conversion live.
         """
 
         def content(page: Episode) -> dict:
@@ -725,13 +780,34 @@ class Command(BaseCommand):
         )
 
         def outside_detail(raw: list[dict]) -> list[dict]:
-            # A detail section is only a placeholder that keeps the section order.
-            # Its block id is ignored too: rebuilding the section in the editor
-            # gives it a new id without changing anything outside of it.
+            # A detail section is only a placeholder that keeps the section order;
+            # its content is compared below. Its block id is ignored too:
+            # rebuilding the section in the editor gives it a new id without
+            # changing anything outside of it.
             return [{"type": "detail"} if block["type"] == "detail" else block for block in raw]
 
         if outside_detail(list(episode.body.raw_data)) != outside_detail(list(draft.body.raw_data)):
             changed.append("body outside the detail section")
+
+        live_details = self._details(episode.body.raw_data)
+        draft_details = self._details(draft.body.raw_data)
+        live_ids = [block.get("id") for block in live_details]
+
+        def pending_edit(index: int, live: dict, pending: dict) -> bool:
+            block_id = pending.get("id")
+            if block_id and block_id != live_ids[index] and block_id in live_ids:
+                return True  # moved, so the two sections must not be compared
+            if index in replaced_details:
+                return False
+            if self._has_structured_notes(pending) and not self._has_structured_notes(live):
+                return False
+            return self._without_block_ids(live) != self._without_block_ids(pending)
+
+        if len(live_details) != len(draft_details) or any(
+            pending_edit(index, live, pending)
+            for index, (live, pending) in enumerate(zip(live_details, draft_details, strict=True))
+        ):
+            changed.append(PENDING_DETAIL_EDIT)
         return changed
 
     @staticmethod
@@ -913,6 +989,8 @@ class Command(BaseCommand):
                 details.append("publication unconfirmed")
             if last.publish_conflict:
                 details.append("not published: draft has unrelated unpublished changes")
+            if last.not_live:
+                details.append(NOT_LIVE)
             if last.edit_conflict:
                 details.append("edit conflict, nothing written")
             if last.followup_error:
@@ -979,6 +1057,8 @@ class Command(BaseCommand):
             self.stdout.write(f"  -> changed (revision {result.revision_pk}, publication scheduled)")
         elif result.publication_unconfirmed:
             self.stdout.write(f"  -> changed (revision {result.revision_pk}, publication unconfirmed)")
+        elif result.not_live:
+            self.stdout.write(f"  -> changed (draft revision {result.revision_pk}, {NOT_LIVE})")
         elif result.revision_pk is not None:
             self.stdout.write(f"  -> changed (revision {result.revision_pk})")
         else:
@@ -991,6 +1071,7 @@ class Command(BaseCommand):
         skipped = sum(1 for result in results if result.status == "skipped")
         with_warnings = sum(1 for result in results if result.warnings)
         conflicts = sum(1 for result in results if result.publish_conflict)
+        not_live = sum(1 for result in results if result.not_live)
         edit_conflicts = sum(1 for result in results if result.edit_conflict)
         scheduled = sum(result.publication_scheduled for result in results)
         unconfirmed = sum(result.publication_unconfirmed for result in results)
@@ -1003,6 +1084,8 @@ class Command(BaseCommand):
             summary += f", {followup_failures} committed with failed follow-up"
         if conflicts:
             summary += f", {conflicts} not published (conflict)"
+        if not_live:
+            summary += f", {not_live} not published (not live)"
         if edit_conflicts:
             summary += f", {edit_conflicts} changed during the run (conflict)"
         if scheduled:
