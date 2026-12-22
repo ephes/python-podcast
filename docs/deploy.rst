@@ -219,6 +219,24 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-22 django-indieweb 7d5e999
+----------------------------------
+
+``cd3a3a6`` relocks django-indieweb from ``d5f9ddc`` to ``7d5e999``: spam set in
+the admin survives a repeated submission, and pages that name their encoding
+only in the HTML keep their umlauts. No migration.
+
+Deployed ``cd3a3a6`` on 2026-12-22 to staging and then production with ``just
+deploy-one python_podcast <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``7d5e999``, web and worker are active
+with ``NRestarts=0``, the journal holds no error and ``just smoke`` passes. The
+number of mentions per status, the MP3 feed, the discovery header and the
+endpoint answers are the same as before; Micropub stays 404. On staging a
+simulated mention kept its umlauts and stayed spam when received again, without
+network access and in a transaction that was rolled back.
+Rollback: deploy ``50c1c29`` the same way; no database step.
+
 2026-12-22 Back to the episode list, django-cast 2d6cd96f, cast-bootstrap5 57bd1ec
 ----------------------------------------------------------------------------------
 
