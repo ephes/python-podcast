@@ -219,6 +219,21 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-22 cast-bootstrap5 69e65dd and django-cast 744f42cc
+-----------------------------------------------------------
+
+``ede2438`` relocks cast-bootstrap5 from ``3f19527`` to ``69e65dd`` and
+django-cast from ``813306ec`` to ``744f42cc``. No migration.
+cast-vue and cast-react stay at ``v0.0.30`` and ``v0.0.13``: their ``main``
+also contains the new looks, which are not released to the sites yet.
+
+Deployed ``ede2438`` on 2026-12-22 to staging and then production with ``just
+deploy-one python_podcast <host>``.
+Verified on both hosts: the lock names both commits, web and worker are active
+with ``NRestarts=0``, the journal holds no warning and ``just smoke`` passes.
+A search without results keeps the chosen tag in the filter form.
+Rollback: deploy ``9c1172f`` the same way; no database step.
+
 2026-12-22 django-indieweb d5f9ddc
 ----------------------------------
 
