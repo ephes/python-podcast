@@ -4,6 +4,10 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to ``4c74bafa``. When the file of an audio is replaced,
+  approved voice samples that are a time range of it need a new approval before
+  they are used for speaker recognition again. No migration.
+
 * Relock django-cast to ``b8768ec5``. Users who may choose audio, video or
   transcripts but not add any can open the chooser again; it failed with a server
   error. The upload tab is left out for them. No migration.
