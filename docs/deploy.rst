@@ -219,6 +219,19 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-22 django-cast a01faab0
+-------------------------------
+
+``ee554e5`` updates django-cast from ``744f42cc`` to ``a01faab0``. No migration.
+
+Deployed ``ee554e5`` on 2026-12-22 to staging and then production with ``just
+deploy-one python_podcast <host>``.
+Verified on both hosts: the lock and the installed package name the commit, web
+and worker are active with ``NRestarts=0``, the journal holds no warning and
+``just smoke`` passes. The installed feed writer leaves out control characters;
+no stored post or chapter title contains one.
+Rollback: deploy ``360d428`` the same way; no database step.
+
 2026-12-22 cast-bootstrap5 69e65dd and django-cast 744f42cc
 -----------------------------------------------------------
 
