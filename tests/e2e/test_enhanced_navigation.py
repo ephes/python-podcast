@@ -645,6 +645,24 @@ def test_back_to_native_fragment_entry_shows_its_page(nav, site, clicks):
     assert _same_document(nav) and _audio_untouched(nav)
 
 
+def test_fragment_entry_stays_browser_native_after_leaving_and_returning(nav, site):
+    _follow_native_fragment(nav, "comments")
+    nav.locator("#to-b").click()
+    nav.wait_for_function("() => document.getElementById('marker').textContent === 'B PAGE'")
+    nav.evaluate("() => history.back()")
+    nav.wait_for_function("() => document.getElementById('marker').textContent === 'A PAGE'")
+    assert nav.evaluate("() => history.state") is None
+
+    # A draft on the page survives another jump link and Back.
+    nav.evaluate("() => { document.getElementById('marker').dataset.kept = 'yes'; }")
+    _follow_native_fragment(nav, "legacy")
+    nav.evaluate("() => history.back()")
+    nav.wait_for_function("() => location.hash === '#comments'")
+    nav.wait_for_timeout(SETTLE_MS)
+    assert nav.evaluate("() => document.getElementById('marker').dataset.kept") == "yes"
+    assert _same_document(nav) and _audio_untouched(nav)
+
+
 def test_native_fragment_entries_of_the_shown_page_stay_browser_native(nav, site):
     nav.locator("#to-b").click()
     nav.wait_for_function("() => document.getElementById('marker').textContent === 'B PAGE'")
@@ -664,9 +682,8 @@ def test_native_fragment_entries_of_the_shown_page_stay_browser_native(nav, site
     assert _same_document(nav) and _audio_untouched(nav)
 
 
-@pytest.mark.parametrize("history_attribute", ["hx-replace-url", "hx-push-url"])
-def test_native_fragment_after_htmx_pagination(nav, site, history_attribute):
-    # The shipped htmx bundle paginates and moves the address without us.
+def _paginate_with_htmx(nav, site, history_attribute: str) -> None:
+    """Open page 2 of the list like a visitor: the shipped htmx bundle moves the address without us."""
     import cast
 
     def paginated(route):
@@ -698,6 +715,31 @@ def test_native_fragment_after_htmx_pagination(nav, site, history_attribute):
     nav.locator("#relative-page-2").click()
     nav.wait_for_function("() => document.getElementById('marker').textContent === 'A LIST 2'")
     assert nav.url == site.base + "/page/a?page=2"
+
+
+@pytest.mark.parametrize("history_attribute", ["hx-replace-url", "hx-push-url"])
+def test_back_to_htmx_paginated_list_shows_it_and_keeps_audio(nav, site, history_attribute):
+    _paginate_with_htmx(nav, site, history_attribute)
+    history_length = nav.evaluate("() => history.length")
+
+    nav.locator("#to-b").click()
+    nav.wait_for_function("() => document.getElementById('marker').textContent === 'B PAGE'")
+    assert nav.evaluate("() => history.length") == history_length + 1
+
+    for _ in range(2):  # the entry stays usable for later visits
+        nav.evaluate("() => history.back()")
+        nav.wait_for_function("() => document.getElementById('marker').textContent === 'A LIST 2'")
+        assert nav.url == site.base + "/page/a?page=2"
+        assert _same_document(nav) and _audio_untouched(nav)
+        nav.evaluate("() => history.forward()")
+        nav.wait_for_function("() => document.getElementById('marker').textContent === 'B PAGE'")
+        assert _path(nav) == "/page/b"
+        assert _same_document(nav) and _audio_untouched(nav)
+
+
+@pytest.mark.parametrize("history_attribute", ["hx-replace-url", "hx-push-url"])
+def test_native_fragment_after_htmx_pagination(nav, site, history_attribute):
+    _paginate_with_htmx(nav, site, history_attribute)
 
     # The shown page is the paginated one: its fragment link loads nothing.
     _follow_native_fragment(nav, "comments")

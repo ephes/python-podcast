@@ -125,13 +125,19 @@ carries no feed links and a show page its own. The rest of the head
 (canonical, description, robots) stays as loaded; crawlers and feed readers
 read the server's HTML.
 
-Known gap (open): both themes paginate the list with htmx (``bootstrap5``
-with ``hx-push-url``, ``pp`` with ``hx-replace-url``), which marks that
-history entry as htmx's. Going back to it from a page
-reached by enhanced navigation is restored by htmx, not by this script: htmx
-files the displayed page under the path it last put into history (it does
-not see enhanced navigation) and swaps the whole body, including the player
-region. Head links such as the feed links are not restored either.
+Both themes paginate the list with htmx (``bootstrap5`` with ``hx-push-url``,
+``pp`` with ``hx-replace-url``), which marks that history entry as htmx's. htmx
+does not see enhanced navigation: it would file the page reached that way under
+the address of the list, put it back there on Back and replace the player
+region. An enhanced navigation therefore takes over such an entry (``castNav``)
+when it leaves it, and Back fetches the list page like any other page while
+audio keeps playing. Entries without state stay the browser's own (see "Back and
+forward").
+
+Known gap (open): entries of list pages passed *before* the one that was left
+stay htmx's. Going back one step at a time restores them correctly. Jumping to
+one directly from a page reached by enhanced navigation (history menu of the
+Back button) can still show the wrong content and end playback.
 
 Back and forward
 ----------------

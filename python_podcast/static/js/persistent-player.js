@@ -1259,6 +1259,14 @@
           return;
         }
         if (push) {
+          // Take over an entry of another owner before leaving it. After list
+          // pagination it is htmx's, but htmx does not see the page pushed here:
+          // on Back it would restore the wrong content and replace the player
+          // along with it. An entry without state stays the browser's own.
+          var leaving = window.history.state;
+          if (leaving && leaving.castNav !== true) {
+            window.history.replaceState({ castNav: true }, "", window.location.href);
+          }
           window.history.pushState({ castNav: true }, "", finalUrl);
         } else if (finalUrl !== window.location.href) {
           // Back/forward to an entry whose URL now redirects: correct THIS

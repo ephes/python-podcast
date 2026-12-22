@@ -4,6 +4,10 @@ Changelog
 Unreleased
 ----------
 
+* Going back from an episode to page 2 (or later) of the episode list shows that
+  list page again and playback continues. Before, only the address changed: the
+  episode stayed on screen and a playing episode stopped.
+
 * Relock django-cast to ``3134014e``. Feeds no longer join the words before and
   after a line break, and code blocks keep their lines. The rest is a
   restructuring inside django-cast; pages, transcripts and the API stay the

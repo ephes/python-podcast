@@ -17,7 +17,7 @@ async function main() {
   const window = {
     location: {href: 'https://podcast.invalid/page/a', origin: 'https://podcast.invalid',
       assign: url => assigned.push(url)},
-    history: {state: {}, pushState(state, title, url) { window.location.href = url; }},
+    history: {state: {castNav: true}, pushState(state, title, url) { window.location.href = url; }},
     setTimeout, clearTimeout, addEventListener() {}, scrollTo() {}
   };
   paging.parentNode = {insertBefore() { swapped++; assert.equal(window.location.href, 'https://podcast.invalid/page/b'); }};
