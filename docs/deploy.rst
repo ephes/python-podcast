@@ -219,6 +219,24 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-22 django-cast b8768ec5
+-------------------------------
+
+``7f72b07`` updates django-cast from ``c5bda186`` to ``b8768ec5``: the audio, video
+and transcript choosers open for users who may choose but not add media. They
+failed with a server error. No migration.
+
+Deployed ``7f72b07`` on 2026-12-22 to staging and then production with ``just
+deploy-one python_podcast <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``b8768ec5``, web and worker are active
+with ``NRestarts=0``, the journal holds no error since the start and ``just
+smoke`` passes. On staging, in a transaction that was rolled back, a user with
+only the choose permission got each chooser without the upload tab and could pick
+an item, and the
+upload was still refused.
+Rollback: deploy ``3b6e1c2`` the same way; no database step.
+
 2026-12-22 django-cast c5bda186
 -------------------------------
 
