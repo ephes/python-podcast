@@ -219,6 +219,25 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-22 django-cast 1ac189dc
+-------------------------------
+
+``3bddae5`` updates django-cast from ``72097853`` to ``1ac189dc``. The
+editor API no longer removes pictures, iframes, tables, code, anchors or the quote
+around a paragraph when a client sends back a post it read; it shows such a
+paragraph as a placeholder that keeps it unchanged. No migration.
+
+Deployed ``3bddae5`` on 2026-12-22 to staging and then production with ``just
+deploy-one python_podcast <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``1ac189dc``, web and worker are active with
+``NRestarts=0``, the journal holds no error since the start, ``just smoke`` passes
+and the newsletter is off. In a read-only transaction, the text blocks of all
+episodes were converted to the API form and back without a loss; 20 of 189 are
+placeholders, 15 of them empty paragraphs. On staging, a ``PATCH`` of each of the
+18 episodes with such text kept it, in a transaction that was rolled back.
+Rollback: deploy ``0b00cef`` the same way; no database step.
+
 2026-12-22 django-cast 72097853
 -------------------------------
 
