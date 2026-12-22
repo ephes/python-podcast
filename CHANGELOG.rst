@@ -4,6 +4,12 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to ``1ac189dc``. A client that changes a post or episode
+  through the editor API no longer removes pictures, iframes, tables, anchors or
+  the quote around a paragraph. The API shows such a paragraph as a placeholder
+  that keeps it unchanged; edit it in the CMS. A new ``<img>`` in a text is refused
+  with an error. Stored posts are not changed. No migration.
+
 * Relock django-cast to ``72097853``. The newsletter can mail the whole post
   instead of a short text (setting *Content of the mail*; the short text stays the
   default), stores the wording of the signup as proof of consent and asks a
