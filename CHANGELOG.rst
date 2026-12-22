@@ -4,6 +4,10 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to ``abf84bf6``: while the missing image sizes of an
+  episode are created, each original is loaded from S3 once instead of once
+  per size. No migration.
+
 * Update cast-bootstrap5 to ``3f19527e`` to keep long episode titles,
   comments and embedded videos within the page on narrow screens.
   Use the theme's own ``noindex`` tag on episode transcripts to avoid
