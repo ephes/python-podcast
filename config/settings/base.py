@@ -123,6 +123,8 @@ EMAIL_BACKEND = env("DJANGO_EMAIL_BACKEND", default="django.core.mail.backends.s
 # ------------------------------------------------------------------------------
 # Django Admin URL.
 ADMIN_URL = "admin/"
+# Path of the Wagtail admin.
+CMS_URL = "cms/"
 # https://docs.djangoproject.com/en/dev/ref/settings/#admins
 ADMINS = [
     ("""Jochen Wersdörfer""", "jochen-pythonpodcast@wersdoerfer.de"),
@@ -411,7 +413,9 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 26214400  # c.a. 25MB
 
 WAGTAIL_SITE_NAME = "python-podcast"
 WAGTAILIMAGES_MAX_UPLOAD_SIZE = 30 * 1024 * 1024
-WAGTAILADMIN_BASE_URL = "cms/"
+# Wagtail puts this in front of the links in its emails: scheme and host of the
+# site, without a path or a trailing slash.
+WAGTAILADMIN_BASE_URL = "http://localhost:8000"
 # Documents are served from the media origin, so only formats a browser does
 # not run as a page there: no .html, .svg, .xml or .js (docs/documents.rst).
 WAGTAILDOCS_EXTENSIONS = [

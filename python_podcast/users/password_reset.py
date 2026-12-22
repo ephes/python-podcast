@@ -2,7 +2,7 @@
 
 allauth limits ``/accounts/password/reset/`` with its ``reset_password`` rate
 (default ``20/m/ip,5/m/key``, the key being the email address). Wagtail's own
-``<WAGTAILADMIN_BASE_URL>password_reset/`` had no limit, and every accepted
+``<CMS_URL>password_reset/`` had no limit, and every accepted
 request sends an email. This view charges the same ``reset_password`` budget,
 so both forms together stay within allauth's limit for an address and a client.
 """

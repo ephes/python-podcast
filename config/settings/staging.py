@@ -1,11 +1,13 @@
 """Staging settings.
 
 Identical to production except that staging
-(``python-podcast.staging.django-cast.com``) also previews anonymous comment
-self-editing/deletion.
+(``python-podcast.staging.django-cast.com``) links to itself in Wagtail's
+emails and also previews anonymous comment self-editing/deletion.
 """
 
 from .production import *  # noqa: F401,F403
+
+WAGTAILADMIN_BASE_URL = "https://python-podcast.staging.django-cast.com"
 
 # Production also uses the custom player; keep this explicit for readability.
 CAST_AUDIO_PLAYER = "custom"

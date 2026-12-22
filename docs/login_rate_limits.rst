@@ -6,7 +6,7 @@ The site has three password login forms:
 * allauth's ``/accounts/login/``, limited by allauth's default
   ``ACCOUNT_RATE_LIMITS`` (see `allauth limits and the client address`_).
 * the Django admin login, ``<ADMIN_URL>login/``.
-* the Wagtail admin login, ``<WAGTAILADMIN_BASE_URL>login/`` (``/cms/login/``).
+* the Wagtail admin login, ``<CMS_URL>login/`` (``/cms/login/``).
 
 The two admin logins are the plain Django and Wagtail login views without a
 rate limit of their own. Editor and admin accounts rely on long, randomly
@@ -57,7 +57,7 @@ Password reset
 
 Two forms send password reset emails: allauth's
 ``/accounts/password/reset/`` and Wagtail's
-``<WAGTAILADMIN_BASE_URL>password_reset/`` (``/cms/password_reset/``). Before
+``<CMS_URL>password_reset/`` (``/cms/password_reset/``). Before
 November 2026 the Wagtail form had no limit, so anyone could send an editor
 any number of reset emails through the site's Mailgun account.
 ``config/urls.py`` now routes the Wagtail form through

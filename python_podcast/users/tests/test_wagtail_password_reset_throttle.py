@@ -93,3 +93,13 @@ def test_get_and_invalid_forms_are_not_limited():
         for _ in range(3):
             response = client.post(reverse("wagtailadmin_password_reset"), {"email": "not-an-email"})
             assert response.status_code == 200
+
+
+@pytest.mark.django_db
+@override_settings(WAGTAILADMIN_BASE_URL="https://podcast.example.invalid")
+def test_reset_email_links_to_the_admin_of_the_site():
+    user = UserFactory(email="editor@example.invalid", is_staff=True)
+
+    assert wagtail_reset(user.email).status_code == 302
+
+    assert "https://podcast.example.invalid/cms/password_reset/confirm/" in mail.outbox[0].body

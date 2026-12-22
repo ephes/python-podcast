@@ -140,6 +140,8 @@ EMAIL_SUBJECT_PREFIX = env("DJANGO_EMAIL_SUBJECT_PREFIX", default="[Python Podca
 # ------------------------------------------------------------------------------
 # Django Admin URL regex.
 ADMIN_URL = env("DJANGO_ADMIN_URL")
+# Links in Wagtail's emails (password reset, workflow and comment notifications).
+WAGTAILADMIN_BASE_URL = "https://python-podcast.de"
 
 # Anymail (Mailgun)
 # ------------------------------------------------------------------------------

@@ -74,10 +74,10 @@ urlpatterns = [
     # Wagtail
     # Reset requests share allauth's reset_password limit: see docs/login_rate_limits.rst
     path(
-        f"{settings.WAGTAILADMIN_BASE_URL}password_reset/",
+        f"{settings.CMS_URL}password_reset/",
         password_reset.ThrottledWagtailPasswordResetView.as_view(),
     ),
-    path(settings.WAGTAILADMIN_BASE_URL, include(wagtailadmin_urls)),
+    path(settings.CMS_URL, include(wagtailadmin_urls)),
     path("documents/", include(wagtaildocs_urls)),
     path("", include(wagtail_urls)),  # default is wagtail
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
