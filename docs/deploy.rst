@@ -219,6 +219,28 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-22 django-cast 7efb967b
+-------------------------------
+
+``16cde28`` updates django-cast from ``4c74bafa`` to ``7efb967b``: after a
+contributor is renamed, transcripts of old episodes show the new name instead of
+none. No migration.
+
+Deployed ``16cde28`` on 2026-12-22 to staging and then production with ``just
+deploy-one python_podcast <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``7efb967b``, web and worker are active
+with ``NRestarts=0``, the journal holds no error since the start and ``just
+smoke`` passes.
+``manage.py assign_transcript_speakers`` ran once on each host after a dry run
+with the same counts: 69 transcripts, 205 names assigned, none ambiguous, kept,
+unmatched or failed. A second dry run found all 205 assigned, and the public
+transcript output is unchanged. On staging, renaming every contributor in a
+transaction that was rolled back kept all names, under the new name; before the
+update every one of the 69 episodes lost names. The assigned rows can stay
+after a rollback.
+Rollback: deploy ``6f929e2`` the same way; no database step.
+
 2026-12-22 django-cast 4c74bafa
 -------------------------------
 
