@@ -219,6 +219,21 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-22 Back after a jump link and pp filter form
+----------------------------------------------------
+
+``59d5a68`` loads the right page when going back to a jump link and keeps the
+dates and ordering in the ``pp`` filter form. No dependency change, no
+migration.
+
+Deployed ``59d5a68`` on 2026-12-22 to staging and then production with ``just
+deploy-one python_podcast <host>``.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the
+journal holds no warning and ``just smoke`` passes. In Chromium and WebKit,
+with both themes, Back after a jump link shows the episode list again while
+the started episode keeps playing.
+Rollback: deploy ``56b91d8`` the same way; no database step.
+
 2026-12-22 django-cast a01faab0
 -------------------------------
 
