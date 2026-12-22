@@ -219,6 +219,24 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-22 Replaced images and item authors
+-------------------------------------------
+
+``6746ad5`` relocks django-cast to ``813306ec``, sets
+``CAST_RENDITION_TASK_BACKEND`` to the existing database worker, so a replaced
+image gets its sizes by itself, and removes the outdated item author finding
+from ``podcast_feed_check``. No migration and no ``.env`` change.
+
+Deployed ``6746ad5`` on 2026-12-22 to staging and then production with ``just
+deploy-one python_podcast <host>``. Both hosts ran django-cast ``b8170ee0``
+before. No open database tasks before the restarts. Verified on both hosts:
+web and worker are active with ``NRestarts=0``, the journal holds no warning,
+the new task and setting load and ``just smoke`` passes. On staging the worker
+ran the task for an image that does not exist. No image was replaced on either
+host. On production the feed names the podcast's author in every item, and
+``podcast_feed_check`` reports only the WebP artwork.
+Rollback: deploy ``bdd1c54`` the same way; no database step.
+
 2026-12-22 Shownote publishing and email links
 ---------------------------------------------
 
