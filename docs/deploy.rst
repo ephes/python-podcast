@@ -219,6 +219,28 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-22 django-cast c5bda186
+-------------------------------
+
+``bae7aec`` relocks django-cast from ``2d6cd96f`` to ``c5bda186``: a withdrawn
+speaker name leaves the published transcript, and deleting a user account keeps
+its audio and video. Migration ``cast.0099`` drops ``NOT NULL`` from the user of audio and video and changes no
+rows.
+
+Deployed ``bae7aec`` on 2026-12-22 to staging and then production with ``just
+deploy-one python_podcast <host>``, after a production database backup. No open database
+tasks before the production restart.
+Verified on both hosts: the venv names ``c5bda186``, ``cast.0099`` is applied,
+web and worker are active with ``NRestarts=0``, the journal holds no error and
+``just smoke`` passes. On staging, in a transaction that was rolled back, a
+withdrawn name left the transcript files, and audio, video and transcript of a
+deleted account stayed. On production
+the transcript files, a sample of the public transcripts and the feed items are
+the same as before.
+Rollback: deploy ``91b7e63`` the same way and leave the migration in place; the old
+code runs with it. Give audio and video without a user one again first, since
+the old admin fails on them (none on 2026-12-22).
+
 2026-12-22 django-indieweb 7d5e999
 ----------------------------------
 
