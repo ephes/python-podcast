@@ -219,6 +219,24 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-22 django-cast 72097853
+-------------------------------
+
+``cefc06c`` updates django-cast from ``7efb967b`` to ``72097853``: the newsletter
+can mail the whole post, stores the wording shown at signup and confirmation, and
+asks for a voluntary reason after the confirmation (:doc:`newsletter`). The
+newsletter stays off. Migration ``cast.0100`` adds columns with database defaults.
+
+Deployed ``cefc06c`` on 2026-12-22 to staging and then production with ``just
+deploy-one python_podcast <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``72097853``, web and worker are active
+with ``NRestarts=0``, the journal holds no error since the start and ``just
+smoke`` passes. ``cast.0100`` is applied, the newsletter is off with the content
+"teaser", there are no subscribers and the signup page answers 404.
+Rollback: deploy ``16cde28`` the same way; no database step, the new columns can
+stay.
+
 2026-12-22 django-cast 7efb967b
 -------------------------------
 
