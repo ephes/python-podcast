@@ -63,9 +63,10 @@ def newsletter_sections(response):
     return BeautifulSoup(response.content, "html.parser").select("section.pp-newsletter")
 
 
-def test_newsletter_runs_on_the_transcript_worker():
+def test_newsletter_and_renditions_run_on_the_transcript_worker():
     # The deployed python-podcast-db-worker serves this alias; base settings give it a database queue.
     assert django_settings.CAST_NEWSLETTER_TASK_BACKEND == "cast_transcripts"
+    assert django_settings.CAST_RENDITION_TASK_BACKEND == "cast_transcripts"
     assert "cast_transcripts" in django_settings.TASKS
 
 

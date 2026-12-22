@@ -153,6 +153,8 @@ TASKS = {
 # Newsletter confirmation mails and mailings run on the transcript worker
 # (python-podcast-db-worker), so signups do not wait for the mail server.
 CAST_NEWSLETTER_TASK_BACKEND = "cast_transcripts"
+# The new sizes of a replaced image, so saving in the admin does not wait for them.
+CAST_RENDITION_TASK_BACKEND = "cast_transcripts"
 
 # GENERAL
 # ------------------------------------------------------------------------------

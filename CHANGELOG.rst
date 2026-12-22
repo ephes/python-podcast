@@ -4,6 +4,17 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to ``813306ec``: after the file of an image is replaced in
+  the Wagtail admin, episodes that use it show the new image by themselves.
+  The existing database worker creates its sizes
+  (``CAST_RENDITION_TASK_BACKEND``), so saving does not wait for them; before,
+  the image stayed empty until ``sync_renditions`` ran or the episode was
+  published again. No migration.
+
+* ``podcast_feed_check`` no longer reports the item authors as empty. Since
+  the relock to django-cast ``421ce264`` the feed uses the podcast's author
+  for them; an empty podcast author is still reported.
+
 * Relock docutils to 0.23.2: 0.23.1 closes a TeX injection through image URIs
   (CVE-2026-144963) and XSS through image alt texts (CVE-2026-144966). Only
   the documentation and packaging tools of the ``dev`` group use it; the site
