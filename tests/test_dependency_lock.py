@@ -37,3 +37,11 @@ def test_locked_gunicorn_meets_security_floor():
     # gunicorn 27 hardens the HTTP parser against request smuggling.
     for version in _locked_versions("gunicorn"):
         assert version in SpecifierSet(">=27.0.1")
+
+
+def test_locked_docutils_meets_security_floor():
+    # 0.23.1 closes a TeX injection through image URIs in the LaTeX writer
+    # (CVE-2026-144963) and XSS through image alt texts in the HTML writers
+    # (CVE-2026-144966). pyproject.toml overrides Sphinx's older upper bound.
+    for version in _locked_versions("docutils"):
+        assert version in SpecifierSet(">=0.23.1,<0.24")

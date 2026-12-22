@@ -86,6 +86,14 @@ and can therefore include unreleased changes. Refresh within the constraints in
 ``pyproject.toml`` with ``uv lock --upgrade`` and ``uv sync --locked``; use
 ``uv lock --upgrade-package django-cast`` for a focused Cast update.
 
+``[tool.uv]`` in ``pyproject.toml`` overrides the docutils version because the
+locked Sphinx and sphinx-rtd-theme still cap it below the security fixes of
+0.23.1. docutils belongs to the ``dev`` group and is not installed on staging
+or production. After raising it, build the docs with ``uv run --locked
+sphinx-build -b html docs <output>``. Remove the override only once Python 3.12
+support ends and both Sphinx 9.2 and sphinx-rtd-theme 3.1.1 or newer are locked;
+with either one older, uv would return to a vulnerable docutils.
+
 Run isolated migration checks in Bash or Zsh::
 
     (

@@ -8,6 +8,7 @@ from io import BytesIO
 import nbformat
 import pytest
 from django.core.files.images import ImageFile
+from docutils.core import publish_parts
 from nbconvert import MarkdownExporter
 from nbconvert.writers import FilesWriter
 from PIL import Image, ImageOps
@@ -15,6 +16,7 @@ from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 from rest_framework.test import APIRequestFactory
 from rest_framework.views import APIView
+from sphinx.cmd.build import build_main
 from wagtail.images import get_image_model
 from wagtail.models import Collection
 
@@ -113,3 +115,52 @@ def test_notebook_image_output_cannot_escape_export_directory(tmp_path):
     FilesWriter(build_directory=str(build)).write(text, resources, notebook_name="safe")
     assert not (tmp_path / "escaped.png").exists()
     assert (build / "escaped.png").read_bytes() == image.getvalue()
+
+
+DOCUTILS_SETTINGS = {
+    "raw_enabled": False,
+    "file_insertion_enabled": False,
+    "report_level": 5,
+    "_disable_config": True,
+}
+
+
+@pytest.mark.parametrize("writer", ["html4", "html5"])
+@pytest.mark.parametrize("extension", ["mp4", "svg", "swf"])
+def test_docutils_escapes_image_alt_text(writer, extension):
+    source = f".. image:: cover.{extension}\n   :alt: </video></object><script>alert(1)</script>\n"
+
+    body = publish_parts(source, writer=writer, settings_overrides=DOCUTILS_SETTINGS)["body"]
+
+    assert f"cover.{extension}" in body
+    assert "<script>" not in body
+
+
+@pytest.mark.filterwarnings("ignore::FutureWarning")
+def test_docutils_latex_image_uri_cannot_inject_macros():
+    source = ".. image:: a%7D%5Cinput%7B/etc/hosts%7D%7B.png\n"
+
+    body = publish_parts(source, writer="latex", settings_overrides=DOCUTILS_SETTINGS)["body"]
+
+    assert r"\input{/etc/hosts}" not in body
+
+
+@pytest.mark.parametrize("builder,result", [("html", "index.html"), ("latex", "docs.tex")])
+def test_sphinx_and_theme_build_with_locked_docutils(tmp_path, builder, result):
+    # The docutils override in pyproject.toml exceeds the upper bound that the
+    # locked Sphinx and sphinx-rtd-theme declare.
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "conf.py").write_text(
+        'project = "Docs"\nextensions = ["sphinx_rtd_theme"]\nhtml_theme = "sphinx_rtd_theme"\n'
+        'latex_documents = [("index", "docs.tex", "Docs", "Author", "manual")]\n'
+    )
+    (source / "index.rst").write_text(
+        "Docs\n====\n\n.. note:: A note.\n\n.. list-table::\n   :header-rows: 1\n\n"
+        "   * - Host\n     - Site\n   * - staging\n     - ``example.com``\n"
+    )
+
+    assert build_main(["-q", "-W", "-b", builder, str(source), str(tmp_path / "out")]) == 0
+    output = (tmp_path / "out" / result).read_text()
+    assert "A note." in output
+    assert "example.com" in output

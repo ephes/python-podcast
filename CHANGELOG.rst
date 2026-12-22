@@ -4,6 +4,12 @@ Changelog
 Unreleased
 ----------
 
+* Relock docutils to 0.23.2: 0.23.1 closes a TeX injection through image URIs
+  (CVE-2026-144963) and XSS through image alt texts (CVE-2026-144966). Only
+  the documentation and packaging tools of the ``dev`` group use it; the site
+  does not install it. A uv override lifts the older upper bound of Sphinx
+  and sphinx-rtd-theme. No other package changes and no deploy is needed.
+
 * ``convert_show_notes --publish`` no longer makes withdrawn, scheduled or
   never published episodes public. They only get the converted draft, and the
   report names them.

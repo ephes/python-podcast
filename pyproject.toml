@@ -56,6 +56,13 @@ dev = [
     "paramiko>=5.1.0",
 ]
 
+[tool.uv]
+# Security floor (CVE-2026-144963, CVE-2026-144966). Only the dev group needs
+# docutils. The locked Sphinx and theme cap it below 0.23, and Sphinx 9.2 lifts
+# the cap only for Python 3.13 and newer. Drop this once 3.12 support ends and
+# both Sphinx >= 9.2 and sphinx-rtd-theme >= 3.1.1 are locked.
+override-dependencies = ["docutils>=0.23.1,<0.24"]
+
 [tool.uv.sources]
 # Vue theme redesign, pinned to a commit (not on PyPI).
 cast-vue = { git = "https://github.com/ephes/cast-vue", tag = "v0.0.30" }
