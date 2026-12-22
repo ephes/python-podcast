@@ -211,6 +211,26 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-22 Shownote publishing and email links
+---------------------------------------------
+
+``1cca90a`` keeps ``convert_show_notes --publish`` from making episodes public
+that are not live and from publishing unreviewed ``detail`` edits
+(``docs/convert-show-notes-runbook.rst``). ``1810e09`` sets
+``WAGTAILADMIN_BASE_URL`` to the address of the site, per settings module; the
+admin path moved to ``CMS_URL`` and stays ``/cms/``. No migration, dependency
+or ``.env`` change.
+
+Deployed ``1810e09`` on 2026-12-22 to staging and then production with ``just
+deploy-one python_podcast <host>``. Both hosts ran ``ca7ff68`` before; its
+``uv.lock`` is unchanged. No open database tasks before the restarts. Verified
+on both hosts: the deployed command and ``config/urls.py`` have the sha256 of
+the worktree, a rendered notification footer links to ``/cms/account/`` of the
+same site, web and worker are active with ``NRestarts=0``, the journal holds no
+warning, ``just smoke`` passes and ``/cms/login/`` answers 200. No email was
+sent and the conversion command was not run on either host.
+Rollback: deploy ``ca7ff68`` the same way; no database step.
+
 2026-12-11 Shownote list semantics
 ---------------------------------
 
