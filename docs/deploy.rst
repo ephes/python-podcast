@@ -219,6 +219,24 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-22 django-cast 47a0b010
+-------------------------------
+
+``219235a`` updates django-cast from ``1ac189dc`` to ``47a0b010``. Quotes and
+lists sent to the editor API as Markdown keep their form; ``> Text`` was stored as
+an empty quote and an ordinary paragraph. No migration.
+
+Deployed ``219235a`` on 2026-12-22 to staging and then production with ``just
+deploy-one python_podcast <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``47a0b010``, web and worker are active with
+``NRestarts=0``, the journal holds no error since the start, ``just smoke`` passes
+and the newsletter is off. In a shell on both hosts, Markdown with quotes and lists
+kept its form through the API's conversion and back. On staging, a post and an episode created from
+Markdown through the API and sent back with ``PATCH`` stayed the same, in a
+transaction that was rolled back.
+Rollback: deploy ``f746c47`` the same way; no database step.
+
 2026-12-22 django-cast 1ac189dc
 -------------------------------
 
