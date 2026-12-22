@@ -8,6 +8,13 @@ Unreleased
   list page again and playback continues. Before, only the address changed: the
   episode stayed on screen and a playing episode stopped.
 
+* Relock django-cast to ``2d6cd96f`` and cast-bootstrap5 to ``57bd1ec``. After
+  paging, Back or a browser restart no longer shows the list without header and
+  styles. In the Bootstrap 5 theme a comment can be sent after the page has been
+  open for more than two hours, and Back shows the right page after switching
+  from cast-vue or cast-react. Paging in a tab from before a switch to
+  cast-react opens the list in that theme. No migration.
+
 * Relock django-cast to ``3134014e``. Feeds no longer join the words before and
   after a line break, and code blocks keep their lines. The rest is a
   restructuring inside django-cast; pages, transcripts and the API stay the
