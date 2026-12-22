@@ -4,6 +4,12 @@ Changelog
 Unreleased
 ----------
 
+* Relock cast-bootstrap5 to ``69e65dd`` and django-cast to ``744f42cc``. A
+  search without results keeps the chosen month, category and tag for the next
+  search. In the Bootstrap 5 theme the picture gallery opens again after paging
+  and Back. No migration. cast-vue and cast-react stay at ``v0.0.30`` and
+  ``v0.0.13``.
+
 * Relock django-indieweb to ``d5f9ddc``: Webmentions whose target was sent in
   another spelling of the episode address (umlauts, a fragment, without the
   trailing slash) now appear and count, including those already stored.
