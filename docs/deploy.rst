@@ -219,6 +219,28 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-22 Back to the episode list, django-cast 2d6cd96f, cast-bootstrap5 57bd1ec
+----------------------------------------------------------------------------------
+
+``8135711`` shows a later page of the episode list again on Back from an episode
+and keeps the audio playing (:doc:`enhanced_navigation`). ``44cac8a`` updates
+django-cast from ``3134014e`` to ``2d6cd96f`` and cast-bootstrap5 from
+``69e65dd`` to ``57bd1ec``. No migration.
+
+Deployed ``44cac8a`` on 2026-12-22 to staging and then production with ``just
+deploy-one python_podcast <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``2d6cd96f``, web and worker are active
+with ``NRestarts=0`` and ``just smoke`` passes. In Chromium page 2, starting an
+episode, opening one and Back shows page 2 with the audio still playing (``pp``
+on both hosts, ``bootstrap5`` on staging). On staging a comment preview with a
+signature more than two hours old worked, an old tab opened page 2 in cast-react
+after a theme switch, and Back after switching from cast-react showed the list.
+Known rest: the paging request of an old tab after a switch to cast-vue still
+answers HTTP 500. The fix is in cast-vue ``f7a69d1``, not in the pinned
+``v0.0.30``.
+Rollback: deploy ``d853c1d`` the same way; no database step.
+
 2026-12-22 django-cast 3134014e
 -------------------------------
 
