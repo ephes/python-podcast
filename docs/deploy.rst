@@ -2127,11 +2127,11 @@ browser, and the type and traceback of the exception and its causes.
 
 Everything else is left out: client addresses, cookies, other headers, form data,
 the query string, the user, settings and local variables. In the path, values that
-the URL pattern names ``username`` or like a secret (``token``, ``key``) become
-``[Filtered]``; a path that matches no URL is not shown. The error message is missing
-too, because it can repeat what somebody entered (PostgreSQL's
-``Key (email)=(...) already exists``). Read it in Sentry or, with the time from the
-mail, in the service's journal.
+the URL pattern names ``username``, ``uidb36`` or ``uidb64`` (the user ID in password
+reset links) or like a secret (``token``, ``key``) become ``[Filtered]``; a path that
+matches no URL is not shown. The error message is missing too, because it can repeat
+what somebody entered (PostgreSQL's ``Key (email)=(...) already exists``). Read it in
+Sentry or, with the time from the mail, in the service's journal.
 
 ``tests/test_error_mail.py`` runs the production logging configuration with Django's
 in-memory mail backend and sends nothing.

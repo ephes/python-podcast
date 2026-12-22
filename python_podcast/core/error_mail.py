@@ -10,6 +10,7 @@ server log and in Sentry.
 from __future__ import annotations
 
 import logging
+import re
 import traceback
 from collections.abc import Iterator
 from http.client import responses
@@ -21,6 +22,8 @@ from django.utils.log import AdminEmailHandler
 from django.views.debug import SafeExceptionReporterFilter
 
 FILTERED = "[Filtered]"
+# URL values that name a person; the reset links carry the encoded user ID next to the key.
+PERSONAL_KWARGS = {"username", "uidb36", "uidb64"}
 
 
 def _resolver_match(request: HttpRequest) -> ResolverMatch | None:
@@ -34,14 +37,19 @@ def _resolver_match(request: HttpRequest) -> ResolverMatch | None:
 
 
 def _safe_path(request: HttpRequest, match: ResolverMatch | None) -> str:
-    """The path without user names, keys and tokens (newsletter and password reset links)."""
+    """The path without user names and IDs, keys and tokens (newsletter and password reset links)."""
     if match is None:
         return "(no matching URL)"
-    path = request.path
-    for name, value in match.kwargs.items():
-        if name == "username" or SafeExceptionReporterFilter.hidden_settings.search(name):
-            path = path.replace(str(value), FILTERED)
-    return path
+    private = [
+        re.escape(str(value))
+        for name, value in match.kwargs.items()
+        if name in PERSONAL_KWARGS or SafeExceptionReporterFilter.hidden_settings.search(name)
+    ]
+    if not private:
+        return request.path
+    # Longest first and whole values only: a user ID like "1" can also occur inside the key.
+    values = "|".join(sorted(private, key=len, reverse=True))
+    return re.sub(rf"(?<!\w)(?:{values})(?!\w)", FILTERED, request.path)
 
 
 def _exception_lines(exc: BaseException | None) -> Iterator[str]:

@@ -124,26 +124,30 @@ def logged_mail(logger, *args, **kwargs):
 
 
 @pytest.mark.parametrize(
-    "path",
+    ("path", "shown"),
     [
-        "/newsletter/confirm/{}/",
-        "/newsletter/unsubscribe/{}/",
-        "/accounts/confirm-email/{}/",
-        "/accounts/password/reset/key/1-{}/",
-        "/indieweb/webmention/{}/",
-        "/cms/password_reset/confirm/MQ/{}/",
-        "/users/{}/",
+        ("/newsletter/confirm/secret-link-key/", "/newsletter/confirm/[Filtered]/"),
+        ("/newsletter/unsubscribe/secret-link-key/", "/newsletter/unsubscribe/[Filtered]/"),
+        ("/accounts/confirm-email/secret-link-key/", "/accounts/confirm-email/[Filtered]/"),
+        # The user ID also occurs inside the key and, as "e", in the words of the path.
+        ("/accounts/password/reset/key/1-secret-1-key/", "/accounts/password/reset/key/[Filtered]-[Filtered]/"),
+        ("/accounts/password/reset/key/e-secret-link-key/", "/accounts/password/reset/key/[Filtered]-[Filtered]/"),
+        ("/indieweb/webmention/secret-link-key/", "/indieweb/webmention/[Filtered]/"),
+        ("/cms/password_reset/confirm/MQ/secret-link-key/", "/cms/password_reset/confirm/[Filtered]/[Filtered]/"),
+        ("/users/secret-user/", "/users/[Filtered]/"),
     ],
 )
-def test_keys_and_user_names_in_the_path_are_filtered(admin_logger, path):
-    request = RequestFactory().get(path.format("secret-link-key"))
+def test_keys_and_users_in_the_path_are_filtered(admin_logger, path, shown):
+    request = RequestFactory().get(path)
 
     content = logged_mail(
         admin_logger, "%s: %s", "Internal Server Error", request.path, extra={"request": request, "status_code": 500}
     )
 
-    assert "secret-link-key" not in content
-    assert f"Internal Server Error: {path.format('[Filtered]')}" in content
+    assert "secret" not in content
+    assert path not in content
+    assert f"Internal Server Error: {shown}\n" in content
+    assert f"Request: GET {shown}\n" in content
 
 
 def test_a_path_without_a_matching_url_is_left_out(admin_logger):
