@@ -32,7 +32,8 @@ Switch it off
 -------------
 
 Set ``DJANGO_GUESTCACHE=False`` in the environment of the site and restart the web unit, or deploy a version with
-``default=False`` in ``config/settings/production.py``. The site then works as before the cache. The triggers stay
+``default=False`` in ``config/settings/production.py``. A line added to ``.env`` by hand lasts only until the
+next deploy, which writes that file anew. The site then works as before the cache. The triggers stay
 in the database and do no harm, also with older versions.
 
 ``migrate`` creates and checks the triggers. While one is missing, the cache stays off and the journal says so
