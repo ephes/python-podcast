@@ -4,6 +4,10 @@ Changelog
 Unreleased
 ----------
 
+* On the servers, the four web processes share the memory of the loaded site, and during
+  a restart visitors wait for a few seconds instead of getting an error
+  (``docs/deploy.rst``, "Server Processes").
+
 * Publishing an episode with many photos answers at once. The task worker creates the image
   sizes afterwards; until then the page shows the original photos. A running
   transcription no longer holds up mails and images on the same worker, and it goes on

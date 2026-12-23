@@ -127,6 +127,24 @@ chromium`` and run ``just test-e2e``. Before deploying, also check the new froze
 environment with production settings and ``migrate --plan`` against PostgreSQL,
 and retain a fresh database backup and the previous commit/lock for rollback.
 
+Server Processes
+----------------
+
+On the servers, a parent process loads the site, calls a few pages once and then forks the
+four gunicorn workers, which share that memory. ops-control lists the pages (``PRELOAD`` in
+``pyinfra_support/python_podcast.py``); add one there when the site gets a new kind of page. What this means for the code:
+
+* Whatever a module or a page opens before the fork must not be used by several processes. Database
+  connections and other sockets are closed after the warm-up. A **thread** started while the site
+  loads would exist only in the parent: start threads with the first request.
+* New code needs a restart of the unit, which every deploy does. ``systemctl reload`` does not exist, and
+  a ``SIGHUP`` restarts the whole site.
+* During a restart visitors wait for a few seconds; they get no 502.
+* The warm-up reports nothing to Sentry and sends no error mail. Its result is in the journal:
+  ``journalctl -u python-podcast -g "warmed up"``.
+
+Switching it off and the details: ops-control ``docs/HOMEPAGE_PYTHON_PODCAST_ECHOPORT.md``, "Preloading".
+
 Scheduled Publishing
 --------------------
 
