@@ -262,6 +262,25 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-23 addresses with umlauts, django-cast 85a6b035
+-------------------------------------------------------
+
+``afd7326`` updates django-cast from ``2114a898`` to ``85a6b035``: an
+episode or show may have umlauts in its address.
+Migration ``cast.0103`` adds the empty column ``Episode.external_guid``.
+
+Deployed ``afd7326`` on 2026-12-23 to staging and then production with ``just
+deploy-one python_podcast <host>``. No open database tasks before the production restart.
+Verified on both hosts: the venv names ``85a6b035``, web and worker are active with
+``NRestarts=0``, the journal holds no warning since the start and ``just smoke``
+passes. On staging, an episode with an umlaut (removed again) answered 200
+over HTTPS, as did its transcript, its Twitter player and all ten feeds with it;
+before the deploy its page and all feeds were server errors.
+The episode list, all feeds and four episodes with transcript and Twitter player have
+the same content as before on both hosts, apart from form tokens.
+Rollback: deploy ``2f57ac2`` the same way; no database step, the previous version runs
+with the new column.
+
 2026-12-23 home pages with images, django-cast 2114a898
 -------------------------------------------------------
 
