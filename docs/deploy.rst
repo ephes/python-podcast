@@ -219,6 +219,31 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-22 transparent podcast cover, django-cast f575221d
+----------------------------------------------------------
+
+``bec119c`` updates django-cast from ``47a0b010`` to ``f575221d``. The podcast feeds
+offer the transparent original of the cover as ``podcast:image``. Migration
+``cast.0101`` adds the column ``feed_transparent_image``, ``cast.0102`` stores the copy
+in the media bucket.
+
+Deployed ``bec119c`` on 2026-12-22 to staging and then production with ``just
+deploy-one python_podcast <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: both migrations are applied, web and worker are active with
+``NRestarts=0``, the journal holds no error since the start and ``just smoke`` passes.
+After the feed cache expired, the MP3 and M4A feeds, RSS and Atom, each had one
+``podcast:image``; ``itunes:image`` and ``<image><url>`` were unchanged. The WebP on
+the CDN is byte-identical to the original and has transparent pixels, the JPEG is the
+same file as before. Staging passed the same checks after the nightly copy of the
+production database.
+Both hosts use one bucket: staging stored its copy first, so production's file name
+ends in ``_NpBdgyJ``, and the nightly copy points staging to it as well. The first file
+stays unused in the bucket.
+Rollback: deploy ``d3e1357`` the same way; no database step. That version cannot create
+iTunes artwork on the new schema. If it replaced the image of existing artwork, save
+that artwork once more after upgrading again.
+
 2026-12-22 error mails without personal data
 --------------------------------------------
 
