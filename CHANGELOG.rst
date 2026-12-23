@@ -4,6 +4,11 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to ``0f93fcb2``. Transcript pages and the transcript files for
+  players and podcast apps answer faster: a request reads only the file it shows from
+  the media bucket, instead of all transcript files several times. Which speaker names
+  are public does not change. No migration.
+
 * Relock django-cast to ``f575221d``. The podcast feeds offer the transparent
   original of the show's cover as ``podcast:image`` with ``purpose="artwork"``, so
   that apps such as Delve show it on their own light or dark background.
