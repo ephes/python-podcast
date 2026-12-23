@@ -293,6 +293,24 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-23 one loaded site for four processes
+---------------------------------------------
+
+The four web processes are now forked from one that has loaded the site (`Server Processes`_). The
+change is in ops-deploy and ops-control; ``3161322`` only describes it.
+
+Deployed ``3161322`` with ops-deploy ``d38e0420`` on 2026-12-23 to staging and then production
+with ``just deploy-one python-podcast <host>``. No open database tasks before the production restart.
+Verified on both hosts: the parent has no connection open, every worker its own to PostgreSQL, web and
+worker are active with ``NRestarts=0``, scheduled publishing runs and ``just smoke`` passes. 68 public addresses on
+production answer as before. On staging, the checks of the guest pages pass and a restart
+answered every request: the longest wait was 5.3 s, where the site used to answer 502 for
+2.8 s.
+Memory of the site on staging: 559 MB before and 262 to 275 MB now after a start, 697 and
+493 to 515 MB after 128 requests for eight kinds of pages. Response times are unchanged.
+Rollback: ``app.preload`` empty in ops-control (its
+``docs/HOMEPAGE_PYTHON_PODCAST_ECHOPORT.md``, "Preloading"), then deploy; no database step.
+
 2026-12-23 images and transcripts in the background, django-cast 8246f84a
 -------------------------------------------------------------------------
 
