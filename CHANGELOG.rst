@@ -4,6 +4,11 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to ``2114a898``. A page of the type "Home page"
+  (``cast.HomePage``) no longer answers with a server error, neither on the site nor
+  in the editor's preview, and one with a gallery opens in the editor again. This
+  site has no such page yet. No migration.
+
 * Deploys no longer rebuild the search index; a daily timer does. Saved pages are
   still found at once. After an update of django-cast or Wagtail whose release notes
   ask for ``update_index``, start ``python-podcast-search-index.service`` once on
