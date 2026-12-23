@@ -9,7 +9,7 @@ and episode:
 * per audio format, an enclosure without URL or with a size of 0 (or a file the
   storage cannot read), which renders as ``length="0"``,
 * an empty podcast author (``<itunes:author>`` of the channel; django-cast also
-  uses it for every episode whose owner has no full name),
+  uses it for every episode),
 * the podcast's iTunes artwork: missing, not JPEG or PNG, or not a square of
   1400 to 3000 pixels (Apple's requirements; format and size come from the
   image header; --deep-artwork also decodes the pixels),

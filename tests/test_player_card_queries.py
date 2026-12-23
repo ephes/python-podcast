@@ -1,4 +1,4 @@
-"""Query budgets for actual payload/template rendering of cached overview cards."""
+"""Query budgets for actual payload/template rendering of overview cards."""
 
 import json
 import re
@@ -8,17 +8,19 @@ from types import SimpleNamespace
 import pytest
 from cast.models import Audio, Episode, Podcast, Post, Transcript
 from cast.models.pages import PODLOVE_POSTER_RENDITION_SPEC
-from cast.models.repository.serialization import deserialize_post, serialize_post
+from cast.models.repository import PostQuerySnapshot
+from cast.models.repository.contexts import as_list_item
 from django.contrib.contenttypes.models import ContentType
 from django.core.cache import caches
-from django.db import DatabaseError
 from django.template import Context, RequestContext, Template
 from django.test import RequestFactory, override_settings
 from wagtail.coreutils import get_supported_content_language_variant
 from wagtail.images import get_image_model
 from wagtail.models import Collection, Locale, Page
 
-from python_podcast.pp.templatetags.pp_persistent_player import CARD_POSTER_RENDITION_SPEC
+from python_podcast.pp.templatetags.pp_persistent_player import (
+    CARD_POSTER_RENDITION_SPEC,
+)
 from python_podcast.users.tests.factories import UserFactory
 
 PLAYER_SPEC = PODLOVE_POSTER_RENDITION_SPEC
@@ -76,8 +78,17 @@ def card_rows(db):
     return blog, loaded_audio, episodes
 
 
+def _listed(blog, episodes):
+    """The posts as django-cast hands them to its list templates."""
+    queryset = Post.objects.using(blog._state.db).filter(pk__in=[episode.pk for episode in episodes])
+    snapshot = PostQuerySnapshot.create_from_post_queryset(
+        request=RequestFactory().get("/"), site=None, queryset=queryset
+    )
+    return [as_list_item(snapshot.post_by_id[episode.pk], snapshot) for episode in episodes]
+
+
 def _render(blog, audio, episodes, theme="bootstrap5"):
-    posts = [deserialize_post(serialize_post(episode)) for episode in episodes]
+    posts = _listed(blog, episodes)
     # Simulate another request, including cold rendition and content-type caches.
     for cache in caches.all():
         cache.clear()
@@ -95,7 +106,7 @@ def _render(blog, audio, episodes, theme="bootstrap5"):
 
 
 @pytest.mark.django_db(databases=["default", "legacy"])
-def test_cached_card_lookup_and_misses_follow_the_overview_database(card_rows, settings, django_assert_num_queries):
+def test_card_covers_follow_the_overview_database(card_rows, settings, django_assert_num_queries):
     settings.PYTHON_PODCAST_PERSISTENT_AUDIO_PLAYER = True
     settings.CAST_AUDIO_PLAYER = "custom"
     default_blog, audio, (default_episode, default_only, *_) = card_rows
@@ -124,85 +135,18 @@ def test_cached_card_lookup_and_misses_follow_the_overview_database(card_rows, s
             )
         )
     assert episode.pk == default_episode.pk
-    template, routed = _render(blog, audio, [episode, default_only])
-    for index, post in enumerate(routed["posts"]):
-        # Older cached projections lack their own alias. The owning page still
-        # identifies the database, including for a stale card.
-        data = serialize_post(post)
-        data.pop("_database")
-        routed["posts"][index] = deserialize_post(data)
+    template, routed = _render(blog, audio, [episode])
     _, default = _render(default_blog, audio, [default_episode, default_only])
-    default["request"] = routed["request"]
 
     routed["posts"][0].page_url = "/routed/routed-episode/"
     with django_assert_num_queries(0, using="default"):
         html = template.render(routed)
     assert f"cover-routed.{PLAYER_FILENAME_SPEC}.webp" in html
     assert '"permalink": "http://testserver/routed/routed-episode/"' in html
-    assert f"cast-player-data-{audio.pk}-post-{default_only.pk}" not in html
     with django_assert_num_queries(0, using="legacy"):
-        assert template.render(routed) == html
         html = template.render(default)
     assert f"cover-0.{PLAYER_FILENAME_SPEC}.webp" in html
     assert f"cast-player-data-{audio.pk}-post-{default_only.pk}" in html
-
-
-@pytest.mark.parametrize("error", [ContentType.DoesNotExist, DatabaseError])
-def test_routed_card_batch_handles_only_missing_content_types(
-    card_rows, settings, monkeypatch, django_assert_num_queries, error
-):
-    settings.PYTHON_PODCAST_PERSISTENT_AUDIO_PLAYER = True
-    settings.CAST_AUDIO_PLAYER = "custom"
-    blog, audio, (episode, *_) = card_rows
-    stale = blog.add_child(instance=Post(title="Retired post", slug="retired", owner=episode.owner, body=[]))
-    template, context = _render(blog, audio, [stale, episode])
-    settings.DATABASE_ROUTERS = [
-        SimpleNamespace(db_for_read=lambda model, **hints: "legacy" if model is ContentType else None)
-    ]
-    content_type_manager = type(ContentType.objects)
-    get_for_id = content_type_manager.get_for_id
-
-    def lookup(manager, content_type_id):
-        assert manager.db == blog._state.db
-        if content_type_id == stale.content_type_id:
-            # Simulate retirement after the base page query enumerates the ID.
-            raise error("content type lookup failed")
-        return get_for_id(manager, content_type_id)
-
-    monkeypatch.setattr(content_type_manager, "get_for_id", lookup)
-    if error is DatabaseError:
-        with pytest.raises(DatabaseError, match="content type lookup failed"):
-            template.render(context)
-        return
-
-    html = template.render(context)
-    assert f'href="/{blog.slug}/{stale.slug}/"' in html
-    assert f"cast-player-data-{audio.pk}-post-{stale.pk}" not in html
-    assert f"cast-player-data-{audio.pk}-post-{episode.pk}" in html
-    with django_assert_num_queries(0):
-        assert template.render(context) == html
-
-
-@pytest.mark.parametrize("theme", ["pp", "bootstrap5"])
-def test_deleted_cached_card_keeps_episode_link_without_player(card_rows, settings, django_assert_num_queries, theme):
-    settings.PYTHON_PODCAST_PERSISTENT_AUDIO_PLAYER = True
-    settings.CAST_AUDIO_PLAYER = "custom"
-    blog, audio, (stale, first, second, *_) = card_rows
-    template, context = _render(blog, audio, [stale, first, stale, second], theme)
-    stale_id = stale.pk
-    stale.delete()
-    ContentType.objects.clear_cache()
-
-    # The stale ID is absent from the same five-query batch as the healthy IDs.
-    with django_assert_num_queries(5):
-        html = template.render(context)
-
-    assert f'href="/{blog.slug}/{stale.slug}/"' in html
-    assert f"cast-player-data-{audio.pk}-post-{stale_id}" not in html
-    assert re.findall(r'data-cast-play="([^"]+)"', html) == [
-        f"cast-player-data-{audio.pk}-post-{first.pk}",
-        f"cast-player-data-{audio.pk}-post-{second.pk}",
-    ]
 
 
 @pytest.mark.parametrize("theme", ["pp", "bootstrap5"])
@@ -243,7 +187,7 @@ def test_repeated_audio_blocks_share_one_payload_per_post(card_rows, settings, t
 @pytest.mark.parametrize("theme", ["pp", "bootstrap5"])
 @pytest.mark.parametrize("count", [1, 20])
 @pytest.mark.parametrize("shared_cover", [False, True])
-def test_cached_card_pages_and_covers_have_fixed_read_budget(
+def test_card_pages_and_covers_have_fixed_read_budget(
     card_rows, settings, django_assert_num_queries, count, shared_cover, theme
 ):
     settings.PYTHON_PODCAST_PERSISTENT_AUDIO_PLAYER = True
@@ -252,8 +196,8 @@ def test_cached_card_pages_and_covers_have_fixed_read_budget(
     if shared_cover:
         Episode.objects.filter(pk__in=[episode.pk for episode in episodes]).update(cover_image=episodes[0].cover_image)
     template, context = _render(blog, audio, episodes[:count], theme)
-    # Cold content type + base pages + concrete episodes + covers + renditions.
-    with django_assert_num_queries(5) as queries:
+    # The renditions of all covers.
+    with django_assert_num_queries(1) as queries:
         html = template.render(context)
     assert not any(
         'FROM "cast_podcast"' in query["sql"] or 'FROM "cast_blog"' in query["sql"]
@@ -272,12 +216,13 @@ def test_cached_card_pages_and_covers_have_fixed_read_budget(
 
 
 @pytest.mark.parametrize("theme", ["pp", "bootstrap5"])
-def test_mixed_cached_cards_only_hydrate_playable_posts(card_rows, settings, django_assert_num_queries, theme):
+def test_mixed_cards_only_load_covers_of_playable_posts(card_rows, settings, django_assert_num_queries, theme):
     settings.PYTHON_PODCAST_PERSISTENT_AUDIO_PLAYER = True
     settings.CAST_AUDIO_PLAYER = "custom"
     blog, audio, (first, second, *_) = card_rows
     for episode in (first, second):
         episode.body = [("overview", [("audio", audio.pk)])]
+        episode.save()
     article = blog.add_child(
         instance=Post(
             title="Synthetic article",
@@ -304,17 +249,32 @@ def test_mixed_cached_cards_only_hydrate_playable_posts(card_rows, settings, dja
 
     playable = template.render(render_context([first, second]))
     mixed_context = render_context([first, article, second])
-    with django_assert_num_queries(5):
+    with django_assert_num_queries(1):
         mixed = template.render(mixed_context)
 
     assert "Synthetic article" in mixed
+    listed_article = mixed_context["posts"][1]
+    assert not hasattr(listed_article.cover_image, "prefetched_renditions")
     for pattern in (r'<script id="[^"]+" type="application/json">.*?</script>', r'data-cast-play="[^"]+"'):
         expected = re.findall(pattern, playable)
         assert len(expected) == 2
         assert re.findall(pattern, mixed) == expected
 
 
-def test_cached_cards_reuse_blog_fallback_renditions(card_rows, settings, django_assert_num_queries):
+def test_covers_of_episodes_and_blog_share_one_query(card_rows, settings, django_assert_num_queries):
+    settings.PYTHON_PODCAST_PERSISTENT_AUDIO_PLAYER = True
+    settings.CAST_AUDIO_PLAYER = "custom"
+    blog, audio, (own_cover, blog_cover, other, *_) = card_rows
+    Episode.objects.filter(pk=blog_cover.pk).update(cover_image=None)
+    blog.cover_image = other.cover_image
+    template, context = _render(blog, audio, [own_cover, blog_cover])
+    with django_assert_num_queries(1):
+        html = template.render(context)
+    for number in (0, 2):
+        assert f'src="http://testserver/media/images/cover-{number}.max-128x128-format-webp.webp"' in html
+
+
+def test_cards_reuse_blog_fallback_renditions(card_rows, settings, django_assert_num_queries):
     settings.PYTHON_PODCAST_PERSISTENT_AUDIO_PLAYER = True
     settings.CAST_AUDIO_PLAYER = "custom"
     blog, audio, episodes = card_rows
@@ -324,38 +284,13 @@ def test_cached_cards_reuse_blog_fallback_renditions(card_rows, settings, django
     # A fresh blog's cover relation is cold as well.
     blog = Podcast.objects.get(pk=blog.pk)
     template, context = _render(blog, audio, episodes)
-    # The already concrete blog needs only its cover and renditions.
-    with django_assert_num_queries(5):
+    # The blog's cover and its renditions.
+    with django_assert_num_queries(2):
         html = template.render(context)
     assert html.count('src="http://testserver/media/images/cover-0.max-128x128-format-webp.webp"') == 20
 
 
-def test_moved_cached_card_uses_current_blog_cover(card_rows, settings):
-    settings.PYTHON_PODCAST_PERSISTENT_AUDIO_PLAYER = True
-    settings.CAST_AUDIO_PLAYER = "custom"
-    blog, audio, (episode, sibling, *_) = card_rows
-    blog.cover_image = episode.cover_image
-    blog.save(update_fields=["cover_image"])
-    destination = blog.get_parent().add_child(
-        instance=Podcast(
-            title="Destination podcast",
-            slug="destination",
-            owner=episode.owner,
-            cover_image=sibling.cover_image,
-        )
-    )
-    episode.cover_image = None
-    episode.save(update_fields=["cover_image"])
-    template, context = _render(blog, audio, [episode])
-    episode.move(destination, pos="last-child")
-
-    html = template.render(context)
-
-    assert f'"poster": "http://testserver/media/images/cover-1.{PLAYER_FILENAME_SPEC}.webp"' in html
-    assert 'src="http://testserver/media/images/cover-1.max-128x128-format-webp.webp"' in html
-
-
-def test_cached_card_missing_small_rendition_retains_player_poster(card_rows, settings):
+def test_card_missing_small_rendition_retains_player_poster(card_rows, settings):
     settings.PYTHON_PODCAST_PERSISTENT_AUDIO_PLAYER = True
     settings.CAST_AUDIO_PLAYER = "custom"
     blog, audio, episodes = card_rows

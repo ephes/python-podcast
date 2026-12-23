@@ -519,8 +519,6 @@ CAST_PODLOVE_PLAYER_THEMES = {
     }
 }
 
-CAST_USE_POST_DATA = False
-
 # Receive and verify in the existing database worker; never publish mentions.
 INDIEWEB_WEBMENTION_ENQUEUE = "python_podcast.core.webmention_tasks.enqueue_webmention"
 INDIEWEB_RATE_LIMITS = {

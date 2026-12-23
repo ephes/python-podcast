@@ -4,6 +4,13 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to ``0c4eb56c``. Show pages and feeds need fewer database queries and
+  less computing time. Images in lists and feeds carry their description as alternative
+  text, as on the page of the episode; before, it was missing there. Everything else
+  stays the same. The player cards on overviews load the renditions of all covers with
+  one query instead of five (``docs/enhanced_navigation.rst``). A setting that
+  django-cast no longer reads is gone. No migration.
+
 * The site prepares its database queries, so PostgreSQL can keep their plans,
   and a request is no longer wrapped in a transaction (``ATOMIC_REQUESTS``):
   code that needs one opens it itself. On staging, pages took 10 to 14 percent less

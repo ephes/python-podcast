@@ -9,17 +9,16 @@ builds the sanitized payload + ids so a theme's audio block can PUBLISH them
 
 import math
 from collections import defaultdict
+from collections.abc import Iterable
 from types import SimpleNamespace
 from typing import Any
 
-from cast.models import Blog, Post
+from cast.models import Blog, Episode
 from cast.models.pages import PODLOVE_POSTER_RENDITION_SPEC
 from cast.player import build_player_payload
 from django import template
 from django.conf import settings
-from django.contrib.contenttypes.models import ContentType
-from django.db import router
-from django.db.models import Prefetch, QuerySet, prefetch_related_objects
+from django.db.models import Prefetch, prefetch_related_objects
 from django.utils.html import json_script
 from django.utils.safestring import mark_safe
 from django_vite.core.asset_loader import DjangoViteAssetLoader
@@ -32,114 +31,48 @@ register = template.Library()
 CARD_POSTER_RENDITION_SPEC = "max-128x128|format-webp"
 
 
-def _cover_prefetch(using: str | None = None) -> Prefetch:
-    image_model = get_image_model()
-    specs = (PODLOVE_POSTER_RENDITION_SPEC, CARD_POSTER_RENDITION_SPEC)
-    images = image_model.objects.all()
-    if using is None:
-        images = images.prefetch_renditions(*specs)
-    else:
-        # Use Wagtail's rendition prefetch attribute with an explicit alias
-        # for both queries. A router can override Django's instance hint.
-        renditions = image_model.get_rendition_model().objects.using(using).filter(filter_spec__in=specs)
-        images = images.using(using).prefetch_related(
-            Prefetch("renditions", queryset=renditions, to_attr="prefetched_renditions")
+def _prefetch_cover_renditions(pages: Iterable[Any]) -> None:
+    """Load the poster renditions of the covers of all ``pages`` with one query per database."""
+    Image = get_image_model()
+    covers = defaultdict(list)
+    for page in pages:
+        cover = getattr(page, "cover_image", None)
+        if isinstance(cover, Image) and not hasattr(cover, "prefetched_renditions"):
+            covers[cover._state.db].append(cover)
+    for using, images in covers.items():
+        renditions = (
+            Image.get_rendition_model()
+            .objects.using(using)
+            .filter(filter_spec__in=(PODLOVE_POSTER_RENDITION_SPEC, CARD_POSTER_RENDITION_SPEC))
         )
-    return Prefetch("cover_image", queryset=images)
-
-
-def _page_database(page: Any) -> str | None:
-    return getattr(getattr(page, "_state", None), "db", None)
-
-
-def _routed_card_pages(queryset: QuerySet, using: str) -> dict[int, Page]:
-    # Wagtail's specific() sends its concrete-model queries through unbound
-    # managers, even when the outer Page queryset has an explicit database.
-    ids_by_type = defaultdict(list)
-    for pk, content_type_id in queryset.values_list("pk", "content_type_id"):
-        ids_by_type[content_type_id].append(pk)
-
-    pages = {}
-    content_types = ContentType.objects.db_manager(using)
-    for content_type_id, ids in ids_by_type.items():
-        try:
-            content_type = content_types.get_for_id(content_type_id)
-        except ContentType.DoesNotExist:
-            continue
-        model = content_type.model_class()
-        if model is not None and issubclass(model, Post):
-            pages.update(model.objects.using(using).prefetch_related(_cover_prefetch(using)).in_bulk(ids))
-    return pages
+        # The attribute Wagtail looks at before it asks its rendition cache.
+        prefetch_related_objects(images, Prefetch("renditions", queryset=renditions, to_attr="prefetched_renditions"))
 
 
 def _payload_post(context: Any, post: Any) -> Any:
-    """Resolve only the displayed cached cards, sharing pages within this request."""
+    """Return what the payload needs of ``post``, with the covers of all listed cards loaded together."""
     if post is None or not getattr(post, "pk", None):
         return post
-    blog = context.get("blog")
-    page_url = getattr(post, "page_url", None)
-    using = None
-    episode = None
-    if getattr(post, "content_type_id", None) is None:
-        posts = context.get("posts", ())
-        owner_database = _page_database(blog) or _page_database(context.get("page"))
-        if owner_database is None and isinstance(posts, QuerySet):
-            owner_database = posts.db
-        using = _page_database(post) or owner_database
-        request = context.get("request")
-        if request is not None:
-            if not hasattr(request, "_pp_player_pages"):
-                request._pp_player_pages = {}
-            by_database = request._pp_player_pages
-        else:
-            by_database = context.setdefault("_pp_player_pages", {})
-        pages = by_database.setdefault((using is not None, using or router.db_for_read(Page)), {})
+    if posts := context.get("posts"):
+        has_audio = getattr(context.get("repository"), "has_audio_by_id", {})
+        cards = [card for card in posts if has_audio.get(card.pk) is not False]
+        _prefetch_cover_renditions([*cards, context.get("blog")])
 
-        if post.pk not in pages:
-            has_audio = getattr(context.get("repository"), "has_audio_by_id", {})
-            ids = {
-                card.pk
-                for card in posts
-                if getattr(card, "pk", None)
-                and getattr(card, "content_type_id", None) is None
-                and has_audio.get(card.pk) is not False
-                and (_page_database(card) or owner_database) == using
-            }
-            ids.add(post.pk)
-            unresolved = ids - pages.keys()
-            queryset = Page.objects.filter(pk__in=unresolved)
-            resolved: dict[int, Page | None] = dict.fromkeys(unresolved)
-            if using is None:
-                queryset = queryset.specific().prefetch_related(_cover_prefetch(), for_specific_subqueries=True)
-                resolved.update((page.pk, page) for page in queryset)
-            else:
-                resolved.update(_routed_card_pages(queryset.using(using), using))
-            pages.update(resolved)
-        post = pages[post.pk]
-        if post is None:
-            return None
-        if using is not None:
-            episode = post
-
-    if episode is None:
-        episode = getattr(post, "specific", post)
-    # The pinned cast payload builder eagerly reads post.blog, even with an
-    # explicit episode cover. Supply its public duck-typed context separately
-    # from the concrete episode, avoiding ancestor reads and private cast caches.
-    if getattr(episode, "cover_image", None) is not None:
-        blog = None
-    elif using is not None:
-        if not isinstance(blog, Blog) or _page_database(blog) != using or not episode.is_child_of(blog):
-            blog = Blog.objects.using(using).parent_of(episode).first()
-        if blog is not None:
-            prefetch_related_objects([blog], _cover_prefetch(using))
-            blog = SimpleNamespace(specific=blog)
-    else:
-        blog = blog or getattr(post, "blog", None)
-        blog = getattr(blog, "specific", blog)
-        if blog is not None and hasattr(blog, "_meta"):
-            prefetch_related_objects([blog], _cover_prefetch())
-    return SimpleNamespace(pk=post.pk, specific=episode, blog=blog, page_url=page_url)
+    episode = post if isinstance(post, Episode) else getattr(post, "specific", post)
+    # The payload builder reads post.blog even if the episode has a cover of its
+    # own, so pass only the blog whose cover it needs.
+    blog = None
+    if getattr(episode, "cover_image", None) is None:
+        blog = context.get("blog")
+        if not isinstance(blog, Blog) or (isinstance(episode, Page) and not episode.is_child_of(blog)):
+            blog = getattr(post, "blog", None)
+        _prefetch_cover_renditions([blog])
+    return SimpleNamespace(
+        pk=post.pk,
+        specific=episode,
+        blog=SimpleNamespace(specific=blog),
+        page_url=getattr(post, "page_url", None),
+    )
 
 
 def _card_poster_url(post: Any, request: Any, fallback: str) -> str:
@@ -223,7 +156,7 @@ def _payload_identity(audio: Any, post: Any) -> str:
 
 
 @register.simple_tag(takes_context=True)
-def cast_player_payload(context: dict[str, Any], audio: Any, post: Any) -> dict[str, Any] | None:
+def cast_player_payload(context: dict[str, Any], audio: Any, post: Any) -> dict[str, Any]:
     """Return the sanitized custom-player payload + ids for ``audio``.
 
     Use as ``{% cast_player_payload value page as payload %}``; the theme then
@@ -239,14 +172,10 @@ def cast_player_payload(context: dict[str, Any], audio: Any, post: Any) -> dict[
     list card, which is what lets a card mirror the playing dock after
     navigation. Without a saved post the audio-only django-cast id
     ``cast-player-data-<audio pk>`` is kept.
-    A cached post whose page has been deleted has no playable payload.
     Repeated blocks in one render reuse the card data with an empty script.
     """
     request = context.get("request")
-    resolved_post = _payload_post(context, post)
-    if resolved_post is None and post is not None:
-        return None
-    post = resolved_post
+    post = _payload_post(context, post)
     identity = _payload_identity(audio, post)
     rendered = context.get("_pp_player_payloads")
     if rendered is not None and identity in rendered:

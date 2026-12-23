@@ -242,31 +242,18 @@ take all three attributes from that payload and not build ids themselves.
 Overview query budgets
 ----------------------
 
-``cast_player_payload`` resolves the displayed ``posts`` IDs together and
-reuses the result across audio-block includes on the current request. Cached
-projections use their source database when available, otherwise the owning
-page or queryset supplies the alias. The base pages, concrete posts, covers
-and existing renditions are read on that alias. Without an explicit owner,
-the Wagtail specific-page queryset uses normal Django routing. Found and
-missing IDs are memoized separately by database authority.
-The batch omits cards the repository marks as having no audio. Cards without
-eligibility metadata remain candidates, and the card requesting a payload is
-always included.
-If a cached card's Wagtail page has been deleted or its content type has
-disappeared during a routed batch, the request remembers the unavailable ID
-along with the pages it found. Both themes omit that card's play
-action and leave its ordinary episode link and the other cards in place.
-Detail pages keep their already concrete page. Payload identity and transcript
-context still belong to each post, including when posts share an audio.
+django-cast hands complete episodes to the list templates, cover included, so
+``cast_player_payload`` loads only the renditions of all displayed covers, with one
+query per page and on the database of the covers. Cards the repository marks as
+having no audio are left out. Payload identity and transcript context belong to each
+post, including when posts share an audio.
 
 Card artwork
 ------------
 
 Play cards prefer an episode's explicit cover before looking up any fallback
-blog data. For cached overview cards, cover images and existing renditions for
-both sizes are prefetched together. Routed cards reuse the supplied blog and
-its renditions when the hydrated episode is still its child. After an episode
-moves, its new parent supplies fallback artwork on the same database alias.
+blog data. On overviews, the existing renditions for both sizes are loaded
+together. The blog of the page supplies the fallback artwork of its episodes.
 The player payload retains its 512 px poster. Compact cards request a separate
 128 px WebP rendition.
 If its original file is unavailable (``FileNotFoundError`` or Wagtail's
@@ -280,18 +267,15 @@ Tests
 
 ``tests/test_player_card_queries.py`` renders the actual audio-block templates
 and payload builder with synthetic ORM pages, covers and existing renditions.
-It freezes a five-query cold-cache budget for one and twenty cards with shared
-or distinct covers (content type, base pages, concrete episodes, images,
-renditions). The shared blog fallback also uses five queries when the
-context already has the concrete blog. The routed overview regression renders
-same-ID episodes with distinct covers on two databases and checks that a
-missing card on one database still renders on the other. Mixed overviews in
-both themes publish the same payloads within the five-query budget even when
-they also display an article with its own cover. Audio metadata is preloaded
+It allows one query for one and for twenty cards with shared or distinct covers
+(the renditions), and two when all cards use the cover of the blog. The routed
+overview regression renders same-ID episodes with distinct covers on two
+databases. Mixed overviews in both themes publish the same payloads within the
+one-query budget even when they also display an article with its own cover.
+Audio metadata is preloaded
 to isolate this page/cover budget from upstream audio chapter queries. New
 rendition generation may require additional reads and writes.
-The same tests cover stale cached pages and repeated audio blocks in both
-themes, including a fresh script on each render and distinct post transcripts.
+The same tests cover repeated audio blocks in both themes, including a fresh script on each render and distinct post transcripts.
 
 ``tests/e2e/test_enhanced_navigation.py`` runs the source file and the
 committed minified build in a real browser against a small fixture server. The

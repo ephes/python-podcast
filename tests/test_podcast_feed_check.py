@@ -242,8 +242,7 @@ def test_apply_reports_a_storage_error_of_the_probe_and_continues(show):
     assert error.endswith("3 problem(s).")
 
 
-def test_item_authors_fall_back_to_the_podcast_author(show, client):
-    # The default feed repository knows the owner's username only, not the name.
+def test_item_authors_are_the_podcast_author(show, client):
     for number in range(1, 5):
         add_episode(show, f"pp-{number}", make_audio(show.owner))
 
