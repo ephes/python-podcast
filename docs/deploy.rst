@@ -262,6 +262,27 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-23 prepared database queries, no request transactions
+-------------------------------------------------------------
+
+``2c9166f`` prepares database queries and turns ``ATOMIC_REQUESTS`` off (`Database
+Connections`_). No migration.
+
+Deployed ``9966fbf`` (the same code) on 2026-12-23 to staging and then production with
+``just deploy-one python_podcast <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the journal
+holds no error since the start and ``just smoke`` passes. Seventeen public pages, all
+feeds, the search, a filter and the login page are unchanged except for tokens. On
+staging, admin pages, saving a draft and a visitor's comment worked. The site still
+holds five PostgreSQL connections with 2 to 7 MB of memory each.
+Measured on staging, before and after in turns in one process: an episode 59 and 52 ms,
+the episode list 103 and 93 ms, a filter 71 and 62 ms, a search 117 and 101 ms. With
+``ATOMIC_REQUESTS``, one 404 dropped all 34 prepared statements of a connection. The
+index that Wagtail's search lacks on PostgreSQL would not be used here, the site has too
+few pages.
+Rollback: deploy ``afd7326`` the same way; no database step.
+
 2026-12-23 addresses with umlauts, django-cast 85a6b035
 -------------------------------------------------------
 

@@ -6,7 +6,7 @@ Unreleased
 
 * The site prepares its database queries, so PostgreSQL can keep their plans,
   and a request is no longer wrapped in a transaction (``ATOMIC_REQUESTS``):
-  code that needs one opens it itself. On staging, pages took 3 to 16 percent less
+  code that needs one opens it itself. On staging, pages took 10 to 14 percent less
   time (``docs/deploy.rst``, "Database Connections"). No migration.
 
 * Relock django-cast to ``85a6b035``. Episodes and shows may have umlauts and other
