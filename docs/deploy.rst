@@ -219,6 +219,23 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-23 faster transcript pages, django-cast 0f93fcb2
+--------------------------------------------------------
+
+``e1297b1`` updates django-cast from ``f575221d`` to ``0f93fcb2``. Transcript pages and
+transcript files read only the file they show from the media bucket. No migration.
+
+Deployed ``e1297b1`` on 2026-12-23 to staging and then production with ``just
+deploy-one python_podcast <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the journal
+holds no error since the start and ``just smoke`` passes. On staging, a transcript page
+makes 2 instead of 13 S3 requests. On production, the median time to the first byte of
+four pages with three requests each fell from 0.68 s to 0.25 s, that of three
+transcript files from 0.60 s to 0.18 s. The four pages and three files are unchanged
+except for the CSRF token.
+Rollback: deploy ``1952443`` the same way; no database step.
+
 2026-12-22 transparent podcast cover, django-cast f575221d
 ----------------------------------------------------------
 
