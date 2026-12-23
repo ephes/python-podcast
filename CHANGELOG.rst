@@ -4,6 +4,11 @@ Changelog
 Unreleased
 ----------
 
+* Deploys no longer rebuild the search index; a daily timer does. Saved pages are
+  still found at once. After an update of django-cast or Wagtail whose release notes
+  ask for ``update_index``, start ``python-podcast-search-index.service`` once on
+  each host (``docs/deploy.rst``, "Search Index").
+
 * Relock django-cast to ``0f93fcb2``. Transcript pages and the transcript files for
   players and podcast apps answer faster: a request reads only the file it shows from
   the media bucket, instead of all transcript files several times. Which speaker names

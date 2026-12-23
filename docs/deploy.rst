@@ -94,6 +94,9 @@ sphinx-build -b html docs <output>``. Remove the override only once Python 3.12
 support ends and both Sphinx 9.2 and sphinx-rtd-theme 3.1.1 or newer are locked;
 with either one older, uv would return to a vulnerable docutils.
 
+After a django-cast or Wagtail update, check whether its release notes ask for
+``update_index``: a deploy does not run it (`Search Index`_).
+
 Run isolated migration checks in Bash or Zsh::
 
     (
@@ -123,6 +126,24 @@ locked Playwright version; install it with ``uv run --locked playwright install
 chromium`` and run ``just test-e2e``. Before deploying, also check the new frozen
 environment with production settings and ``migrate --plan`` against PostgreSQL,
 and retain a fresh database backup and the previous commit/lock for rollback.
+
+Search Index
+------------
+
+Wagtail puts a page into the search index as soon as it is saved, and removes it when
+it is deleted. A deploy does not rebuild the index; ``python-podcast-search-index.timer``
+does that daily at 06:20 UTC on both hosts.
+
+**When updating django-cast or Wagtail**, look in the release notes (django-cast:
+"Upgrade actions") for ``update_index``. If they ask for it, start the timer's service
+once on each host after the deploy, otherwise searches miss the new fields until the
+next morning::
+
+    ssh root@staging.wersdoerfer.de systemctl start python-podcast-search-index.service
+    ssh root@wersdoerfer.de systemctl start python-podcast-search-index.service
+
+The command returns when the rebuild is done and fails if the rebuild failed. Details:
+ops-control ``docs/PYINFRA.md``, "Search index of the Wagtail sites".
 
 Editor contributor creation
 ---------------------------
