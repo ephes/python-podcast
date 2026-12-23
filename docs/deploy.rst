@@ -275,6 +275,23 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-23 leaner pages and feeds, django-cast 0c4eb56c
+-------------------------------------------------------
+
+``eca1ff9`` updates django-cast from ``85a6b035`` to ``0c4eb56c``: lists, episodes and
+feeds need fewer queries, and the player cards on overviews load all covers with one
+query. No migration.
+
+Deployed ``eca1ff9`` on 2026-12-23 to staging and then production with ``just
+deploy-one python_podcast <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the lock file names ``0c4eb56c``, web and worker are active with
+``NRestarts=0`` and the journal holds no error since the start. All 60 public addresses
+(start page, lists, filters, search, all themes, 25 episodes, transcripts, all feeds,
+login page) are unchanged except for tokens, 39 of them with player cards. On staging,
+the preview, the editor and a visitor's comment worked.
+Rollback: deploy ``4a417e9`` the same way; no database step.
+
 2026-12-23 prepared database queries, no request transactions
 -------------------------------------------------------------
 
