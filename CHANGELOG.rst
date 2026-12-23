@@ -4,6 +4,11 @@ Changelog
 Unreleased
 ----------
 
+* Episodes and posts go online at their "Go live" time and offline at their expiry
+  time, within about five minutes; so far nothing ran Wagtail's ``publish_scheduled``.
+  ops-control installs the timer with the site's deploy (``docs/deploy.rst``,
+  "Scheduled Publishing").
+
 * Relock django-cast to ``0c4eb56c``. Show pages and feeds need fewer database queries and
   less computing time. Images in lists and feeds carry their description as alternative
   text, as on the page of the episode; before, it was missing there. Everything else

@@ -127,6 +127,19 @@ chromium`` and run ``just test-e2e``. Before deploying, also check the new froze
 environment with production settings and ``migrate --plan`` against PostgreSQL,
 and retain a fresh database backup and the previous commit/lock for rollback.
 
+Scheduled Publishing
+--------------------
+
+``python-podcast-publish-scheduled.timer`` runs Wagtail's ``publish_scheduled`` every five
+minutes on both hosts. It publishes episodes and posts at their "Go live" time and withdraws pages
+at their expiry time. It pauses while a deploy is unfinished, also after one that
+failed, until the next deploy succeeds.
+
+Staging does not publish what was scheduled on production: every start of the site there
+withdraws all approved go-live times. After a deploy to staging, schedule a test page
+again. Details, checks and removal: ops-control
+``docs/HOMEPAGE_PYTHON_PODCAST_ECHOPORT.md``, "Scheduled Publishing Timer".
+
 Search Index
 ------------
 
