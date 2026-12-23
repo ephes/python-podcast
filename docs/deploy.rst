@@ -275,6 +275,27 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-23 images and transcripts in the background, django-cast 8246f84a
+-------------------------------------------------------------------------
+
+``c80b61c`` updates django-cast from ``0c4eb56c`` to ``8246f84a``: ``python-podcast-db-worker``
+creates the image sizes of a published episode, no longer the request, and looks at a
+running transcription every 30 seconds instead of waiting for it. It also brings the
+timeouts for S3 and Mailgun (`Timeouts of S3 and Mailgun`_). No migration.
+
+Deployed ``c80b61c`` on 2026-12-23 to staging and then production with ``just
+deploy-one python_podcast <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the journal holds
+no error since the start, and 26 public addresses (start page, lists, filter, search,
+episodes, all feeds, login page) answer as before. On staging, publishing an episode with
+ten photos of 12 megapixels in the editor took 0.5 s and held no transaction longer
+than 0.3 s; all sizes were there after 64 s. A transcript of a one-minute audio came back
+from Voxhelm with the second look.
+Rollback: deploy ``2fd23a4`` the same way; no database step. The old version does not take
+up a transcription that is running at that moment: start it again in the editor once it
+counts as interrupted.
+
 2026-12-23 leaner pages and feeds, django-cast 0c4eb56c
 -------------------------------------------------------
 
@@ -681,7 +702,7 @@ host. On production the feed names the podcast's author in every item, and
 Rollback: deploy ``bdd1c54`` the same way; no database step.
 
 2026-12-22 Shownote publishing and email links
----------------------------------------------
+----------------------------------------------
 
 ``1cca90a`` keeps ``convert_show_notes --publish`` from making episodes public
 that are not live and from publishing unreviewed ``detail`` edits
@@ -701,7 +722,7 @@ sent and the conversion command was not run on either host.
 Rollback: deploy ``ca7ff68`` the same way; no database step.
 
 2026-12-11 Shownote list semantics
----------------------------------
+----------------------------------
 
 ``69fcafa`` keeps shownote list items with HTML attributes (for example a
 fragment target) and numbered sub-lists as original HTML during
