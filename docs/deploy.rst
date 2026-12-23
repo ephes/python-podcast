@@ -240,6 +240,24 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-23 home pages with images, django-cast 2114a898
+-------------------------------------------------------
+
+``34db8be`` updates django-cast from ``0f93fcb2`` to ``2114a898``: a ``cast.HomePage``
+no longer answers with a server error, with or without images. No migration. This site
+has no such page yet.
+
+Deployed ``34db8be`` on 2026-12-23 to staging and then production with ``just
+deploy-one python_podcast <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``2114a898``, web and worker are active with
+``NRestarts=0``, the journal holds no warning since the start and ``just smoke``
+passes. On staging, three home pages (text, image, gallery) created in a transaction
+that was rolled back answered 500 before and 200 after the deploy. On production, the
+episode list and five episodes are unchanged except for the CSRF token and the time
+stamp and hash of the comment form.
+Rollback: deploy ``973e10a`` the same way; no database step.
+
 2026-12-23 faster transcript pages, django-cast 0f93fcb2
 --------------------------------------------------------
 
