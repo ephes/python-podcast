@@ -27,6 +27,7 @@ dependencies = [
     "pyzmq>=25.1.1",           # needed for Python >= 3.12
     "sentry-sdk",
     "wagtail>=8.1.1,<8.2",
+    "wagtail-guestcache",
     "whitenoise",
 ]
 
@@ -75,6 +76,8 @@ cast-react = { git = "https://github.com/ephes/cast-react", tag = "v0.0.13" }
 cast-bootstrap5 = { git = "https://github.com/ephes/cast-bootstrap5" }
 django-cast = { git = "https://github.com/ephes/django-cast", branch = "develop" }
 django-indieweb = { git = "https://github.com/ephes/django-indieweb", branch = "develop" }
+# Pages for guests from memory (docs/guest_pages.rst).
+wagtail-guestcache = { git = "https://github.com/ephes/cast_hosting", subdirectory = "packages/wagtail-guestcache" }
 
 [tool.black]
 line-length = 119

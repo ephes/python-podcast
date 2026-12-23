@@ -1977,6 +1977,7 @@ dependencies = [
     { name = "pyzmq" },
     { name = "sentry-sdk" },
     { name = "wagtail" },
+    { name = "wagtail-guestcache" },
     { name = "whitenoise" },
 ]
 
@@ -2030,6 +2031,7 @@ requires-dist = [
     { name = "pyzmq", specifier = ">=25.1.1" },
     { name = "sentry-sdk" },
     { name = "wagtail", specifier = ">=8.1.1,<8.2" },
+    { name = "wagtail-guestcache", git = "https://github.com/ephes/cast_hosting?subdirectory=packages%2Fwagtail-guestcache" },
     { name = "whitenoise" },
 ]
 
@@ -4083,6 +4085,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/13/19/b4a4229a75c9b121dc56f49f3e820b7a969b0db89f87d4aa699f56320942/wagtail-8.1.1.tar.gz", hash = "sha256:6a7de0ed9fde9e4ea477e09f5f647710fe6ab8b1e61465b1767791b93f6f48d6", size = 7080029, upload-time = "2026-12-07T18:50:22.533Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/5b/86/151aaf565c0494244b9519acff2195de686eee6f4ec8b66f7c33723cf3a1/wagtail-8.1.1-py3-none-any.whl", hash = "sha256:2b6bc059592cfde14da32a1be5112e7c796510e193d4b7cd252db04a142a2055", size = 9761397, upload-time = "2026-12-07T18:50:16.478Z" },
+]
+
+[[package]]
+name = "wagtail-guestcache"
+version = "0.1.0"
+source = { git = "https://github.com/ephes/cast_hosting?subdirectory=packages%2Fwagtail-guestcache#069f21f155a598187233c8ec6a71f2a26ab205b0" }
+dependencies = [
+    { name = "django" },
+    { name = "wagtail" },
 ]
 
 [[package]]

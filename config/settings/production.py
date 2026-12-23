@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import sentry_sdk
+from guestcache.presets import DJANGO_CAST
 from sentry_sdk.integrations.django import DjangoIntegration
 
 from .base import *  # noqa
@@ -252,3 +253,35 @@ DJANGO_VITE = {
         "manifest_path": ROOT_DIR.path("staticfiles").path("cast").path("vite").path("manifest.json"),
     },
 }
+
+# Pages for guests from memory (docs/guest_pages.rst)
+# ------------------------------------------------------------------------------
+# DJANGO_GUESTCACHE=False and a restart is the way back: without this block the
+# site works as before. The database triggers of the cache then stay unused.
+if env.bool("DJANGO_GUESTCACHE", default=True):
+    INSTALLED_APPS += ["guestcache"]  # noqa F405
+    # Before everything that looks at the visitor.
+    MIDDLEWARE.insert(  # noqa F405
+        MIDDLEWARE.index("django.middleware.csp.ContentSecurityPolicyMiddleware"),  # noqa F405
+        "guestcache.middleware.GuestCache",
+    )
+    MIDDLEWARE[MIDDLEWARE.index("django.middleware.csrf.CsrfViewMiddleware")] = (
+        "guestcache.csrf.GuestCsrf"  # noqa F405
+    )
+    TEMPLATES[0]["OPTIONS"]["context_processors"].append("guestcache.csrf.no_token")  # noqa F405
+    GUESTCACHE = {
+        **DJANGO_CAST,
+        "VIEWS": DJANGO_CAST["VIEWS"] | {"about", "dsgvo", "impressum"},
+        # The persistent player loads pages with this header; nothing on the server reads it.
+        "IGNORED_HEADERS": DJANGO_CAST["IGNORED_HEADERS"] | {"HTTP_X_CAST_ENHANCED_NAV"},
+        # Strangers write some of these tables, and no page shows them.
+        "IGNORED_TABLES": DJANGO_CAST["IGNORED_TABLES"] | {"indieweb_*"},
+    }
+    # A comment form holds the time when it was rendered: longer than a page is
+    # kept (four hours) plus the time somebody reads it. Django's default is two hours.
+    COMMENTS_TIMEOUT = 24 * 60 * 60
+    # django-cast's own feed cache of five minutes would hand on outdated feeds.
+    CACHES["feeds"] = {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}
+    CACHE_MIDDLEWARE_ALIAS = "feeds"
+    # Hits and misses, every quarter of an hour from each process.
+    LOGGING["loggers"]["guestcache"] = {"level": "INFO"}

@@ -20,7 +20,9 @@ one ``<link rel="canonical">``:
   ``gclid``, ``fbclid``, ``msclkid``, ``mc_cid``, ``mc_eid``) are allowed for
   that; a list with any other parameter, even an empty one, points to the
   unfiltered list. That covers the facets (closed to crawlers in robots.txt),
-  the date range, searches and orderings;
+  the date range, searches and orderings. Pages for guests from memory
+  (:doc:`guest_pages`) are rendered without tracking and empty parameters:
+  ``?page=2&search=`` is then exactly the page ``?page=2`` and names itself like it;
 * the subscribe page ``/<show>/feed/`` points to itself in ``bootstrap5``
   (``python_podcast/templates/cast/bootstrap5/feed_detail.html``). ``pp`` has
   no subscribe page template of its own; django-cast renders the page in its

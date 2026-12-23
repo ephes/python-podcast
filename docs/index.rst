@@ -20,6 +20,7 @@ Contents:
    fediverse
    newsletter
    seo
+   guest_pages
    csp
    documents
 
