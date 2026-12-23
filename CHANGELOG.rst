@@ -4,6 +4,14 @@ Changelog
 Unreleased
 ----------
 
+* Relock django-cast to ``85a6b035``. Episodes and shows may have umlauts and other
+  Unicode letters in their address; before, one such episode made its page and every
+  feed a server error. The pages of a show with such an address now name its feeds as
+  well. Existing addresses stay the same. The editor says at the visible date that it
+  does not delay publication. Migration ``cast.0103`` adds the empty column
+  ``Episode.external_guid`` for episodes moved from another host; the feeds stay as
+  they were and the previous version runs with the column.
+
 * Relock django-cast to ``2114a898``. A page of the type "Home page"
   (``cast.HomePage``) no longer answers with a server error, neither on the site nor
   in the editor's preview, and one with a gallery opens in the editor again. This

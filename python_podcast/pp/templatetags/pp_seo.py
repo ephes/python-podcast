@@ -12,7 +12,7 @@ from cast.site_lookup import get_site_specific_unrestricted_page_or_404
 from django import template
 from django.conf import settings
 from django.http import Http404
-from django.urls import NoReverseMatch, reverse
+from django.urls import reverse
 from django.utils.safestring import mark_safe
 from wagtail.images.models import SourceImageIOError
 from wagtail.models import Site
@@ -100,9 +100,8 @@ def pp_feed_alternates(context: Any) -> list[dict[str, Any]]:
     so apps that are given the site address find a feed with enclosures. Then
     the blog's RSS and Atom feeds follow, which carry no audio. Pages without
     a blog in the context (flat pages, error pages) get no links, and neither
-    do blogs whose feed routes would answer 404: shows with view restrictions,
-    slugs that are not unique on the site, and slugs the routes cannot address
-    (non-ASCII Wagtail slugs).
+    do blogs whose feed routes would answer 404: shows with view restrictions
+    and slugs that are not unique on the site.
     """
     blog = context.get("blog")
     request = context.get("request")
@@ -123,12 +122,9 @@ def pp_feed_alternates(context: Any) -> list[dict[str, Any]]:
             )
     feeds.append(("cast:latest_entries_feed", {"slug": slug}, "application/rss+xml", "Blog, RSS", False))
     feeds.append(("cast:latest_entries_atom_feed", {"slug": slug}, "application/atom+xml", "Blog, Atom", False))
-    try:
-        paths = [reverse(url_name, kwargs=kwargs) for url_name, kwargs, *_rest in feeds]
-    except NoReverseMatch:
-        return []
     if not _feeds_are_public(request, blog):
         return []
+    paths = [reverse(url_name, kwargs=kwargs) for url_name, kwargs, *_rest in feeds]
     root_url = _site_root_url(request)
     return [
         {"type": feed_type, "title": f"{blog.title} ({label})", "href": f"{root_url}{path}", "podcast": podcast}

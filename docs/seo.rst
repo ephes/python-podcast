@@ -109,8 +109,7 @@ feeds are not public get no autodiscovery links in the head and no feed
 section in the ``pp`` list header: the tag applies the feed routes' own
 lookup and requires it to find the show being rendered. Shows with a view
 restriction or a slug that another live blog on the site shares (the routes
-answer 404 or serve the other blog), unpublished shows and shows with a
-non-ASCII slug (which the routes cannot address) are left out. Other feed
+answer 404 or serve the other blog) and unpublished shows are left out. Other feed
 links of the themes (the “Feeds” button of ``bootstrap5``'s navigation) are
 unchanged. The OGA and
 Opus feeds stay reachable from the subscribe page but are not announced:

@@ -1,4 +1,5 @@
 import json
+from urllib.parse import urlsplit
 
 import pytest
 from allauth.core.ratelimit import respond_429
@@ -251,17 +252,18 @@ def test_feeds_of_another_blog_with_the_same_slug_are_not_announced(site_root):
 
 
 @pytest.mark.django_db
-def test_show_with_unicode_slug_gets_no_feed_links(site_root):
-    # Wagtail allows Unicode slugs, the feed routes only ASCII ones. The pp
-    # newsletter pages of such a show must still render.
+def test_show_with_unicode_slug_announces_its_feeds(client, site_root):
     owner = UserFactory()
     show = site_root.root_page.add_child(instance=Podcast(title="Über uns", slug="über-uns", owner=owner))
     request = RequestFactory().get("/newsletter/")
 
-    assert render_to_string("cast/_feed_alternates.html", {"blog": show}, request=request).strip() == ""
-    show.slug = "ueber-uns"
-    show.save()
-    assert render_to_string("cast/_feed_alternates.html", {"blog": show}, request=request).count("<link") == 4
+    html = render_to_string("cast/_feed_alternates.html", {"blog": show}, request=request)
+
+    links = [urlsplit(link["href"]).path for link in BeautifulSoup(html, "html.parser").find_all("link")]
+    assert len(links) == 4
+    for path in links:
+        assert path.startswith("/%C3%BCber-uns/feed/")
+        assert client.get(path).status_code == 200, path
 
 
 @pytest.mark.django_db
