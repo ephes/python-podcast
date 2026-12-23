@@ -409,9 +409,7 @@ def test_production_settings_report_and_do_not_enforce(tmp_path):
     }
 
 
-def test_report_endpoint_opts_out_of_atomic_requests(settings):
+def test_report_endpoint_needs_no_csrf_token():
     from python_podcast.core import csp
 
-    assert settings.DATABASES["default"]["ATOMIC_REQUESTS"]
-    assert "default" in csp.csp_report._non_atomic_requests
     assert csp.csp_report.csrf_exempt

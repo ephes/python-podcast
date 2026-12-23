@@ -20,7 +20,6 @@ from itertools import islice
 from urllib.parse import urlsplit
 
 from django.conf import settings
-from django.db import transaction
 from django.http import HttpRequest, HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -198,9 +197,7 @@ class _MinuteBudget:
 _budget = _MinuteBudget()
 
 
-# The endpoint never touches the database; without ATOMIC_REQUESTS it opens no
-# connection, so rejected or suppressed reports stay cheap.
-@transaction.non_atomic_requests
+# The endpoint never touches the database, so rejected or suppressed reports stay cheap.
 @csrf_exempt
 @require_POST
 def csp_report(request: HttpRequest) -> HttpResponse:

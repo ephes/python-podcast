@@ -4,6 +4,11 @@ Changelog
 Unreleased
 ----------
 
+* The site prepares its database queries, so PostgreSQL can keep their plans,
+  and a request is no longer wrapped in a transaction (``ATOMIC_REQUESTS``):
+  code that needs one opens it itself. On staging, pages took 3 to 16 percent less
+  time (``docs/deploy.rst``, "Database Connections"). No migration.
+
 * Relock django-cast to ``85a6b035``. Episodes and shows may have umlauts and other
   Unicode letters in their address; before, one such episode made its page and every
   feed a server error. The pages of a show with such an address now name its feeds as

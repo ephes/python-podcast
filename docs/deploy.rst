@@ -145,6 +145,28 @@ next morning::
 The command returns when the rebuild is done and fails if the rebuild failed. Details:
 ops-control ``docs/PYINFRA.md``, "Search index of the Wagtail sites".
 
+Database Connections
+--------------------
+
+``CONN_MAX_AGE`` (60 seconds, environment variable of the same name) and
+``CONN_HEALTH_CHECKS`` keep one PostgreSQL connection per gunicorn worker and database
+worker open and check it before reuse. Two more settings go together:
+
+* ``server_side_binding`` and ``prepare_threshold`` (``POSTGRES_OPTIONS`` in
+  ``config/settings/base.py``, so development and tests use them too): a connection
+  prepares a query when it runs it for the third time, and PostgreSQL can then keep
+  its plan.
+* ``ATOMIC_REQUESTS = False``: with it, every 404 would roll back, and psycopg then
+  drops all prepared statements of the connection. Views do not get a transaction for
+  free; code that writes more than one row or locks rows opens ``transaction.atomic()``,
+  as django-cast, Wagtail and the other packages do.
+
+If a migration changes the type of a column, a process that has prepared a query on it
+fails with ``cached plan must not change result type`` until it opens a new connection.
+A deploy restarts the web and the worker process after it has migrated. After a migration
+by hand, restart ``python-podcast`` and ``python-podcast-db-worker``. A connection pooler
+in front of PostgreSQL has to support prepared statements (PgBouncer from 1.22).
+
 Editor contributor creation
 ---------------------------
 

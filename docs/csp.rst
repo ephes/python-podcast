@@ -74,8 +74,7 @@ as origins only. User info, query strings and fragments are never logged.
 Each worker process logs at most ``CSP_REPORT_LOG_LIMIT_PER_MINUTE`` reports
 per minute (default 30); one notice marks the rest of that worker's minute as
 suppressed. The budget is counted in memory, so the endpoint never writes to
-the cache or the database, and it opts out of ``ATOMIC_REQUESTS`` so a report
-opens no database connection.
+the cache or the database, and a report opens no database connection.
 
 Reading the reports on staging or production::
 

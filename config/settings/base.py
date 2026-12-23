@@ -140,7 +140,15 @@ DATABASES = {
     "default": env.db("DATABASE_URL", default="postgres:///python_podcast"),
     "legacy": env.db("LEGACY_DATABASE_URL", default="postgres:///python_podcast_legacy"),
 }
-DATABASES["default"]["ATOMIC_REQUESTS"] = True
+# Requests are not wrapped in a transaction: code that needs one opens it itself.
+# Every 404 would roll back, and psycopg then drops all prepared statements.
+DATABASES["default"]["ATOMIC_REQUESTS"] = False
+# PostgreSQL plans a query on every run unless its statement is prepared, and for these
+# short queries planning often takes longer than running them. Prepare what a connection
+# runs for the third time, so that PostgreSQL can keep the plan (docs/deploy.rst, "Database Connections").
+POSTGRES_OPTIONS = {"server_side_binding": True, "prepare_threshold": 2}
+if DATABASES["default"]["ENGINE"] == "django.db.backends.postgresql":
+    DATABASES["default"].setdefault("OPTIONS", {}).update(POSTGRES_OPTIONS)
 
 TASKS = {
     "default": {

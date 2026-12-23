@@ -120,9 +120,7 @@ def test_elapsed_deadline_returns_504_even_when_timer_has_not_fired(rf, monkeypa
     ],
     ids=["head-timeout", "get-timeout", "transport", "invalid-response"],
 )
-def test_gateway_reply_survives_warning_handler_failure(client, monkeypatch, settings, method, error, status, body):
-    # The endpoint has no database queries, so a request transaction is unnecessary.
-    monkeypatch.setitem(settings.DATABASES["default"], "ATOMIC_REQUESTS", False)
+def test_gateway_reply_survives_warning_handler_failure(client, monkeypatch, method, error, status, body):
     if error is None:
         monkeypatch.setattr(views, "_fetch", Mock(return_value=(99, {}, b"document")))
     else:
