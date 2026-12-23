@@ -1881,7 +1881,7 @@ static files.
 
 Deploy with the usual ``just deploy-one python_podcast production`` from
 ops-control. Before it, check that no task result is ``READY`` or ``RUNNING``
-(transcripts, incoming Webmentions): the deploy restarts
+(images, transcripts, incoming Webmentions): the deploy restarts
 ``python-podcast-db-worker.service``, and a task that runs longer than the
 unit's 90-second stop timeout is killed and its row stays ``RUNNING``. If a
 task is pending, deploy later.
@@ -2305,6 +2305,17 @@ These are fixed defaults, not ``.env`` settings; change them in the settings
 module only after an owner decision. ``tests/test_production_sentry.py``
 guards them.
 
+Timeouts of S3 and Mailgun
+--------------------------
+
+When S3 or Mailgun does not answer, a request gives up soon. ``AWS_S3_CLIENT_CONFIG``
+(``config/settings/base.py``) allows 2 seconds to connect, 10 seconds without a byte and
+one retry; boto3's defaults would block a request for five minutes. The timeouts do not
+limit the length of a transfer. ``ANYMAIL["REQUESTS_TIMEOUT"]``
+(``config/settings/production.py``) allows 3 seconds to connect to Mailgun and 10 for its
+answer. If a newsletter mail runs into that limit, its delivery is marked as failed
+although Mailgun may have accepted it; look there before sending it again.
+
 .. _error-mails:
 
 Error Mails
@@ -2502,8 +2513,8 @@ A submission stores a ``pending`` Webmention, enqueues
 ``cast_transcripts`` Django Tasks database backend and returns ``202 Accepted``
 with its status URL in ``Location``. The request does not fetch remote pages.
 The existing ``python-podcast-db-worker`` verifies the source backlink and
-stores parsed data. It shares the transcript queue: long transcript jobs can
-delay verification for hours. With no worker, mentions stay pending. Locally,
+stores parsed data. It shares its queue with images and transcripts; a running
+transcription does not occupy it. With no worker, mentions stay pending. Locally,
 run ``uv run python manage.py db_worker --backend cast_transcripts``; test
 settings use ImmediateBackend and intentionally execute tasks immediately.
 

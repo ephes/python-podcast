@@ -3,6 +3,7 @@ Base settings to build other settings files upon.
 """
 
 import environ
+from botocore.config import Config as BotocoreConfig
 from django.utils.csp import CSP
 
 ROOT_DIR = environ.Path(__file__) - 3  # (python_podcast/config/settings/base.py - 3 = python_podcast/)
@@ -161,7 +162,8 @@ TASKS = {
 # Newsletter confirmation mails and mailings run on the transcript worker
 # (python-podcast-db-worker), so signups do not wait for the mail server.
 CAST_NEWSLETTER_TASK_BACKEND = "cast_transcripts"
-# The new sizes of a replaced image, so saving in the admin does not wait for them.
+# The image sizes of a published episode and of a replaced image, so publishing and
+# saving do not wait for them.
 CAST_RENDITION_TASK_BACKEND = "cast_transcripts"
 
 # GENERAL
@@ -336,6 +338,16 @@ AWS_S3_REGION_NAME = "eu-central-1"
 AWS_S3_SIGNATURE_VERSION = "s3v4"
 AWS_S3_FILE_OVERWRITE = True
 AWS_S3_CUSTOM_DOMAIN = env("CLOUDFRONT_DOMAIN")
+
+# Requests wait for S3, so give up soon instead of after five times 60 seconds. The read
+# timeout counts while nothing arrives, not for a whole transfer. django-storages
+# ignores its own signature setting next to this one.
+AWS_S3_CLIENT_CONFIG = BotocoreConfig(
+    connect_timeout=2,
+    read_timeout=10,
+    retries={"total_max_attempts": 2, "mode": "standard"},
+    signature_version=AWS_S3_SIGNATURE_VERSION,
+)
 
 # Cache public media for one week. django-storages 1.14 reads object metadata
 # from AWS_S3_OBJECT_PARAMETERS; the old AWS_HEADERS setting is no longer used.

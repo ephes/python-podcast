@@ -4,6 +4,14 @@ Changelog
 Unreleased
 ----------
 
+* Publishing an episode with many photos answers at once. The task worker creates the image
+  sizes afterwards; until then the page shows the original photos. A running
+  transcription no longer holds up mails and images on the same worker, and it goes on
+  after a restart (django-cast ``8246f84a``). No database migration is needed.
+
+* If S3 or Mailgun does not answer, a request gives up after seconds instead of minutes
+  (``docs/deploy.rst``, "Timeouts of S3 and Mailgun").
+
 * Visitors who are not logged in get finished pages and feeds from memory
   (``wagtail-guestcache``, ``docs/guest_pages.rst``). Every change of the content, also a
   comment, is visible with the next request. The link from an episode back to the list

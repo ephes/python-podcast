@@ -158,6 +158,9 @@ ANYMAIL = {
     # (https://mailgun.home.xn--wersdrfer-47a.de/v3). Empty / unset falls
     # back to Anymail's default https://api.mailgun.net/v3.
     "MAILGUN_API_URL": env("MAILGUN_API_URL", default="https://api.mailgun.net/v3"),
+    # Seconds to connect and to wait for an answer (default: 30 each). Error mails
+    # and password resets are sent while a visitor waits.
+    "REQUESTS_TIMEOUT": (3, 10),
 }
 
 # Gunicorn
