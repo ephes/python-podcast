@@ -293,6 +293,25 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-24 no dead feeds in the default cache, django-cast fef9b2ee
+-------------------------------------------------------------------
+
+``cd2d92d`` updates django-cast from ``8246f84a`` to ``fef9b2ee``: django-cast respects the switched-off
+feed cache of this site and no longer writes every built feed to the default cache. The editor is
+in German. Migration ``cast.0104`` changes labels only and runs no SQL.
+
+Deployed ``cd2d92d`` on 2026-12-24 to staging and then production with ``just deploy-one
+python_podcast <host>``. No open database tasks before the production restart.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the four processes are warmed up,
+scheduled publishing runs, the pages for guests are the same from memory and past it, and ``just
+smoke`` passes. 69 public pages answer as before, apart from the file name of the player, and all ten
+feeds with all their headers, compressed and as ``304``. Requests for the feeds left no new file in the
+cache directory. On staging, the forms of a show and an episode and the windows to choose audio, video
+and transcripts open in the editor.
+On production, 1,574 files with 113 MB of old feeds are still there. Django removes some when the
+cache reaches 10,000 entries; it holds 1,664.
+Rollback: deploy ``5312031`` the same way; no database step.
+
 2026-12-23 one loaded site for four processes
 ---------------------------------------------
 
