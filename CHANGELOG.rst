@@ -6,7 +6,7 @@ Unreleased
 
 * The player speaks German: play cards, dock, transcript with its search, chapters, share
   dialog, messages and screen reader texts. The texts of the player come from django-cast's
-  catalog (django-cast ``422e9eb8``), those of the card and the dock are part of this site.
+  catalog (django-cast ``00c5075d``), those of the card and the dock are part of this site.
   No migration.
 
 * Relock django-cast to ``fef9b2ee``. Finished feeds no longer pile up in the default
