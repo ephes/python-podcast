@@ -293,6 +293,23 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-24 player in German, django-cast 00c5075d
+-------------------------------------------------
+
+``d52f9df`` and ``a2bcffe`` update django-cast from ``fef9b2ee`` to ``00c5075d`` and show the texts of the
+player, the episode card and the dock in German. No migration.
+
+Deployed ``a2bcffe`` on 2026-12-24 to staging and then production with ``just deploy-one
+python_podcast <host>``. No open database tasks before the production restart.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the four processes are warmed up,
+scheduled publishing runs, the page cache serves the German texts and ``just smoke`` passes. 112 public
+addresses in all themes answer as before, apart from the texts of the player and the names of its
+scripts. Card, dock, transcript, chapters, shortcuts and sharing were looked at in a browser with a width of
+320, 390 and 1280 pixels.
+The first deploy to staging had ``422e9eb8``, which changed ``<html lang>`` from ``de-DE`` to ``de-de``; it never
+reached production.
+Rollback: deploy ``3fde385`` the same way; no database step.
+
 2026-12-24 no dead feeds in the default cache, django-cast fef9b2ee
 -------------------------------------------------------------------
 
