@@ -240,16 +240,16 @@ def test_persistent_play_action_partial_renders_payload_and_inert_action():
                 "poster": "https://media.example/cover.max-512x512.webp",
                 "card_poster": "https://media.example/cover.max-128x128.webp",
             },
-            "label": "Play this episode",
+            "label": "Diese Folge abspielen",
         },
     )
     assert 'data-cast-play="cast-player-data-7"' in html  # inert action references the payload
     assert "cast-player-data-7" in html  # payload published (json_script id)
     # The card carries the state-mirror hooks the manager writes to.
-    assert 'data-cast-idle-label="Play this episode"' in html
+    assert 'data-cast-idle-label="Diese Folge abspielen"' in html
     assert "cast-play-card__icon--pause" in html  # pause glyph for the now-playing proxy
     assert "cast-play-card__time" in html  # live elapsed/total readout slot
-    assert "Play this episode" in html
+    assert "Diese Folge abspielen" in html
     assert 'src="https://media.example/cover.max-128x128.webp"' in html
     assert 'width="128" height="128"' in html
     assert "cover.max-512x512.webp" not in html

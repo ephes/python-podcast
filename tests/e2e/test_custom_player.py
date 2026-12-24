@@ -144,9 +144,9 @@ def _verify_player(page, url, theme):
     expect(chapters).to_have_count(2)
 
     # --- Play: verify playback time advances and the label flips ---
-    expect(play_button).to_have_attribute("aria-label", "Play")
+    expect(play_button).to_have_attribute("aria-label", "Abspielen")
     play_button.click()
-    expect(play_button).to_have_attribute("aria-label", "Pause")
+    expect(play_button).to_have_attribute("aria-label", "Pausieren")
     page.wait_for_function(
         "() => document.querySelector('cast-audio-player audio').currentTime > 0.3",
         timeout=8000,
@@ -178,7 +178,7 @@ def _verify_player(page, url, theme):
     )
 
     page.locator(".cast-player__play").click()  # pause for deterministic seeking
-    expect(play_button).to_have_attribute("aria-label", "Play")
+    expect(play_button).to_have_attribute("aria-label", "Abspielen")
 
     # --- Seek via the range and verify transcript + chapter highlight update ---
     def seek(seconds):

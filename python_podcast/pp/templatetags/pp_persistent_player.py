@@ -106,7 +106,7 @@ def _card_poster_url(post: Any, request: Any, fallback: str) -> str:
 def _format_duration(seconds: Any) -> str:
     """Render a payload duration (seconds) as a compact human label.
 
-    Used by the episode play card ("Play episode · 45 min"). Returns "" when the
+    Used by the episode play card ("Folge abspielen · 45 min"). Returns "" when the
     duration is unknown so the template can omit the label entirely. Only a
     finite positive ``int``/``float`` counts as known: malformed metadata (NaN,
     infinity, booleans, strings, ``None``, zero or negative values) yields ""

@@ -274,12 +274,12 @@
       }
       card.setAttribute("data-cast-state", playing ? "playing" : "paused");
       if (label) {
-        label.textContent = playing ? "Now playing" : "Paused";
+        label.textContent = playing ? "Wird abgespielt" : "Pausiert";
       }
       if (button) {
         // The visible label states the status; the accessible name keeps that
         // text (label-in-name) and adds the action the click performs.
-        button.setAttribute("aria-label", playing ? "Now playing — pause" : "Paused — resume");
+        button.setAttribute("aria-label", playing ? "Wird abgespielt – pausieren" : "Pausiert – fortsetzen");
       }
     });
     state.lastCardTimeText = null; // force the next readout to render
@@ -290,7 +290,7 @@
 
   function syncMinifyButton(region, button) {
     var minimized = region.hasAttribute("data-cast-min");
-    button.setAttribute("aria-label", minimized ? "Expand player" : "Minimize player");
+    button.setAttribute("aria-label", minimized ? "Player vergrößern" : "Player verkleinern");
     button.setAttribute("aria-expanded", minimized ? "false" : "true");
   }
 
@@ -394,7 +394,7 @@
       if (generation !== state.dockSeq || audio !== getActiveAudio() || state.closeCancel) {
         return;
       }
-      showPlayerError(audio.error || new Error("Audio media load failed"), "The audio could not be loaded. ");
+      showPlayerError(audio.error || new Error("Audio media load failed"), "Das Audio konnte nicht geladen werden. ");
     };
     audio.addEventListener("error", onError);
     audio.addEventListener("play", onState);
@@ -461,17 +461,18 @@
     var message = document.createElement("div");
     message.className = "cast-dock__inner";
     message.setAttribute("role", "alert");
-    message.textContent = text || "The audio player could not become ready. ";
+    message.textContent = text || "Der Audio-Player konnte nicht gestartet werden. ";
     var retry = document.createElement("button");
     retry.type = "button";
-    retry.textContent = "Retry playback";
+    retry.textContent = "Erneut versuchen";
     var onRetry = function () { activate(payloadId, opener, payload); };
     retry.addEventListener("click", onRetry);
     message.appendChild(retry);
     var close = document.createElement("button");
     close.type = "button";
     close.className = "cast-dock__close";
-    close.textContent = "Close";
+    close.setAttribute("aria-label", "Player schließen");
+    close.innerHTML = CLOSE_ICON;
     close.addEventListener("click", closeDock);
     message.appendChild(close);
     state.dockDisposers.push(function () {
@@ -575,7 +576,7 @@
     var close = document.createElement("button");
     close.type = "button";
     close.className = "cast-dock__close";
-    close.setAttribute("aria-label", "Close player");
+    close.setAttribute("aria-label", "Player schließen");
     close.innerHTML = CLOSE_ICON;
     close.addEventListener("click", closeDock);
     header.appendChild(close);
@@ -589,6 +590,8 @@
     var player = document.createElement("cast-audio-player");
     player.id = PLAYER_ID;
     player.setAttribute("data-payload", DATA_ID);
+    // The translations django-cast renders for the player itself.
+    player.setAttribute("data-texts", region.getAttribute("data-texts") || "");
 
     var panels = document.createElement("div");
     panels.className = "cast-player__panels";

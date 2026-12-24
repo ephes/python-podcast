@@ -417,12 +417,14 @@ def test_readiness_expiry_clears_owner_and_retry_recovers(page, asset_name):
     page.locator("#play-a").click()
     assert page.evaluate("[waiters.size, readyListeners.size]") == [1, 1]
     page.evaluate("[...waiters.values()][0]()")
-    expect(page.get_by_role("alert")).to_contain_text("could not become ready")
+    expect(page.get_by_role("alert")).to_contain_text("konnte nicht gestartet werden")
+    close = page.get_by_role("alert").get_by_role("button", name="Player schließen")
+    assert close.inner_text() == ""  # an icon: the button is too narrow for a word
     assert page.evaluate("[waiters.size, readyListeners.size]") == [0, 0]
     assert page.evaluate("window.__castPersistentAudioDebug.activeAudioId") is None
     assert page.locator("cast-audio-player").count() == 0
     page.evaluate("document.getElementById('a').remove()")
-    page.get_by_role("button", name="Retry playback").click()
+    page.get_by_role("button", name="Erneut versuchen").click()
     page.evaluate("deliverReady(players[1])")
     assert page.evaluate("window.__castPersistentAudioDebug.activeAudioId") == 1
     assert page.evaluate("[waiters.size, readyListeners.size]") == [0, 0]
@@ -465,11 +467,11 @@ def test_current_audio_error_offers_retry_after_readiness(page, asset_name):
     assert page.evaluate("window.__castPersistentAudioDebug.activeAudioId") == 2
 
     page.locator("cast-audio-player audio").dispatch_event("error")
-    expect(page.get_by_role("alert")).to_contain_text("The audio could not be loaded")
+    expect(page.get_by_role("alert")).to_contain_text("Das Audio konnte nicht geladen werden")
     expect(page.locator("cast-audio-player")).to_have_count(0)
     # Enhanced navigation may have removed the page's payload for the episode.
     page.evaluate("document.getElementById('b').remove()")
-    page.get_by_role("button", name="Retry playback").click()
+    page.get_by_role("button", name="Erneut versuchen").click()
     page.evaluate("deliverReady(players[2])")
     assert page.evaluate("window.__castPersistentAudioDebug.activeAudioId") == 2
     assert page.evaluate("window.plays") == ["A", "B", "B"]

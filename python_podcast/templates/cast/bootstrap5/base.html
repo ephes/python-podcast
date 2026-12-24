@@ -22,7 +22,8 @@
     {# list template overrides `before_main` for its hero without block.super.) #}
     {# Empty until the reader starts an episode; populated by persistent-player.js. #}
     <div id="cast-persistent-player" class="cast-persistent container" data-cast-persistent
-         data-cast-swap-target="main-content" role="region" aria-label="Audio player" hidden></div>
+         data-cast-swap-target="main-content" data-texts="{% cast_player_texts %}"
+         role="region" aria-label="Audio-Player" hidden></div>
   {% endif %}
 {% endblock modal %}
 {% block css %}

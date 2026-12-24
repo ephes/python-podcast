@@ -460,7 +460,7 @@ def test_play_card_mirror_and_dock_space_reservation(page, paginated_site):
 
     # Card mirrors "playing": state attribute, status label, live readout.
     expect(page.locator(".cast-play-card")).to_have_attribute("data-cast-state", "playing")
-    expect(page.locator(".cast-play-card__label")).to_have_text("Now playing")
+    expect(page.locator(".cast-play-card__label")).to_have_text("Wird abgespielt")
     page.wait_for_function(
         "() => { const el = document.querySelector('.cast-play-card__time');"
         " return el && !el.hidden && /\\d/.test(el.textContent); }"
@@ -590,7 +590,7 @@ def test_empty_transcript_shows_status_instead_of_dead_panel(page, paginated_sit
     page.wait_for_function("() => window.__castPersistentAudioDebug.hostCount() === 1")
     page.locator("#cast-persistent-player cast-transcript .cast-panel__toggle").click()
     expect(page.locator("#cast-persistent-player .cast-transcript__loading")).to_have_text(
-        "No transcript available for this episode."
+        "Für diese Folge gibt es kein Transkript."
     )
     expect(page.locator("#cast-persistent-player cast-transcript .cast-panel__tools")).to_be_hidden()
     assert page.locator("#cast-persistent-player .cast-transcript__cue").count() == 0

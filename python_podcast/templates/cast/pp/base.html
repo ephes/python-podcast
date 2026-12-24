@@ -84,7 +84,8 @@
       {# persistent-player.js. #}
       <div id="cast-persistent-player" class="cast-persistent" data-cast-persistent
            data-cast-swap-target="paging-area"
-           role="region" aria-label="Audio player" hidden></div>
+           data-texts="{% cast_player_texts %}"
+           role="region" aria-label="Audio-Player" hidden></div>
     {% endif %}
     {% block javascript %}
       <script src="{% static 'cast/js/htmx.min.js' %}"></script>
