@@ -293,6 +293,23 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-27 no reported inline scripts
+-------------------------------------
+
+``17250f1`` moves the scripts of the show page, the episodes and the subscribe page to static files and
+allows the early color mode script by its hash (``docs/csp.rst``). It updates cast-bootstrap5 from
+``57bd1ec0`` to ``1348a878`` and django-cast from ``59a4c3e5`` to ``b23122dd``. No migration.
+
+Deployed ``17250f1`` on 2026-12-27 to staging and then production with ``just deploy-one
+python_podcast <host>``.
+Verified on both hosts: ``just smoke`` passes. In a browser, 8 pages report no violation of the policy, also
+while an episode plays. The episode keeps playing when the page changes to the list. The color mode is set
+before the first frame and the switch keeps its value after a reload. Paging, search, the popup of the
+subscribe button and copying a link work; the comment form is there, but no comment was sent.
+Lighthouse 13.9.1 on production: Accessibility and Best Practices are 100 on the show page and on an
+episode, mobile and desktop.
+Rollback: deploy ``0a0e35f`` the same way; no database step.
+
 2026-12-27 player on narrow phones, no link secrets in the log, sqlparse 0.6.1
 ------------------------------------------------------------------------------
 
