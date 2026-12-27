@@ -4,6 +4,19 @@ Changelog
 Unreleased
 ----------
 
+* The bar of the player fits on phones from a width of 320 pixels on, also in episodes of
+  more than two hours; before, two buttons were cut off. Only the narrowest phones do
+  without the button for the keyboard shortcuts.
+
+* The keys in the player's keyboard shortcuts are readable; they were light on light, or
+  dark on dark (django-cast ``59a4c3e5``). No migration.
+
+* The log shows the URL pattern of a failed request instead of its path, so the secret part
+  of newsletter and password reset links no longer gets into the journal
+  (``docs/deploy.rst``, "Logging").
+
+* Update sqlparse to 0.6.1 (CVE-2026-112307).
+
 * The player speaks German: play cards, dock, transcript with its search, chapters, share
   dialog, messages and screen reader texts. The texts of the player come from django-cast's
   catalog (django-cast ``00c5075d``), those of the card and the dock are part of this site.

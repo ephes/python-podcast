@@ -45,3 +45,9 @@ def test_locked_docutils_meets_security_floor():
     # (CVE-2026-144966). pyproject.toml overrides Sphinx's older upper bound.
     for version in _locked_versions("docutils"):
         assert version in SpecifierSet(">=0.23.1,<0.24")
+
+
+def test_locked_sqlparse_meets_security_floor():
+    # 0.6.1 fixes CVE-2026-112307.
+    for version in _locked_versions("sqlparse"):
+        assert version in SpecifierSet(">=0.6.1")

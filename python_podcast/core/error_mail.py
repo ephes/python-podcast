@@ -26,7 +26,7 @@ FILTERED = "[Filtered]"
 PERSONAL_KWARGS = {"username", "uidb36", "uidb64"}
 
 
-def _resolver_match(request: HttpRequest) -> ResolverMatch | None:
+def resolver_match(request: HttpRequest) -> ResolverMatch | None:
     if request.resolver_match is not None:
         return request.resolver_match
     # A middleware failed before the view was looked up.
@@ -71,7 +71,7 @@ class PrivateAdminEmailHandler(AdminEmailHandler):
         request = getattr(record, "request", None)
         lines = [f"Time: {timezone.now().isoformat(timespec='seconds')}\n", f"Logger: {record.name}\n"]
         if isinstance(request, HttpRequest):
-            match = _resolver_match(request)
+            match = resolver_match(request)
             path = _safe_path(request, match)
             title = f"{responses.get(getattr(record, 'status_code', None), 'Error')}: {path}"
             lines += [

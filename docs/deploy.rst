@@ -2429,6 +2429,17 @@ limit the length of a transfer. ``ANYMAIL["REQUESTS_TIMEOUT"]``
 answer. If a newsletter mail runs into that limit, its delivery is marked as failed
 although Mailgun may have accepted it; look there before sending it again.
 
+Logging
+-------
+
+A failed request (4xx, 5xx) appears with its status and its URL pattern instead of its path, e.g.
+``Not Found: /newsletter/confirm/<str:token>/``: the links of the newsletter and of a password reset
+carry their secret in the path. An address that no pattern knows is ``(no matching URL)``. The message
+of an exception stays, but parts of the path with 16 or more characters are ``[Filtered]`` there. The
+reason of a failed CSRF check is missing, because it can quote the referrer. This is
+``python_podcast.core.log_format.RequestFormatter``; Sentry and the error mails do not use it. Which page
+failed is in Sentry and in the :ref:`error mail <error-mails>`. In your own log calls, leave keys and addresses out.
+
 .. _error-mails:
 
 Error Mails

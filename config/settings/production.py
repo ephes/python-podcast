@@ -211,7 +211,11 @@ LOGGING = {
         "handlers": ["console"],
     },
     "formatters": {
-        "verbose": {"format": "%(levelname)s %(asctime)s %(module)s " "%(process)d %(thread)d %(message)s"},
+        "verbose": {
+            # Failed requests without their path, which can carry a secret.
+            "class": "python_podcast.core.log_format.RequestFormatter",
+            "format": "%(levelname)s %(asctime)s %(module)s %(process)d %(thread)d %(message)s",
+        },
     },
     "handlers": {
         "console": {"level": "DEBUG", "class": "logging.StreamHandler", "formatter": "verbose"},

@@ -472,6 +472,24 @@ body.cast-dock-open {
   min-height: 0;
 }
 
+/* Narrow phones: the bar fits from 320px on, also with both times over an hour.
+   Only the narrowest leave out the button that explains the keyboard shortcuts. */
+@media (max-width: 26em) {
+  .cast-persistent .cast-player__transport {
+    gap: 0.4rem;
+  }
+
+  .cast-persistent .cast-player__seek {
+    min-width: 2rem;
+  }
+}
+
+@media (max-width: 22em) {
+  .cast-persistent .cast-player__shortcuts-btn {
+    display: none;
+  }
+}
+
 /* Keep the transcript/chapters panels usable but scrollable inside the dock. */
 .cast-persistent .cast-player__panels {
   margin-top: 0.35rem;

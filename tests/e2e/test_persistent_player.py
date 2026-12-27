@@ -580,6 +580,26 @@ def test_play_card_mirror_and_dock_space_reservation(page, paginated_site):
 
 
 @pytest.mark.e2e
+def test_bar_fits_narrow_phones(page, staging_site):
+    """Every control stays inside the bar, also with both times over an hour."""
+    page.goto(staging_site["base"] + staging_site["episode_a_url"])
+    page.wait_for_function("() => !!window.__castPersistentAudioDebug")
+    page.locator("[data-cast-play]").first.click()
+    bar = page.locator("#cast-persistent-player .cast-player__transport")
+    expect(bar).to_be_visible()
+    for width in (320, 352, 353, 360, 390, 416, 417):
+        page.set_viewport_size({"width": width, "height": 740})
+        overflow = bar.evaluate("""bar => {
+                bar.querySelector(".cast-player__time").textContent = "1:02:06";
+                bar.querySelector(".cast-player__remaining").textContent = "−1:07:58";
+                return bar.scrollWidth - bar.clientWidth;
+            }""")
+        assert overflow == 0, width
+        # Only the narrowest phones do without the explanation of the keyboard shortcuts.
+        assert bar.locator(".cast-player__shortcuts-btn").is_visible() == (width > 352), width
+
+
+@pytest.mark.e2e
 def test_empty_transcript_shows_status_instead_of_dead_panel(page, paginated_site):
     """A transcript URL that lazily resolves to zero cues must yield a clear
     status message (and no dead search toolbar) in the dock panel."""
