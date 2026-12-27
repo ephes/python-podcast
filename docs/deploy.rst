@@ -293,6 +293,24 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-27 player on narrow phones, no link secrets in the log, sqlparse 0.6.1
+------------------------------------------------------------------------------
+
+``0a0e35f`` fits the bar of the player on phones from 320 pixels on, logs the URL pattern instead of the
+path (`Logging`_) and updates sqlparse to 0.6.1 (CVE-2026-112307) and django-cast from ``00c5075d`` to
+``59a4c3e5`` with readable keys in the keyboard shortcuts. No migration.
+
+Deployed ``0a0e35f`` on 2026-12-27 to staging and then production with ``just deploy-one
+python_podcast <host>``.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the timers are active and ``just
+smoke`` passes. An episode plays, 84 public addresses answer as before, and a made-up newsletter link and an
+unknown address left no path in the journal. The bar and the shortcuts were looked at in both themes, light
+and dark, with a width of 320, 390 and 1280 pixels.
+After a page of the newsletter, a process writes ``<html lang>`` as ``de-de`` instead of ``de-DE`` until it
+restarts: django-cast renders these pages with ``translation.override``. This is not new, and both mean
+the same.
+Rollback: deploy ``a2bcffe`` the same way; no database step.
+
 2026-12-24 player in German, django-cast 00c5075d
 -------------------------------------------------
 
