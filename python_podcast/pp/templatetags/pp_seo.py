@@ -13,6 +13,7 @@ from django import template
 from django.conf import settings
 from django.http import Http404
 from django.urls import reverse
+from django.utils.html import strip_tags
 from django.utils.safestring import mark_safe
 from wagtail.images.models import SourceImageIOError
 from wagtail.models import Site
@@ -251,3 +252,32 @@ def pp_site_language() -> str:
     the pp chrome around it stays German. Also works without a request (500).
     """
     return settings.LANGUAGE_CODE
+
+
+# Format names of the Podlove Subscribe Button where they differ from django-cast's.
+SUBSCRIBE_BUTTON_FORMATS = {"m4a": "aac", "oga": "ogg"}
+
+
+@register.simple_tag(takes_context=True)
+def pp_subscribe_button_data(context: Any, podcast_feeds: Any) -> dict[str, Any]:
+    """The podcast as the Podlove Subscribe Button reads it (``window.podcastData``)."""
+    blog = context["blog"]
+    request = context["request"]
+    data: dict[str, Any] = {
+        "title": blog.title,
+        "subtitle": blog.subtitle,
+        "description": strip_tags(blog.description),
+        "feeds": [],
+    }
+    if blog.itunes_artwork:
+        data["cover"] = blog.itunes_artwork.original.url
+    for feed in podcast_feeds:
+        entry = {
+            "type": "audio",
+            "format": SUBSCRIBE_BUTTON_FORMATS.get(feed["format"], feed["format"]),
+            "url": f"{request.scheme}://{request.get_host()}{feed['rss_url']}",
+        }
+        if context.get("apple_podcasts_url"):
+            entry["directory-url-itunes"] = context["apple_podcasts_url"]
+        data["feeds"].append(entry)
+    return data

@@ -15,6 +15,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from bs4 import BeautifulSoup
 from django.core.cache import cache
 from django.urls import reverse
 
@@ -27,8 +28,22 @@ def policy_directives(header):
     return dict(part.strip().split(" ", 1) for part in header.split(";") if part.strip())
 
 
-@pytest.mark.django_db
-def test_html_responses_carry_the_report_only_policy(client, settings, monkeypatch):
+def blocked_inline_scripts(response):
+    """Inline scripts of the page that its own report-only policy would report."""
+    allowed = policy_directives(response.headers["Content-Security-Policy-Report-Only"])["script-src"].split()
+    blocked = []
+    for script in BeautifulSoup(response.content, "html.parser").find_all("script", src=False):
+        digest = base64.b64encode(hashlib.sha256(script.string.encode()).digest()).decode()
+        if (
+            script.get("type") not in {"application/json", "application/ld+json"}
+            and f"'sha256-{digest}'" not in allowed
+        ):
+            blocked.append(script.string)
+    return blocked
+
+
+@pytest.fixture
+def show(db, settings, monkeypatch):
     from cast.models import Podcast
     from django_vite.core.asset_loader import DjangoViteAssetLoader
     from wagtail.coreutils import get_supported_content_language_variant
@@ -42,7 +57,13 @@ def test_html_responses_carry_the_report_only_policy(client, settings, monkeypat
     root = Page.get_first_root_node() or Page.add_root(title="Root")
     Site.objects.all().delete()
     Site.objects.create(hostname="testserver", port=80, root_page=root, is_default_site=True)
-    root.add_child(instance=Podcast(title="Show", slug="show", template_base_dir="pp", owner=UserFactory()))
+    return root.add_child(instance=Podcast(title="Show", slug="show", owner=UserFactory()))
+
+
+@pytest.mark.parametrize("theme", ["bootstrap5", "pp"])
+def test_html_responses_carry_the_report_only_policy(client, show, theme):
+    show.template_base_dir = theme
+    show.save()
 
     response = client.get("/show/")
     assert response.status_code == 200
@@ -54,6 +75,64 @@ def test_html_responses_carry_the_report_only_policy(client, settings, monkeypat
     assert directives["base-uri"] == "'self'"
     assert directives["form-action"] == "'self'"
     assert directives["report-uri"] == reverse("csp_report")
+
+
+@pytest.mark.parametrize("theme", ["bootstrap5", "pp"])
+@pytest.mark.parametrize("player", ["podlove", "custom"])
+def test_public_pages_have_no_inline_script_the_policy_reports(client, show, settings, theme, player):
+    from datetime import timedelta
+
+    from cast.models import Audio, Episode
+    from wagtail.models import Collection
+
+    settings.CAST_AUDIO_PLAYER = player
+    settings.PYTHON_PODCAST_PERSISTENT_AUDIO_PLAYER = player == "custom"  # as in production
+    show.template_base_dir = theme
+    show.save()
+    collection = Collection.get_first_root_node() or Collection.add_root(name="Root")
+    audio = Audio(
+        user=show.owner,
+        collection=collection,
+        title="Audio",
+        mp3="cast_audio/folge.mp3",
+        duration=timedelta(seconds=60),
+    )
+    audio.save(duration=False, cache_file_sizes=False)
+    show.add_child(instance=Episode(title="Folge", slug="folge", owner=show.owner, podcast_audio=audio))
+
+    for path in (
+        "/show/",
+        "/show/?search=Folge",
+        "/show/folge/",
+        "/show/feed/",
+        "/about/",
+        "/impressum/",
+        "/missing/",
+    ):
+        response = client.get(path)
+        assert response.status_code == (404 if path == "/missing/" else 200), path
+        assert blocked_inline_scripts(response) == [], path
+        if player == "custom" and path == "/show/folge/":
+            assert b"persistent-player.min.js" in response.content, path
+
+
+def test_subscribe_button_gets_its_data_as_json(client, show, settings):
+    settings.CAST_FOLLOW_LINKS = {"apple_podcasts": "https://podcasts.example/show"}
+    show.title = 'Show </script> "eins"'
+    show.template_base_dir = "bootstrap5"
+    show.description = "<p>Über Python</p>"
+    show.save()
+
+    page = BeautifulSoup(client.get("/show/feed/").content, "html.parser")
+    data = json.loads(page.find(id="podlove-subscribe-data").string)
+
+    assert data["title"] == 'Show </script> "eins"'
+    assert data["description"] == "Über Python"
+    assert {feed["format"] for feed in data["feeds"]} == {"mp3", "aac", "ogg", "opus"}
+    assert data["feeds"][0]["url"].startswith("http://testserver/show/feed/podcast/")
+    assert data["feeds"][0]["directory-url-itunes"] == "https://podcasts.example/show"
+    scripts = [script["src"] for script in page.find_all("script", src=re.compile("subscribe"))]
+    assert [src.rsplit("/", 1)[-1] for src in scripts] == ["podlove-subscribe.js", "app.js"]
 
 
 def test_the_allowed_inline_handler_hash_matches_the_theme_templates(settings):

@@ -343,7 +343,7 @@ wheels = [
 [[package]]
 name = "cast-bootstrap5"
 version = "0.0.78"
-source = { git = "https://github.com/ephes/cast-bootstrap5#57bd1ec001bd7c06dbacca069f675880d35eeeea" }
+source = { git = "https://github.com/ephes/cast-bootstrap5#1348a878883fc2efcc95bb7bc812074062d7f87a" }
 dependencies = [
     { name = "crispy-bootstrap5" },
     { name = "django-cast" },
@@ -906,7 +906,7 @@ wheels = [
 [[package]]
 name = "django-cast"
 version = "0.2.71"
-source = { git = "https://github.com/ephes/django-cast?branch=develop#59a4c3e5f430890d99fcbf573c05fdfa9fe3c7ce" }
+source = { git = "https://github.com/ephes/django-cast?branch=develop#b23122ddf4770937d525058728508e7f2b2908ec" }
 dependencies = [
     { name = "crispy-bootstrap4" },
     { name = "django" },

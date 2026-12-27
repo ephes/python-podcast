@@ -111,34 +111,5 @@
     {% pp_vite_asset_deferred_css 'src/audio/custom-player.ts' 'cast' %}
     <script src="{% static 'js/persistent-player.min.js' %}" defer></script>
   {% endif %}
-  <script>
-    (function () {
-      function asElement(value) {
-        return value instanceof Element ? value : null;
-      }
-
-      function targetsPagingArea(event) {
-        var detail = event && event.detail ? event.detail : {};
-        var target = asElement(detail.target);
-        if (target && target.id === "paging-area") {
-          return true;
-        }
-        var elt = asElement(detail.elt);
-        return !!(elt && elt.id === "paging-area");
-      }
-
-      document.addEventListener("htmx:beforeTransition", function (event) {
-        if (!targetsPagingArea(event)) {
-          return;
-        }
-        var pagingArea = document.querySelector("#paging-area");
-        if (!pagingArea) {
-          return;
-        }
-        if (pagingArea.querySelector("podlove-player")) {
-          event.preventDefault();
-        }
-      });
-    })();
-  </script>
+  <script defer src="{% static 'js/paging-transition.js' %}"></script>
 {% endblock javascript %}

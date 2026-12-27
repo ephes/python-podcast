@@ -4,6 +4,7 @@ Base settings to build other settings files upon.
 
 import environ
 from botocore.config import Config as BotocoreConfig
+from cast_bootstrap5.csp import COLOR_MODE_SCRIPT_HASH
 from django.utils.csp import CSP
 
 ROOT_DIR = environ.Path(__file__) - 3  # (python_podcast/config/settings/base.py - 3 = python_podcast/)
@@ -553,7 +554,8 @@ CSP_MEDIA_SOURCES = [f"https://{AWS_S3_CUSTOM_DOMAIN}", f"https://{AWS_STORAGE_B
 SECURE_CSP_REPORT_ONLY = {
     "default-src": [CSP.SELF],
     # Theme and player bundles (Vite manifests) are served from /static/.
-    "script-src": [CSP.SELF, PLAUSIBLE, PODLOVE_CDN],
+    # The only inline script is the color mode of cast-bootstrap5, allowed by its hash.
+    "script-src": [CSP.SELF, COLOR_MODE_SCRIPT_HASH, PLAUSIBLE, PODLOVE_CDN],
     # The themes load their deferred stylesheets with onload="this.media='all'";
     # allow exactly that handler.
     "script-src-attr": [CSP.UNSAFE_HASHES, "'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='"],

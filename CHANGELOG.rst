@@ -17,6 +17,12 @@ Unreleased
 
 * Update sqlparse to 0.6.1 (CVE-2026-112307).
 
+* PageSpeed: public pages no longer violate the report-only Content-Security-Policy. The
+  scripts of the show page, the episodes and the subscribe page are static files; the
+  script that sets the color mode early is allowed by its hash (``docs/csp.rst``).
+  Links in the newsletter form are underlined, videos load only when they are played
+  (django-cast ``b23122dd``, cast-bootstrap5 ``1348a878``). No migration.
+
 * The player speaks German: play cards, dock, transcript with its search, chapters, share
   dialog, messages and screen reader texts. The texts of the player come from django-cast's
   catalog (django-cast ``00c5075d``), those of the card and the dock are part of this site.

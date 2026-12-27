@@ -21,8 +21,10 @@ The first policy:
   own origin; ``X-Frame-Options: DENY`` still applies);
 * scripts from the site (the theme and player bundles from the Vite manifests
   live under ``/static/``), ``https://plausible.io`` (bootstrap5 theme) and
-  ``https://cdn.podlove.org`` (Podlove Web Player). Inline ``<script>`` blocks
-  are reported;
+  ``https://cdn.podlove.org`` (Podlove Web Player). One inline script is allowed by its
+  hash, the color mode of cast-bootstrap5 that runs before the first paint
+  (``cast_bootstrap5.csp.COLOR_MODE_SCRIPT_HASH``, computed from the installed script).
+  Every other inline ``<script>`` block is reported;
 * ``script-src-attr`` allows exactly one inline event handler by its hash,
   ``onload="this.media='all'"``, which the theme base templates use to load
   stylesheets without blocking the first paint. A test checks that the theme
@@ -36,6 +38,14 @@ The first policy:
 * fonts from the site, ``data:`` and the Podlove CDN; connections to the site,
   Plausible, the Podlove CDN and the media hosts; frames from the site and the
   Podlove CDN.
+
+Lighthouse counts reports as an issue, so the public pages must not cause any; a test
+checks them in both themes. Scripts belong in static files, data for them in a
+``json_script`` block. Nonces are no option: visitors who are not logged in share the same
+stored HTML (:doc:`guest_pages`). The e-mail settings of allauth and the page after posting
+a comment without JavaScript still have an inline script. The popup of the Podlove
+Subscribe Button compiles its templates in the browser, so a click on "Subscribe" causes
+one ``eval`` report.
 
 The Wagtail admin uses inline scripts. Editors therefore cause reports with
 ``document=<host>/cms/``; they do not mean the public site is affected.
@@ -83,6 +93,6 @@ Reading the reports on staging or production::
 Next steps
 ----------
 
-Collect reports for a while, add missing sources or move inline scripts to
-static files or nonces, then copy the directives that produce no legitimate
+Collect reports for a while, add missing sources, move the remaining inline scripts to
+static files, then copy the directives that produce no legitimate
 reports into ``SECURE_CSP`` to enforce them. Enforcing is a separate change.
