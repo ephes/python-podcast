@@ -4,6 +4,11 @@ Changelog
 Unreleased
 ----------
 
+* The preview of a draft with many new images opens at once. The worker creates the image sizes in the
+  background as soon as the draft is saved, and the open preview shows each image when it is ready.
+  An image whose file cannot be read is marked. Relocks django-cast on develop from ``ae59a3fc`` to
+  ``9b453a27``. No migration.
+
 * Offer the Web Components theme (cast-webcomponents, from a Git commit; not on PyPI) in the theme menu as
   "Web Components". Django renders its pages, there is no build step, and the player keeps running
   between pages. Its templates for this site are in ``templates/cast/webcomponents/``. No migration
