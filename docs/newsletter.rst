@@ -91,7 +91,7 @@ Per environment, staging first:
    link carries a placeholder token and removes nothing.
 8. On staging only, with your address as the only confirmed subscriber, use
    **Send newsletter** for one episode, follow the unsubscribe link in that
-   mail and check that the address is gone from **Newsletter subscribers**.
+   mail and check that the address is gone from **Newsletter** in the menu of the editor.
    On production, check removal with the subscriber list after unsubscribing
    from the first real mailing.
 

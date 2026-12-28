@@ -4,6 +4,11 @@ Changelog
 Unreleased
 ----------
 
+* The newsletter subscribers are under "Newsletter" in the menu of the editor; the longer
+  entry was cut off. A new episode that goes live on schedule shows the scheduled date
+  instead of the date of its draft. Relocks django-cast from ``b23122dd`` to ``ae59a3fc``.
+  Migration ``cast.0105`` adds one empty column and changes no dates.
+
 * The bar of the player fits on phones from a width of 320 pixels on, also in episodes of
   more than two hours; before, two buttons were cut off. Only the narrowest phones do
   without the button for the keyboard shortcuts.
