@@ -74,7 +74,7 @@ cast-react = { git = "https://github.com/ephes/cast-react", rev = "26a18d911f22f
 # Web Components theme, pinned to a commit (not on PyPI).
 cast-webcomponents = { git = "https://github.com/ephes/cast-webcomponents", rev = "a3e4c43a513512f93e5810b78c8dd6e3f7d1c8a1" }
 # Svelte theme, pinned to a commit (not on PyPI).
-cast-svelte = { git = "https://github.com/ephes/cast-svelte", rev = "e46130d107d74f17704676edc171548e76037d0b" }
+cast-svelte = { git = "https://github.com/ephes/cast-svelte", rev = "52594c231019f2967624c8167959338dae175f82" }
 # Git sources for deploys (rsync sends the working tree, so the deployed
 # pyproject must resolve server-side). Production and staging both use the
 # persistent player from cast-bootstrap5 main.
