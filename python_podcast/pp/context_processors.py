@@ -8,7 +8,7 @@ from django.conf import settings
 # Themes whose base template has a text-only ``title`` block and a ``content``
 # block, which the flat pages and 429.html fill (react through its page.html).
 # ``plain`` wraps the <title> tag in its block and has no ``content``.
-FLAT_PAGE_THEMES = frozenset({"pp", "bootstrap5", "bootstrap4", "vue", "react", "svelte"})
+FLAT_PAGE_THEMES = frozenset({"pp", "bootstrap5", "bootstrap4", "vue", "react", "svelte", "htmx"})
 FLAT_PAGE_FALLBACK_THEME = "bootstrap5"
 
 

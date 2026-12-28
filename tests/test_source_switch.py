@@ -17,12 +17,21 @@ import commands
 GIT_SOURCES = {
     "cast-vue": {"git": "https://github.com/ephes/cast-vue", "rev": "f71c75d56cb46be6b9c442f66097bb98de9dd49f"},
     "cast-react": {"git": "https://github.com/ephes/cast-react", "tag": "v0.0.3"},
+    "cast-htmx": {"git": "https://github.com/ephes/cast-htmx"},
     "cast-svelte": {"git": "https://github.com/ephes/cast-svelte"},
     "cast-bootstrap5": {"git": "https://github.com/ephes/cast-bootstrap5"},
     "django-cast": {"git": "https://github.com/ephes/django-cast", "branch": "develop"},
     "django-indieweb": {"git": "https://github.com/ephes/django-indieweb", "branch": "develop"},
 }
-DEV_PACKAGES = ("cast-vue", "cast-react", "cast-svelte", "cast-bootstrap5", "django-cast", "django-indieweb")
+DEV_PACKAGES = (
+    "cast-vue",
+    "cast-react",
+    "cast-htmx",
+    "cast-svelte",
+    "cast-bootstrap5",
+    "django-cast",
+    "django-indieweb",
+)
 DEV_SOURCES = {name: {"path": f"../{name}", "editable": True} for name in DEV_PACKAGES}
 
 MULTILINE_PYPROJECT = """\

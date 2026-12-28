@@ -350,6 +350,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "cast-htmx"
+version = "0.0.1"
+source = { git = "https://github.com/ephes/cast-htmx?rev=a6b3fbbfb69aa27fc69bbada6e921bafcdbc0d75#a6b3fbbfb69aa27fc69bbada6e921bafcdbc0d75" }
+dependencies = [
+    { name = "django-cast" },
+]
+
+[[package]]
 name = "cast-react"
 version = "0.0.13"
 source = { git = "https://github.com/ephes/cast-react?tag=v0.0.13#33e2547e179d0a4b2c968b70325cbbeb8661844a" }
@@ -1967,6 +1975,7 @@ dependencies = [
     { name = "argon2-cffi" },
     { name = "boto3" },
     { name = "cast-bootstrap5" },
+    { name = "cast-htmx" },
     { name = "cast-react" },
     { name = "cast-svelte" },
     { name = "cast-vue" },
@@ -2022,6 +2031,7 @@ requires-dist = [
     { name = "argon2-cffi" },
     { name = "boto3" },
     { name = "cast-bootstrap5", git = "https://github.com/ephes/cast-bootstrap5" },
+    { name = "cast-htmx", git = "https://github.com/ephes/cast-htmx?rev=a6b3fbbfb69aa27fc69bbada6e921bafcdbc0d75" },
     { name = "cast-react", git = "https://github.com/ephes/cast-react?tag=v0.0.13" },
     { name = "cast-svelte", git = "https://github.com/ephes/cast-svelte?rev=a1d86a6dfb54d5bafe4b4c6f856963e62b4f8073" },
     { name = "cast-vue", git = "https://github.com/ephes/cast-vue?tag=v0.0.30" },

@@ -1,0 +1,9 @@
+{% extends "cast/htmx/blog_list_of_posts.html" %}
+{% load pp_seo %}
+
+{# Follow-up pages are their own canonical page (docs/seo.rst). #}
+{% block meta %}
+  {% pp_list_canonical_url as list_canonical_url %}
+  {% with canonical_url=list_canonical_url %}{{ block.super }}{% endwith %}
+  {% include "cast/_website_card.html" %}
+{% endblock meta %}

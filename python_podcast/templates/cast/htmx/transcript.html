@@ -1,0 +1,12 @@
+{% extends "cast/htmx/transcript.html" %}
+{% load pp_seo %}
+
+{# Two addresses show a transcript; the one below the episode is canonical (docs/seo.rst). #}
+{% block meta %}
+  {{ block.super }}
+  {% if episode %}
+    <link rel="canonical" href="{% pp_site_url episode.get_transcript_url %}">
+  {% elif not blog.noindex %}
+    <meta name="robots" content="noindex, follow">
+  {% endif %}
+{% endblock meta %}

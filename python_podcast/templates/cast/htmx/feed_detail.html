@@ -1,0 +1,8 @@
+{% extends "cast/htmx/feed_detail.html" %}
+{% load pp_seo %}
+
+{% block meta %}
+  {{ block.super }}
+  {% url "cast:feed_detail" slug=blog.slug as feed_detail_path %}
+  <link rel="canonical" href="{% pp_site_url feed_detail_path %}">
+{% endblock meta %}

@@ -1,14 +1,23 @@
 {% extends cast_session_base_template|default:cast_base_template %}
+{% load pp_seo %}
 {% block title %}Impressum (python-podcast){% endblock title %}
+{# The description as on the about page. #}
+{% block meta %}
+  {% pp_page_meta "Wer hinter dem Python Podcast steckt" as page %}
+  {{ block.super }}
+{% endblock meta %}
+{% block description %}
+  <meta name="description" content="{{ page.search_description }}">
+{% endblock description %}
 {% block content %}
   <h1>Impressum</h1>
   <a href="/datenschutzerklaerung/"><strong><u>Sie haben jederzeit ein Recht auf unentgeltliche Löschung oder Sperrung Ihrer erhobenen Daten, klicken Sie hier</u></strong></a>
-  <h3>Angaben gemäß § 5 TMG:</h3>
+  <h2 class="h3">Angaben gemäß § 5 TMG:</h2>
   Dominik Geldmacher &amp; Jochen Wersdörfer
   Sulzbachstr. 61
   40629 Düsseldorf
   (ebenfalls „Verantwortliche“ im Sinne des § 55 RStV für alle journalistisch-redaktionellen Inhalte sowie den Datenschutz)
-  <h3>Kontakt:</h3>
+  <h2 class="h3">Kontakt:</h2>
   E-Mail:       hallo (at) python-podcast.de
 
   Die Europäische Kommission stellt eine Plattform zur Online-Streitbeilegung (OS) bereit. Diese Schlichtungsstelle finden sie hier: <a href="https://ec.europa.eu/consumers/odr/">https://ec.europa.eu/consumers/odr/</a>

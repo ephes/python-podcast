@@ -4,6 +4,13 @@ Changelog
 Unreleased
 ----------
 
+* Offer the htmx theme (cast-htmx, from a Git commit; not on PyPI) in the theme menu as
+  "htmx". Django renders its pages, there is no build step, and the player keeps running
+  between pages. Its templates for this site are in ``templates/cast/htmx/``. No migration
+  and no change of the default theme.
+
+* Give the legal pages a description, and headings without a skipped level.
+
 * New theme "Svelte" (cast-svelte), selectable next to the others, also for the flat pages.
   The default theme stays the same. No migration.
 

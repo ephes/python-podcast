@@ -10,6 +10,7 @@ dependencies = [
     "cast-bootstrap5",
     "cast-vue",
     "cast-react",
+    "cast-htmx",
     "cast-svelte",
     "certifi>=2026.10.19",
     "django-allauth",
@@ -70,6 +71,8 @@ override-dependencies = ["docutils>=0.23.1,<0.24"]
 cast-vue = { git = "https://github.com/ephes/cast-vue", tag = "v0.0.30" }
 # React theme, pinned to a release tag (not on PyPI).
 cast-react = { git = "https://github.com/ephes/cast-react", tag = "v0.0.13" }
+# htmx theme, pinned to a commit (not on PyPI).
+cast-htmx = { git = "https://github.com/ephes/cast-htmx", rev = "a6b3fbbfb69aa27fc69bbada6e921bafcdbc0d75" }
 # Svelte theme, pinned to a commit (not on PyPI).
 cast-svelte = { git = "https://github.com/ephes/cast-svelte", rev = "a1d86a6dfb54d5bafe4b4c6f856963e62b4f8073" }
 # Git sources for deploys (rsync sends the working tree, so the deployed

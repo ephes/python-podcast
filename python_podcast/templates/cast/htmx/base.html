@@ -1,0 +1,24 @@
+{% extends "cast/htmx/base.html" %}
+{% load i18n static %}
+
+{% block icon %}<link rel="icon" href="{% static 'images/favicons/favicon.ico' %}">{% endblock icon %}
+
+{% block additionalheaders %}
+  <link rel="me" href="https://fedi.wersdoerfer.de/@jochen">
+  {% include "cast/_feed_alternates.html" %}
+{% endblock additionalheaders %}
+
+{% block nav_links %}
+  {% url 'home' as home_url %}
+  {% url 'about' as about_url %}
+  <li><a href="{{ home_url }}"{% if request.path == home_url %} aria-current="page"{% endif %}>Python Podcast</a></li>
+  <li><a href="{{ about_url }}"{% if request.path == about_url %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE|slice:":2" == "de" %}Über uns{% else %}About{% endif %}</a></li>
+  {% if request.user.is_authenticated %}<li><a href="{% url 'account_logout' %}">{% translate "Sign Out" %}</a></li>{% endif %}
+{% endblock nav_links %}
+
+{% block footer_links %}
+  <nav aria-label="Footer">
+    <a href="{% url 'impressum' %}">Impressum</a>
+    <a href="{% url 'dsgvo' %}">Datenschutz</a>
+  </nav>
+{% endblock footer_links %}
