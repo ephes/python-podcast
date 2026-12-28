@@ -293,6 +293,22 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-28 corrections to the four themes in the evening
+--------------------------------------------------------
+
+``c417272`` links imprint, privacy and the about page in the footers of the Vue, React and Svelte themes; the redesigns had
+left no way there. It pins cast-vue ``20552d19``, cast-react ``44753e9d`` and cast-webcomponents ``503d2773``: lighter
+pictures on phones, and in the React theme sound that goes on when a visitor opens one of these pages. No migration.
+
+Deployed on 2026-12-28 to staging and then production with ``just deploy-one python_podcast <host>`` in steps:
+``b56bc90``, ``cd92a1a``, ``e9863bd``, ``bc8ef56``, ``c417272``. The first one lacked ``66cb2c0``, which another session had
+deployed shortly before, so production ran django-cast ``ae59a3fc`` again from 22:58 to 23:00; no task ran in that time.
+Before a deploy, ``git fetch`` and compare with ``origin/main``.
+Verified on both hosts: imprint and privacy are linked on every kind of page in the four themes (the default theme leads
+there over the about page), sound goes on in WebKit, Firefox and Chrome, ``just smoke`` passes, no errors in the journal.
+Lighthouse on production (median of three, phone and desktop): 100 on every kind of page except the imprint itself.
+Rollback: deploy ``30d1593`` the same way; no database step.
+
 2026-12-28 image sizes of drafts in the background, django-cast 9b453a27
 ------------------------------------------------------------------------
 
