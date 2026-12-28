@@ -293,6 +293,17 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-29 late fonts in the Web Components theme
+-------------------------------------------------
+
+``82690ae`` updates cast-webcomponents from ``503d2773`` to ``606aabcc``: a font that arrives after the page is painted is used
+from the next page on, so that it no longer moves the page. No migration.
+
+Deployed ``82690ae`` on 2026-12-29 to staging and then production with ``just deploy-one python_podcast <host>``.
+Verified on both hosts: on a slow phone in Chrome the list of episodes no longer shifts (0.12 before, now 0), ``just smoke``
+passes, no errors in the journal, and the default view is the same as before.
+Rollback: deploy ``c417272`` the same way; no database step.
+
 2026-12-28 corrections to the four themes in the evening
 --------------------------------------------------------
 
