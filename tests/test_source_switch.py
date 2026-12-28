@@ -17,7 +17,7 @@ import commands
 GIT_SOURCES = {
     "cast-vue": {"git": "https://github.com/ephes/cast-vue", "rev": "f71c75d56cb46be6b9c442f66097bb98de9dd49f"},
     "cast-react": {"git": "https://github.com/ephes/cast-react", "tag": "v0.0.3"},
-    "cast-htmx": {"git": "https://github.com/ephes/cast-htmx"},
+    "cast-webcomponents": {"git": "https://github.com/ephes/cast-webcomponents"},
     "cast-svelte": {"git": "https://github.com/ephes/cast-svelte"},
     "cast-bootstrap5": {"git": "https://github.com/ephes/cast-bootstrap5"},
     "django-cast": {"git": "https://github.com/ephes/django-cast", "branch": "develop"},
@@ -26,7 +26,7 @@ GIT_SOURCES = {
 DEV_PACKAGES = (
     "cast-vue",
     "cast-react",
-    "cast-htmx",
+    "cast-webcomponents",
     "cast-svelte",
     "cast-bootstrap5",
     "django-cast",

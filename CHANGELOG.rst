@@ -4,9 +4,9 @@ Changelog
 Unreleased
 ----------
 
-* Offer the htmx theme (cast-htmx, from a Git commit; not on PyPI) in the theme menu as
-  "htmx". Django renders its pages, there is no build step, and the player keeps running
-  between pages. Its templates for this site are in ``templates/cast/htmx/``. No migration
+* Offer the Web Components theme (cast-webcomponents, from a Git commit; not on PyPI) in the theme menu as
+  "Web Components". Django renders its pages, there is no build step, and the player keeps running
+  between pages. Its templates for this site are in ``templates/cast/webcomponents/``. No migration
   and no change of the default theme.
 
 * Give the legal pages a description, and headings without a skipped level.
