@@ -293,6 +293,22 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-28 four themes: React and Vue redesigned, Svelte and Web Components new
+-------------------------------------------------------------------------------
+
+``99a55e0`` pins cast-vue ``4e18972e``, cast-react ``4a49d7c``, cast-svelte ``03fc5191`` and cast-webcomponents ``dc8cdcad``.
+Svelte and Web Components are new in the theme menu. The default theme and the imprint stay the same. No migration.
+
+Deployed on 2026-12-28 to staging and then production with ``just deploy-one python_podcast <host>``: first
+``a9f6d36``, and minutes later ``99a55e0``. With the first one, the German texts of cast-webcomponents also replaced
+"Hosts und Gäste" in the default theme; the theme now comes after ``cast`` in ``INSTALLED_APPS``.
+Verified on staging and then on production in WebKit and Firefox (Playwright), phone and desktop: player, chapters,
+transcript that follows the sound, search, theme menu, dark mode, gallery, and sound that goes on between pages.
+Safari itself was not used. Screenshots of the default view before and after are the same. Web and worker are active with ``NRestarts=0``,
+no errors in the journal, and ``just smoke`` passes.
+Rollback: deploy ``a986fac`` the same way; no database step. Visitors who chose Svelte or Web Components then get
+the default theme.
+
 2026-12-28 menu entry "Newsletter", scheduled date of posts, django-cast ae59a3fc
 ---------------------------------------------------------------------------------
 
