@@ -338,7 +338,7 @@ def test_flat_pages_fall_back_to_a_usable_site_theme(client, site_root):
 def test_flat_pages_have_a_title_in_the_react_layout(client, site_root):
     response = client.get("/impressum/", {"theme": "react"})
     soup, content = parse(response)
-    assert "cr-page-content" in content  # cast-react's server-rendered page layout
+    assert 'class="cr-row cr-page"' in content  # cast-react's page layout
     assert_page_chrome(soup, content, "Impressum (python-podcast)")
 
 

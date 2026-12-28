@@ -44,11 +44,11 @@ def test_blog_and_post_render_with_the_react_theme(client, react_blog):
     post = devdata.create_post(blog=react_blog)
     index = client.get(react_blog.url)
     assert index.status_code == 200
-    assert 'id="cast-react-configuration"' in index.content.decode()
+    assert post.title in index.content.decode()  # rendered by Django, not in the browser
     assert "cast_react/main-" in index.content.decode()
     detail = client.get(post.url)
     assert detail.status_code == 200
-    assert 'data-route-name="PostDetail"' in detail.content.decode()
+    assert f">{post.title}</h1>" in detail.content.decode()
 
 
 @pytest.mark.parametrize("path", ["/about/", "/impressum/", "/datenschutzerklaerung/", None])
@@ -59,5 +59,4 @@ def test_pages_without_a_blog_render_with_react_selected(client, react_blog, pat
     response = client.get(path)
     assert response.status_code == 200
     content = response.content.decode()
-    assert "cr-page-content" in content  # cast-react's server-rendered page layout
-    assert "cast-react-configuration" not in content  # without the React app
+    assert 'class="cr-row cr-page"' in content  # cast-react's page layout
