@@ -370,7 +370,7 @@ dependencies = [
 [[package]]
 name = "cast-vue"
 version = "0.0.30"
-source = { git = "https://github.com/ephes/cast-vue?rev=ac72b002cc1f036ef27abc91b690f52665e6b354#ac72b002cc1f036ef27abc91b690f52665e6b354" }
+source = { git = "https://github.com/ephes/cast-vue?rev=7e4fc8b5fa54b69e2269ff6ea60bad9a77766df6#7e4fc8b5fa54b69e2269ff6ea60bad9a77766df6" }
 dependencies = [
     { name = "django-cast" },
     { name = "django-vite" },
@@ -2033,7 +2033,7 @@ requires-dist = [
     { name = "cast-bootstrap5", git = "https://github.com/ephes/cast-bootstrap5" },
     { name = "cast-react", git = "https://github.com/ephes/cast-react?rev=053cb296f816d3a62e5d442681fb710d7bfae985" },
     { name = "cast-svelte", git = "https://github.com/ephes/cast-svelte?rev=87eab922e84dc216762a8cd232af67bf3953b9e8" },
-    { name = "cast-vue", git = "https://github.com/ephes/cast-vue?rev=ac72b002cc1f036ef27abc91b690f52665e6b354" },
+    { name = "cast-vue", git = "https://github.com/ephes/cast-vue?rev=7e4fc8b5fa54b69e2269ff6ea60bad9a77766df6" },
     { name = "cast-webcomponents", git = "https://github.com/ephes/cast-webcomponents?rev=a3e4c43a513512f93e5810b78c8dd6e3f7d1c8a1" },
     { name = "certifi", specifier = ">=2026.10.19" },
     { name = "django-allauth" },
