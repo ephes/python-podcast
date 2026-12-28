@@ -10,6 +10,7 @@ from pathlib import Path
 import cast
 import cast_bootstrap5
 import cast_react
+import cast_svelte
 import cast_vue
 
 from .test import *  # noqa
@@ -55,6 +56,11 @@ DJANGO_VITE = {
         "dev_mode": False,
         "static_url_prefix": "cast_react/",
         "manifest_path": _package_manifest_path(cast_react, "cast_react"),
+    },
+    "cast_svelte": {
+        "dev_mode": False,
+        "static_url_prefix": "cast_svelte/",
+        "manifest_path": _package_manifest_path(cast_svelte, "cast_svelte"),
     },
     "cast-bootstrap5": {
         "dev_mode": False,

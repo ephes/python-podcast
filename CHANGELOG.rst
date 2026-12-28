@@ -4,6 +4,9 @@ Changelog
 Unreleased
 ----------
 
+* New theme "Svelte" (cast-svelte), selectable next to the others, also for the flat pages.
+  The default theme stays the same. No migration.
+
 * The newsletter subscribers are under "Newsletter" in the menu of the editor; the longer
   entry was cut off. A new episode that goes live on schedule shows the scheduled date
   instead of the date of its draft. Relocks django-cast from ``b23122dd`` to ``ae59a3fc``.

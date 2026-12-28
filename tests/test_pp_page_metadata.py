@@ -342,6 +342,13 @@ def test_flat_pages_have_a_title_in_the_react_layout(client, site_root):
     assert_page_chrome(soup, content, "Impressum (python-podcast)")
 
 
+@pytest.mark.django_db
+def test_flat_pages_have_a_title_in_the_svelte_theme(client, site_root):
+    soup, content = parse(client.get("/impressum/", {"theme": "svelte"}))
+    assert soup.body["data-sv-page"] == "svelte"
+    assert_page_chrome(soup, content, "Impressum (python-podcast)")
+
+
 def card(response):
     """og/twitter properties and JSON-LD blocks in the head of a response."""
     assert response.status_code == 200
@@ -473,8 +480,9 @@ def test_about_page_has_a_description(client, site_root, theme):
 
 
 @pytest.mark.django_db
-def test_about_page_has_a_description_in_the_react_layout(client, site_root):
-    soup, _content = parse(client.get("/about/", {"theme": "react"}))
+@pytest.mark.parametrize("theme", ["react", "svelte"])
+def test_about_page_has_a_description_in_the_app_themes(client, site_root, theme):
+    soup, _content = parse(client.get("/about/", {"theme": theme}))
 
     descriptions = [tag["content"] for tag in soup.head.select('meta[name="description"]')]
     assert len(descriptions) == 1 and descriptions[0].startswith("Das sind Jochen & Dominik")

@@ -5,6 +5,7 @@ With these settings, tests run faster.
 from pathlib import Path
 
 import cast_react
+import cast_svelte
 
 from .base import *  # noqa
 from .base import env
@@ -83,5 +84,10 @@ DJANGO_VITE = {
         "dev_mode": False,
         "static_url_prefix": "cast_react/",
         "manifest_path": Path(cast_react.__file__).resolve().parent / "static" / "cast_react" / "manifest.json",
+    },
+    "cast_svelte": {
+        "dev_mode": False,
+        "static_url_prefix": "cast_svelte/",
+        "manifest_path": Path(cast_svelte.__file__).resolve().parent / "static" / "cast_svelte" / "manifest.json",
     },
 }

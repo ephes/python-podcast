@@ -731,6 +731,7 @@ def switch_to_dev_environment():
     packages = [
         ("cast-vue", projects_dir / "cast-vue"),
         ("cast-react", projects_dir / "cast-react"),
+        ("cast-svelte", projects_dir / "cast-svelte"),
         ("cast-bootstrap5", projects_dir / "cast-bootstrap5"),
         ("django-cast", projects_dir / "django-cast"),
         ("django-indieweb", projects_dir / "django-indieweb"),
@@ -777,6 +778,7 @@ def switch_to_git_sources():
     default_sources = {
         "cast-vue": {"git": "https://github.com/ephes/cast-vue", "rev": "f71c75d56cb46be6b9c442f66097bb98de9dd49f"},
         "cast-react": {"git": "https://github.com/ephes/cast-react", "tag": "v0.0.3"},
+        "cast-svelte": {"git": "https://github.com/ephes/cast-svelte"},
         "cast-bootstrap5": {"git": "https://github.com/ephes/cast-bootstrap5"},
         "django-cast": {"git": "https://github.com/ephes/django-cast", "branch": "develop"},
         "django-indieweb": {"git": "https://github.com/ephes/django-indieweb", "branch": "develop"},

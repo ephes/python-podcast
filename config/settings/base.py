@@ -5,6 +5,7 @@ Base settings to build other settings files upon.
 import environ
 from botocore.config import Config as BotocoreConfig
 from cast_bootstrap5.csp import COLOR_MODE_SCRIPT_HASH
+from cast_svelte.csp import COLOR_SCHEME_SCRIPT_HASH
 from django.utils.csp import CSP
 
 ROOT_DIR = environ.Path(__file__) - 3  # (python_podcast/config/settings/base.py - 3 = python_podcast/)
@@ -72,6 +73,7 @@ THIRD_PARTY_APPS = [
     "cast_bootstrap5.apps.CastBootstrap5Config",  # bootstrap5 theme for django-cast
     "cast_vue.apps.CastVueConfig",  # vue theme for django-cast
     "cast_react.apps.CastReactConfig",  # react theme for django-cast
+    "cast_svelte.apps.CastSvelteConfig",  # cast_svelte theme
     "cast",  # blog/podcast package
 ]
 LOCAL_APPS = [
@@ -500,6 +502,7 @@ CAST_CUSTOM_THEMES = [
     ("vue", "Vue.js"),
     ("bootstrap5", "Bootstrap 5"),
     ("react", "React"),
+    ("svelte", "Svelte"),
     ("pp", "Python Podcast"),
 ]
 
@@ -555,7 +558,7 @@ SECURE_CSP_REPORT_ONLY = {
     "default-src": [CSP.SELF],
     # Theme and player bundles (Vite manifests) are served from /static/.
     # The only inline script is the color mode of cast-bootstrap5, allowed by its hash.
-    "script-src": [CSP.SELF, COLOR_MODE_SCRIPT_HASH, PLAUSIBLE, PODLOVE_CDN],
+    "script-src": [CSP.SELF, COLOR_MODE_SCRIPT_HASH, COLOR_SCHEME_SCRIPT_HASH, PLAUSIBLE, PODLOVE_CDN],
     # The themes load their deferred stylesheets with onload="this.media='all'";
     # allow exactly that handler.
     "script-src-attr": [CSP.UNSAFE_HASHES, "'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='"],

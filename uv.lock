@@ -359,6 +359,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "cast-svelte"
+version = "0.0.1"
+source = { git = "https://github.com/ephes/cast-svelte?rev=a1d86a6dfb54d5bafe4b4c6f856963e62b4f8073#a1d86a6dfb54d5bafe4b4c6f856963e62b4f8073" }
+dependencies = [
+    { name = "django-cast" },
+    { name = "django-vite" },
+]
+
+[[package]]
 name = "cast-vue"
 version = "0.0.30"
 source = { git = "https://github.com/ephes/cast-vue?tag=v0.0.30#c8f4480e84a64b8740c5ee106715387e0c13f6c9" }
@@ -1959,6 +1968,7 @@ dependencies = [
     { name = "boto3" },
     { name = "cast-bootstrap5" },
     { name = "cast-react" },
+    { name = "cast-svelte" },
     { name = "cast-vue" },
     { name = "certifi" },
     { name = "django-allauth" },
@@ -2013,6 +2023,7 @@ requires-dist = [
     { name = "boto3" },
     { name = "cast-bootstrap5", git = "https://github.com/ephes/cast-bootstrap5" },
     { name = "cast-react", git = "https://github.com/ephes/cast-react?tag=v0.0.13" },
+    { name = "cast-svelte", git = "https://github.com/ephes/cast-svelte?rev=a1d86a6dfb54d5bafe4b4c6f856963e62b4f8073" },
     { name = "cast-vue", git = "https://github.com/ephes/cast-vue?tag=v0.0.30" },
     { name = "certifi", specifier = ">=2026.10.19" },
     { name = "django-allauth" },
