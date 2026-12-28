@@ -1,4 +1,7 @@
-from django.http import HttpRequest, HttpResponse
+from pathlib import Path
+
+from django.conf import settings
+from django.http import FileResponse, HttpRequest, HttpResponse
 from django.urls import reverse
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_http_methods
@@ -36,3 +39,11 @@ def robots_txt(request: HttpRequest) -> HttpResponse:
         ]
     )
     return HttpResponse(f"{content}\n", content_type="text/plain; charset=utf-8")
+
+
+@require_http_methods(["GET", "HEAD"])
+@cache_control(max_age=60 * 60 * 24, public=True)  # one day
+def favicon(request: HttpRequest) -> FileResponse:
+    """The icon browsers ask for by themselves where a page's theme names none."""
+    file = Path(str(settings.APPS_DIR)) / "static" / "images" / "favicons" / "favicon.ico"
+    return FileResponse(file.open("rb"), content_type="image/x-icon")

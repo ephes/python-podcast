@@ -6,6 +6,7 @@ import environ
 from botocore.config import Config as BotocoreConfig
 from cast_bootstrap5.csp import COLOR_MODE_SCRIPT_HASH
 from cast_svelte.csp import COLOR_SCHEME_SCRIPT_HASH
+from cast_vue.csp import COLOR_SCHEME_SCRIPT_HASH as VUE_COLOR_SCHEME_SCRIPT_HASH
 from django.utils.csp import CSP
 
 ROOT_DIR = environ.Path(__file__) - 3  # (python_podcast/config/settings/base.py - 3 = python_podcast/)
@@ -559,8 +560,15 @@ CSP_MEDIA_SOURCES = [f"https://{AWS_S3_CUSTOM_DOMAIN}", f"https://{AWS_STORAGE_B
 SECURE_CSP_REPORT_ONLY = {
     "default-src": [CSP.SELF],
     # Theme and player bundles (Vite manifests) are served from /static/.
-    # The only inline script is the color mode of cast-bootstrap5, allowed by its hash.
-    "script-src": [CSP.SELF, COLOR_MODE_SCRIPT_HASH, COLOR_SCHEME_SCRIPT_HASH, PLAUSIBLE, PODLOVE_CDN],
+    # The only inline scripts are the color modes of the themes, allowed by their hashes.
+    "script-src": [
+        CSP.SELF,
+        COLOR_MODE_SCRIPT_HASH,
+        COLOR_SCHEME_SCRIPT_HASH,
+        VUE_COLOR_SCHEME_SCRIPT_HASH,
+        PLAUSIBLE,
+        PODLOVE_CDN,
+    ],
     # The themes load their deferred stylesheets with onload="this.media='all'";
     # allow exactly that handler.
     "script-src-attr": [CSP.UNSAFE_HASHES, "'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='"],

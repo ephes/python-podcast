@@ -23,7 +23,9 @@ The first policy:
   live under ``/static/``), ``https://plausible.io`` (bootstrap5 theme) and
   ``https://cdn.podlove.org`` (Podlove Web Player). One inline script is allowed by its
   hash, the color mode of cast-bootstrap5 that runs before the first paint
-  (``cast_bootstrap5.csp.COLOR_MODE_SCRIPT_HASH``, computed from the installed script).
+  (``cast_bootstrap5.csp.COLOR_MODE_SCRIPT_HASH``, computed from the installed script),
+  and the same for cast-svelte and cast-vue
+  (``COLOR_SCHEME_SCRIPT_HASH`` in ``cast_svelte.csp`` and ``cast_vue.csp``).
   Every other inline ``<script>`` block is reported;
 * ``script-src-attr`` allows exactly one inline event handler by its hash,
   ``onload="this.media='all'"``, which the theme base templates use to load

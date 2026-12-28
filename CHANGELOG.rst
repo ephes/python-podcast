@@ -18,6 +18,10 @@ Unreleased
   chapters, search, filters and comments are in the HTML and can be read without JavaScript.
   Pins cast-react to the redesign commit.
 
+* The Vue theme has a new design, and its pages arrive complete from the server: episodes,
+  chapters, search, filters and comments are in the HTML and work without JavaScript.
+  Pins cast-vue to the redesign commit. ``/favicon.ico`` answers with the icon instead of 404.
+
 * The newsletter subscribers are under "Newsletter" in the menu of the editor; the longer
   entry was cut off. A new episode that goes live on schedule shows the scheduled date
   instead of the date of its draft. Relocks django-cast from ``b23122dd`` to ``ae59a3fc``.

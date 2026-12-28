@@ -30,6 +30,8 @@ PagesAPIViewSet.schema = None
 urlpatterns = [
     path("indieweb/", include("python_podcast.core.webmention_urls")),
     path("robots.txt", core_views.robots_txt, name="robots_txt"),
+    # Browsers ask for it on pages whose theme names no icon.
+    path("favicon.ico", core_views.favicon, name="favicon"),
     # Content-Security-Policy-Report-Only reports (docs/csp.rst)
     path("csp-report/", csp.csp_report, name="csp_report"),
     # Indexable Wagtail pages only, see docs/seo.rst
