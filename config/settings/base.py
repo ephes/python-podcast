@@ -74,9 +74,10 @@ THIRD_PARTY_APPS = [
     "cast_bootstrap5.apps.CastBootstrap5Config",  # bootstrap5 theme for django-cast
     "cast_vue.apps.CastVueConfig",  # vue theme for django-cast
     "cast_react.apps.CastReactConfig",  # react theme for django-cast
-    "cast_webcomponents.apps.CastWebcomponentsConfig",  # cast_webcomponents theme
     "cast_svelte.apps.CastSvelteConfig",  # cast_svelte theme
     "cast",  # blog/podcast package
+    # After cast: its translations must not replace those of the other themes ("Hosts und Gäste").
+    "cast_webcomponents.apps.CastWebcomponentsConfig",  # cast_webcomponents theme
 ]
 LOCAL_APPS = [
     "python_podcast.users.apps.UsersAppConfig",

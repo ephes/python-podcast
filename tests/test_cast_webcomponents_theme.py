@@ -3,11 +3,18 @@
 import pytest
 from cast.models.theme import get_template_base_dir_choices
 from django.conf import settings
+from django.utils import translation
 
 
 def test_webcomponents_theme_is_offered():
     assert "cast_webcomponents.apps.CastWebcomponentsConfig" in settings.INSTALLED_APPS
     assert ("webcomponents", "Web Components") in get_template_base_dir_choices()
+
+
+def test_webcomponents_theme_keeps_the_texts_of_the_other_themes():
+    with translation.override("de"):
+        assert translation.gettext("Hosts and Guests") == "Hosts und Gäste"
+        assert translation.gettext("Comments are closed.") == "Die Kommentare sind geschlossen."
 
 
 @pytest.mark.django_db
