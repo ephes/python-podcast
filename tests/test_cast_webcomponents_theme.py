@@ -33,3 +33,5 @@ def test_blog_and_post_render_with_the_webcomponents_theme(client):
         assert '<link rel="me" href="https://fedi.wersdoerfer.de/@jochen">' in html
         assert html.count('rel="canonical"') == 1
         assert html.count('type="application/rss+xml"') == 1
+        # Not "/": its redirect loads the page anew and ends the playing episode.
+        assert '<a href="/show/"' in html

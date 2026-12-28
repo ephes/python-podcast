@@ -9,7 +9,7 @@ Unreleased
   between pages. Its templates for this site are in ``templates/cast/webcomponents/``. No migration
   and no change of the default theme.
 
-* Give the legal pages a description, and headings without a skipped level.
+* Give the privacy page a description, and it and the about page headings without a skipped level.
 
 * New theme "Svelte" (cast-svelte), selectable next to the others, also for the flat pages.
   The default theme stays the same. No migration.

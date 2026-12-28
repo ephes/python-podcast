@@ -9,9 +9,9 @@
 {% endblock additionalheaders %}
 
 {% block nav_links %}
-  {% url 'home' as home_url %}
+  {# The show itself, not "home": its redirect loads the page anew and ends the playing episode. #}
   {% url 'about' as about_url %}
-  <li><a href="{{ home_url }}"{% if request.path == home_url %} aria-current="page"{% endif %}>Python Podcast</a></li>
+  <li><a href="/show/"{% if request.path == "/show/" %} aria-current="page"{% endif %}>Python Podcast</a></li>
   <li><a href="{{ about_url }}"{% if request.path == about_url %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE|slice:":2" == "de" %}Über uns{% else %}About{% endif %}</a></li>
   {% if request.user.is_authenticated %}<li><a href="{% url 'account_logout' %}">{% translate "Sign Out" %}</a></li>{% endif %}
 {% endblock nav_links %}
