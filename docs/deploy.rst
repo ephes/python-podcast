@@ -293,6 +293,19 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-28 image sizes of drafts in the background, django-cast 9b453a27
+------------------------------------------------------------------------
+
+``66cb2c0`` updates django-cast from ``ae59a3fc`` to ``9b453a27``. Saving a draft queues the missing sizes of its
+images for ``python-podcast-db-worker``. The preview opens at once with placeholders and shows each image when it is
+ready; an image whose file cannot be read is marked. No migration.
+
+Deployed ``66cb2c0`` on 2026-12-28 to staging and then production with ``just deploy-one python_podcast <host>``.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the timers are active, the new script is in
+the static files, no errors in the journal and ``just smoke`` passes. The preview of drafts was tried with the same
+django-cast on the staging site of homepage in all five themes, not on this site.
+Rollback: deploy ``be66b1c`` the same way; no database step.
+
 2026-12-28 German wording of the Web Components theme
 -----------------------------------------------------
 
