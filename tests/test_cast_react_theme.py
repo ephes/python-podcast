@@ -7,7 +7,7 @@ import pytest
 from cast.models.theme import get_template_base_dir_choices
 from django.conf import settings
 from django.template.loader import get_template
-from django.urls import reverse
+from django.urls import resolve, reverse
 
 
 def test_react_theme_is_offered():
@@ -60,3 +60,7 @@ def test_pages_without_a_blog_render_with_react_selected(client, react_blog, pat
     assert response.status_code == 200
     content = response.content.decode()
     assert 'class="cr-row cr-page"' in content  # cast-react's page layout
+
+
+def test_large_cover_pictures_come_from_this_site():
+    assert resolve("/cast-react/cover/1/a.webp").view_name == "cast_react:cover"

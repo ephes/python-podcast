@@ -4,6 +4,12 @@ Changelog
 Unreleased
 ----------
 
+* The React theme gets the large cover picture of a post from this site instead of CloudFront
+  (``/cast-react/cover/``), which saves a phone about half a second. Headings, picture links and embedded
+  frames in old posts have proper levels and names for screen readers.
+* The imprint has a description, headings without a skipped level, and names the address of the
+  dispute platform without ``https://``.
+
 * Imprint, privacy and the about page are linked in the footer of every page in the Vue, React and Svelte
   themes too. Their redesigns had left no way there.
 

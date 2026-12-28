@@ -340,6 +340,8 @@ def test_flat_pages_have_a_title_in_the_react_layout(client, site_root):
     soup, content = parse(response)
     assert 'class="cr-row cr-page"' in content  # cast-react's page layout
     assert_page_chrome(soup, content, "Impressum (python-podcast)")
+    assert "verantwortlich" in soup.select_one('meta[name="description"]')["content"]
+    assert [heading.name for heading in soup.main.select("h1, h2, h3")] == ["h1", "h2", "h2"]
 
 
 @pytest.mark.django_db
