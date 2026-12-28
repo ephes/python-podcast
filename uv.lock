@@ -352,7 +352,7 @@ dependencies = [
 [[package]]
 name = "cast-react"
 version = "0.0.13"
-source = { git = "https://github.com/ephes/cast-react?rev=5a2a42a81c69ec21b9bda9f3e396cfbe37661368#5a2a42a81c69ec21b9bda9f3e396cfbe37661368" }
+source = { git = "https://github.com/ephes/cast-react?rev=a39d76b4fc4b56d90fb46b9da672626a02eb756b#a39d76b4fc4b56d90fb46b9da672626a02eb756b" }
 dependencies = [
     { name = "django-cast" },
     { name = "django-vite" },
@@ -361,7 +361,7 @@ dependencies = [
 [[package]]
 name = "cast-svelte"
 version = "0.0.1"
-source = { git = "https://github.com/ephes/cast-svelte?rev=5b47aeab0e05a9a64bc211c4c253b32cf49e5526#5b47aeab0e05a9a64bc211c4c253b32cf49e5526" }
+source = { git = "https://github.com/ephes/cast-svelte?rev=c42f860e73f4d9e68184a133531c26cdec74d39c#c42f860e73f4d9e68184a133531c26cdec74d39c" }
 dependencies = [
     { name = "django-cast" },
     { name = "django-vite" },
@@ -370,7 +370,7 @@ dependencies = [
 [[package]]
 name = "cast-vue"
 version = "0.0.30"
-source = { git = "https://github.com/ephes/cast-vue?rev=1eb2d73bf253f8762832e3aaeef40831ea5b9364#1eb2d73bf253f8762832e3aaeef40831ea5b9364" }
+source = { git = "https://github.com/ephes/cast-vue?rev=1972fd2bf51770a4b50ff17cea9b7f4fec285cc6#1972fd2bf51770a4b50ff17cea9b7f4fec285cc6" }
 dependencies = [
     { name = "django-cast" },
     { name = "django-vite" },
@@ -379,7 +379,7 @@ dependencies = [
 [[package]]
 name = "cast-webcomponents"
 version = "0.0.1"
-source = { git = "https://github.com/ephes/cast-webcomponents?rev=64ca705e8d89175d40ee60a325019470e19b8f62#64ca705e8d89175d40ee60a325019470e19b8f62" }
+source = { git = "https://github.com/ephes/cast-webcomponents?rev=2f9eae5da6d060ec58fdbe140142721e12a12b19#2f9eae5da6d060ec58fdbe140142721e12a12b19" }
 dependencies = [
     { name = "django-cast" },
 ]
@@ -2031,10 +2031,10 @@ requires-dist = [
     { name = "argon2-cffi" },
     { name = "boto3" },
     { name = "cast-bootstrap5", git = "https://github.com/ephes/cast-bootstrap5" },
-    { name = "cast-react", git = "https://github.com/ephes/cast-react?rev=5a2a42a81c69ec21b9bda9f3e396cfbe37661368" },
-    { name = "cast-svelte", git = "https://github.com/ephes/cast-svelte?rev=5b47aeab0e05a9a64bc211c4c253b32cf49e5526" },
-    { name = "cast-vue", git = "https://github.com/ephes/cast-vue?rev=1eb2d73bf253f8762832e3aaeef40831ea5b9364" },
-    { name = "cast-webcomponents", git = "https://github.com/ephes/cast-webcomponents?rev=64ca705e8d89175d40ee60a325019470e19b8f62" },
+    { name = "cast-react", git = "https://github.com/ephes/cast-react?rev=a39d76b4fc4b56d90fb46b9da672626a02eb756b" },
+    { name = "cast-svelte", git = "https://github.com/ephes/cast-svelte?rev=c42f860e73f4d9e68184a133531c26cdec74d39c" },
+    { name = "cast-vue", git = "https://github.com/ephes/cast-vue?rev=1972fd2bf51770a4b50ff17cea9b7f4fec285cc6" },
+    { name = "cast-webcomponents", git = "https://github.com/ephes/cast-webcomponents?rev=2f9eae5da6d060ec58fdbe140142721e12a12b19" },
     { name = "certifi", specifier = ">=2026.10.19" },
     { name = "django-allauth" },
     { name = "django-anymail", extras = ["mailgun"] },
