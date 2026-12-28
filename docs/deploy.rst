@@ -293,6 +293,20 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-28 menu entry "Newsletter", scheduled date of posts, django-cast ae59a3fc
+---------------------------------------------------------------------------------
+
+``a986fac`` updates django-cast from ``b23122dd`` to ``ae59a3fc``. The menu entry for the newsletter subscribers
+is called "Newsletter" and is no longer cut off. A new episode that goes live on schedule shows the scheduled
+date. Migration ``cast.0105`` adds the empty column ``Post.automatic_visible_date`` and changes no data.
+
+Deployed ``a986fac`` on 2026-12-28 to staging and then production with ``just deploy-one
+python_podcast <host>``.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the timers are active, ``cast.0105`` is
+applied and ``just smoke`` passes; the feed and its newest entry answer 200. On staging, the menu entry is
+readable in a browser in German and English, at desktop and phone width.
+Rollback: deploy ``e828857`` the same way; the column can stay, no database step.
+
 2026-12-27 no reported inline scripts
 -------------------------------------
 
