@@ -68,7 +68,7 @@ urlpatterns = [
     # path("docs/", include_docs_urls(title="API service", public=False)),
     # Cast
     path("", include("cast.urls", namespace="cast")),
-    # Large cover pictures of the React theme from here instead of CloudFront
+    # First pictures of a post in the React theme from here instead of CloudFront
     path("cast-react/", include("cast_react.urls")),
     # Podlove Player Config for Python Podcast Theme
     path("podlove-player-config/", pp_views.podlove_player_config, name="podlove-player-config"),

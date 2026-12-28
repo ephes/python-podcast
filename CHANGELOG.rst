@@ -4,8 +4,8 @@ Changelog
 Unreleased
 ----------
 
-* The React theme gets the large cover picture of a post from this site instead of CloudFront
-  (``/cast-react/cover/``), which saves a phone about half a second. Headings, picture links and embedded
+* The React theme gets the cover of a post, the picture its text begins with and the posters of its
+  videos from this site instead of CloudFront (``/cast-react/``), which saves a phone about half a second. Headings, picture links and embedded
   frames in old posts have proper levels and names for screen readers.
 * The imprint has a description, headings without a skipped level, and names the address of the
   dispute platform without ``https://``.

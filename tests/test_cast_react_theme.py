@@ -62,5 +62,5 @@ def test_pages_without_a_blog_render_with_react_selected(client, react_blog, pat
     assert 'class="cr-row cr-page"' in content  # cast-react's page layout
 
 
-def test_large_cover_pictures_come_from_this_site():
-    assert resolve("/cast-react/cover/1/a.webp").view_name == "cast_react:cover"
+def test_first_pictures_of_a_post_come_from_this_site():
+    assert resolve("/cast-react/picture/1/a.webp").view_name == "cast_react:picture"
