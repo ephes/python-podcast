@@ -4,9 +4,12 @@ Changelog
 Unreleased
 ----------
 
-* The React theme gets the cover of a post, the picture its text begins with and the posters of its
-  videos from this site instead of CloudFront (``/cast-react/``), which saves a phone about half a second. Headings, picture links and embedded
-  frames in old posts have proper levels and names for screen readers.
+* Phones get the cover of a post, the picture its text begins with and the posters of videos small and from
+  this site instead of CloudFront (``/page-pictures/``), in the React, Vue, Svelte and Web Components themes. One
+  poster was a photo of 3 MB. Videos have their size in the page, so that the text no longer moves. Relocks
+  django-cast on develop for ``cast.page_pictures``. No migration and no change of the default theme.
+* The React theme gives headings, picture links and embedded frames in old posts proper levels and names for
+  screen readers.
 * The imprint has a description, headings without a skipped level, and names the address of the
   dispute platform without ``https://``.
 
