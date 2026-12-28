@@ -70,7 +70,7 @@ override-dependencies = ["docutils>=0.23.1,<0.24"]
 # Vue theme redesign, pinned to a commit (not on PyPI).
 cast-vue = { git = "https://github.com/ephes/cast-vue", rev = "20552d19a63f34d385c953fcaae2e682a3e83890" }
 # React theme, pinned to a commit (not on PyPI).
-cast-react = { git = "https://github.com/ephes/cast-react", rev = "e5a3226681c88bcb337b12291904d050b71d9931" }
+cast-react = { git = "https://github.com/ephes/cast-react", rev = "44753e9d40bd17c171a5213d4a1764e50005a146" }
 # Web Components theme, pinned to a commit (not on PyPI).
 cast-webcomponents = { git = "https://github.com/ephes/cast-webcomponents", rev = "503d27738cb4c631af0522771edaf0744c233882" }
 # Svelte theme, pinned to a commit (not on PyPI).
