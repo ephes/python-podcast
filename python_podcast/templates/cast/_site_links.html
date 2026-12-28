@@ -1,0 +1,4 @@
+{# About page, imprint and privacy for the footers of the themes: reachable from every page. #}
+<a href="{% url 'about' %}">{% if LANGUAGE_CODE|slice:":2" == "de" %}Über uns{% else %}About{% endif %}</a>
+<a href="{% url 'impressum' %}">Impressum</a>
+<a href="{% url 'dsgvo' %}">Datenschutz</a>

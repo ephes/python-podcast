@@ -4,6 +4,9 @@ Changelog
 Unreleased
 ----------
 
+* Imprint, privacy and the about page are linked in the footer of every page in the Vue, React and Svelte
+  themes too. Their redesigns had left no way there.
+
 * The preview of a draft with many new images opens at once. The worker creates the image sizes in the
   background as soon as the draft is saved, and the open preview shows each image when it is ready.
   An image whose file cannot be read is marked. Relocks django-cast on develop from ``ae59a3fc`` to
