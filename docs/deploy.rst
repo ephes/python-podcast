@@ -293,6 +293,17 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-28 German wording of the Web Components theme
+-----------------------------------------------------
+
+``9423ce4`` updates cast-webcomponents from ``dc8cdcad`` to ``3d691d02``: its German texts have a context of their own and
+no longer mix with those of other packages. The theme says "Folge" and "Mitwirkende" again. No migration.
+
+Deployed ``9423ce4`` on 2026-12-28 to staging and then production with ``just deploy-one python_podcast <host>``.
+Verified on both hosts: the labels of all themes, and the default view is the same as before; on staging, the theme in
+WebKit and Firefox. Web and worker are active with ``NRestarts=0`` and ``just smoke`` passes.
+Rollback: deploy ``99a55e0`` the same way; no database step.
+
 2026-12-28 four themes: React and Vue redesigned, Svelte and Web Components new
 -------------------------------------------------------------------------------
 
