@@ -11,17 +11,17 @@ class IconDef(NamedTuple):
 
 
 ICON_REGISTRY: list[IconDef] = [
-    IconDef("auto", "Auto icon (from heading)", None),
+    IconDef("auto", "Automatisch (nach der Überschrift)", None),
     IconDef("links", "Links", "🔗"),
-    IconDef("projects", "Projects", "🧰"),
-    IconDef("books", "Books", "📚"),
+    IconDef("projects", "Projekte", "🧰"),
+    IconDef("books", "Bücher", "📚"),
     IconDef("youtube", "YouTube", "▶"),
-    IconDef("groups", "Groups", "👥"),
-    IconDef("support", "Support the show", "💜"),
-    IconDef("sponsors", "Sponsors", "🏷"),
+    IconDef("groups", "Gruppen", "👥"),
+    IconDef("support", "Den Podcast unterstützen", "💜"),
+    IconDef("sponsors", "Sponsoren", "🏷"),
     IconDef("sponsor", "Sponsor", "🏷"),
-    IconDef("sale", "Sale / offer", "%"),
-    IconDef("default", "Default / other", "📌"),
+    IconDef("sale", "Rabatt / Angebot", "%"),
+    IconDef("default", "Sonstiges", "📌"),
 ]
 
 _GLYPH_BY_KIND = {definition.kind: definition.glyph for definition in ICON_REGISTRY if definition.glyph}

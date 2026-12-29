@@ -8,7 +8,7 @@
   <ul role="list">
     {% for item in value.items %}
       <li>
-        {{ item.prefix }}<a href="{{ item.url }}">{{ item.title }}</a>{% for extra_link in item.extra_links %}
+        {% if item.prefix %}{{ item.prefix.strip }} {% endif %}<a href="{{ item.url }}">{{ item.title }}</a>{% for extra_link in item.extra_links %}
           / <a href="{{ extra_link.url }}">{{ extra_link.title }}</a>{% endfor %}{% if item.note %}
             <span class="show-note-item-note">{{ item.note }}</span>{% endif %}
         {% if item.description %}{{ item.description|richtext }}{% endif %}

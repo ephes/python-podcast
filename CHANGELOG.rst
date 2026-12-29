@@ -10,6 +10,8 @@ Unreleased
   (``docs/enhanced_navigation.rst``). No migration.
 * The pp theme loads the script of the comments, so that "antworten" works. Its filters, its pagination and its
   theme menu are in German, and a search without results says so.
+* Show notes: a new link no longer brings an empty extra link that kept the page from being published. The text
+  before a link is set apart from it. The names and hints in the editor and the coupon code are in German. No migration.
 * The images of a post's galleries are kept at the post (``Post.gallery_images``) instead of in a table of their own.
   Pages look the same. Relocks django-cast on develop with migration ``cast.0106``, which copies the images. To go back,
   run ``manage.py migrate cast 0105`` with the new code first.

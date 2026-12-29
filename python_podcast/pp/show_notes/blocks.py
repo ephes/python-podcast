@@ -9,7 +9,7 @@ RICH_TEXT_FEATURES = ["bold", "italic", "link"]
 
 
 def _kind_block() -> blocks.ChoiceBlock:
-    return blocks.ChoiceBlock(choices=kind_choices(), default="auto")
+    return blocks.ChoiceBlock(choices=kind_choices(), default="auto", label="Symbol")
 
 
 class HiddenCharBlock(blocks.CharBlock):
@@ -39,78 +39,82 @@ class IconBlockMixin:
 
 
 class ShowNoteExtraLinkBlock(blocks.StructBlock):
-    title = blocks.CharBlock()
-    url = blocks.URLBlock()
+    title = blocks.CharBlock(label="Titel")
+    url = blocks.URLBlock(label="URL")
 
     class Meta:
         icon = "link"
-        label = "Extra link"
+        label = "Weiterer Link"
         label_format = "{title}"
 
 
 class ShowNoteLinkItemBlock(blocks.StructBlock):
     prefix = blocks.CharBlock(
         required=False,
-        help_text="Optional text before the first link, for example 'Visualisierungen:'.",
+        label="Text davor",
+        help_text="Text vor dem ersten Link, zum Beispiel „Visualisierungen:“ (freiwillig).",
     )
-    title = blocks.CharBlock()
-    url = blocks.URLBlock()
-    extra_links = blocks.ListBlock(ShowNoteExtraLinkBlock(), required=False)
+    title = blocks.CharBlock(label="Titel")
+    url = blocks.URLBlock(label="URL")
+    # Without a default Wagtail starts with one empty entry, whose required
+    # fields then refuse to publish an item that has no extra link.
+    extra_links = blocks.ListBlock(ShowNoteExtraLinkBlock(), default=[], label="Weitere Links")
     note = blocks.CharBlock(
         required=False,
-        label="Note / comment",
-        help_text="Optional inline note after the link(s), for example 'Starts at the justfile part'.",
+        label="Anmerkung",
+        help_text="Kurze Anmerkung hinter den Links, zum Beispiel „ab der Stelle mit dem justfile“ (freiwillig).",
     )
     description = blocks.RichTextBlock(
         features=RICH_TEXT_FEATURES,
         required=False,
-        help_text="Longer body text rendered below the link row. Most shownote comments belong in Note / comment.",
+        label="Beschreibung",
+        help_text="Längerer Text unter der Zeile mit den Links. Das meiste passt besser in die Anmerkung.",
     )
 
     class Meta:
         icon = "link"
-        label = "Link item"
+        label = "Link"
         label_format = "{title}"
 
 
 class ShowNoteHeadingBlock(IconBlockMixin, blocks.StructBlock):
-    heading = blocks.CharBlock()
+    heading = blocks.CharBlock(label="Überschrift")
     kind = _kind_block()
     icon = _icon_block()
 
     class Meta:
         icon = "title"
-        label = "Show-note heading"
+        label = "Shownotes: Überschrift"
         template = "cast/pp/show_notes/heading.html"
 
 
 class ShowNoteSponsorBlock(IconBlockMixin, blocks.StructBlock):
-    heading = blocks.CharBlock(default="Sponsor")
+    heading = blocks.CharBlock(default="Sponsor", label="Überschrift")
     kind = _kind_block()
     icon = _icon_block()
-    sponsor_name = blocks.CharBlock()
-    sponsor_url = blocks.URLBlock()
-    copy = blocks.RichTextBlock(features=RICH_TEXT_FEATURES, required=False)
-    coupon_code = blocks.CharBlock(required=False)
+    sponsor_name = blocks.CharBlock(label="Name des Sponsors")
+    sponsor_url = blocks.URLBlock(label="URL des Sponsors")
+    copy = blocks.RichTextBlock(features=RICH_TEXT_FEATURES, required=False, label="Text")
+    coupon_code = blocks.CharBlock(required=False, label="Gutscheincode")
 
     class Meta:
         icon = "tag"
-        label = "Show-note sponsor"
+        label = "Shownotes: Sponsor"
         template = "cast/pp/show_notes/sponsor.html"
 
 
 class ShowNoteLinkListBlock(IconBlockMixin, blocks.StructBlock):
-    heading = blocks.CharBlock(default="Links")
-    show_heading = blocks.BooleanBlock(default=True, required=False)
-    show_items = blocks.BooleanBlock(default=True, required=False)
+    heading = blocks.CharBlock(default="Links", label="Überschrift")
+    show_heading = blocks.BooleanBlock(default=True, required=False, label="Überschrift zeigen")
+    show_items = blocks.BooleanBlock(default=True, required=False, label="Links zeigen")
     kind = _kind_block()
     icon = _icon_block()
-    intro = blocks.RichTextBlock(features=RICH_TEXT_FEATURES, required=False)
-    items = blocks.ListBlock(ShowNoteLinkItemBlock(), required=False)
+    intro = blocks.RichTextBlock(features=RICH_TEXT_FEATURES, required=False, label="Einleitung")
+    items = blocks.ListBlock(ShowNoteLinkItemBlock(), required=False, label="Links")
 
     class Meta:
         icon = "link"
-        label = "Show-note link list"
+        label = "Shownotes: Linkliste"
         template = "cast/pp/show_notes/link_list.html"
 
 

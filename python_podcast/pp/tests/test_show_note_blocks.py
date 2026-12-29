@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pytest
 from cast.post_body_blocks import configured_content_blocks
 from django import forms
 
@@ -113,6 +114,41 @@ def test_link_list_renders_inline_note_and_extra_links():
     assert "Longer detail." in html
 
 
+def test_new_link_item_needs_no_extra_link():
+    """An empty extra link has two required fields, so nobody could publish the page."""
+    block = ShowNoteLinkListBlock()
+    value = block.get_default()
+    item = value["items"][0]
+    assert list(item["extra_links"]) == []
+
+    item["title"] = "Bokeh"
+    item["url"] = "https://example.org/bokeh"
+    html = block.render(block.clean(value), context={"render_for_feed": False})
+    assert " / " not in html
+
+
+@pytest.mark.parametrize("prefix", ["Visualisierungen:", "Visualisierungen: "])
+def test_prefix_is_set_apart_from_the_link(prefix):
+    # The editor's form strips the space at the end of the field.
+    block = ShowNoteLinkListBlock()
+    item = {"prefix": prefix, "title": "Bokeh", "url": "https://example.org/bokeh"}
+    html = block.render(block.to_python({"heading": "Links", "show_items": True, "items": [item]}))
+    assert 'Visualisierungen: <a href="https://example.org/bokeh">' in html
+
+
+def test_editor_labels_are_german():
+    block = ShowNoteLinkListBlock()
+    assert block.label == "Shownotes: Linkliste"
+    assert [child.label for name, child in block.child_blocks.items() if name != "icon"] == [
+        "Überschrift",
+        "Überschrift zeigen",
+        "Links zeigen",
+        "Symbol",
+        "Einleitung",
+        "Links",
+    ]
+
+
 def test_link_list_can_hide_heading_and_items():
     block = ShowNoteLinkListBlock()
     value = block.to_python(
@@ -173,7 +209,7 @@ def test_sponsor_renders_copy_and_hides_icon_for_feed():
 
     assert "show-note-icon--sponsor" in html
     assert "Thanks to" in html
-    assert "Coupon code:" in html
+    assert "Gutscheincode:" in html
     assert "PYTHON" in html
     assert "show-note-icon" not in feed_html
     assert "Sponsor" in feed_html
@@ -196,7 +232,7 @@ def test_sponsor_renders_link_fallback_without_copy():
     html = block.render(value, context={"render_for_feed": False})
 
     assert '<a href="https://example.com">ACME</a>' in html
-    assert "Coupon code:" not in html
+    assert "Gutscheincode:" not in html
 
 
 def test_icon_helpers():
