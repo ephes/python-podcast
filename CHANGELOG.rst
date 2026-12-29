@@ -4,6 +4,11 @@ Changelog
 Unreleased
 ----------
 
+* The players tell a broken connection from the end of a recording: they say so, keep the position and go on from there.
+  Safari reports both as the end. The React player goes on with the next audio format when a file is missing.
+  Lists of posts have a page title in the Bootstrap 4 and plain themes, and the confirmation before an audio is deleted
+  also names the posts whose unpublished changes use it. Relocks django-cast to ``6546bb1e``, cast-react to ``68872abf``,
+  cast-vue to ``6b7a0947`` and cast-webcomponents to ``9b8879d5``. No migration.
 * Episodes in the pp theme are no longer wider than a phone. Long links in comments and show notes break, and images and
   embedded videos shrink to the screen. No migration.
 * Highlighted code in the Bootstrap 5 theme has a contrast of at least 4.5:1. Relocks cast-bootstrap5 to ``b5713dd0``.

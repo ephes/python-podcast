@@ -68,11 +68,11 @@ override-dependencies = ["docutils>=0.23.1,<0.24"]
 
 [tool.uv.sources]
 # Vue theme redesign, pinned to a commit (not on PyPI).
-cast-vue = { git = "https://github.com/ephes/cast-vue", rev = "b47e225b9c28527bd317cb6f3ee8354bbffbc177" }
+cast-vue = { git = "https://github.com/ephes/cast-vue", rev = "6b7a094759fcbff412bd00b3dc3b5af5ed4dcbda" }
 # React theme, pinned to a commit (not on PyPI).
-cast-react = { git = "https://github.com/ephes/cast-react", rev = "521d4ca50dc68e10c12c74ffebb4e490be506cc6" }
+cast-react = { git = "https://github.com/ephes/cast-react", rev = "68872abfe99c2ca7bc1967b49fc1fb147892430b" }
 # Web Components theme, pinned to a commit (not on PyPI).
-cast-webcomponents = { git = "https://github.com/ephes/cast-webcomponents", rev = "09bc058e73682dfd07ab4f3512da4aede3ce2c01" }
+cast-webcomponents = { git = "https://github.com/ephes/cast-webcomponents", rev = "9b8879d5c1552a45a442a979bbd0a1a9743c8e7a" }
 # Svelte theme, pinned to a commit (not on PyPI).
 cast-svelte = { git = "https://github.com/ephes/cast-svelte", rev = "159f83b8a2191c6c6668b47a0f3c386daba648c6" }
 # Git sources for deploys (rsync sends the working tree, so the deployed
