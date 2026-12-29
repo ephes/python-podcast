@@ -76,20 +76,7 @@ if ENABLE_DEBUG_TOOLBAR:
 
 # django-cast styleguide (dev-only)
 CAST_ENABLE_STYLEGUIDE = True
-CAST_STYLEGUIDE_REMOTE_MEDIA = env.bool("CAST_STYLEGUIDE_REMOTE_MEDIA", default=True)
-CAST_STYLEGUIDE_IMAGE_SOURCE_URLS = [
-    "https://wersdoerfer.de/blogs/ephes_blog/weeknotes-2025-11-03-shipping-steel-iq/",
-    "https://wersdoerfer.de/blogs/ephes_blog/weeknotes-2025-08-18/",
-]
-CAST_STYLEGUIDE_VIDEO_SOURCE_URL = "https://wersdoerfer.de/blogs/ephes_blog/weeknotes-2025-02-03/"
-CAST_STYLEGUIDE_PODCAST_SOURCE_URL = "https://python-podcast.de/show/platonismus-und-python-data-class-builders/"
-CAST_STYLEGUIDE_TRANSCRIPT_SOURCE_URL = (
-    "https://python-podcast.de/show/platonismus-und-python-data-class-builders/transcript/"
-)
-CAST_STYLEGUIDE_TRANSCRIPT_MAX_SEGMENTS = 12
 CAST_STYLEGUIDE_TRANSCRIPT_EXCERPT_SEGMENTS = 2
-CAST_STYLEGUIDE_IMAGE_LIMIT = 6
-CAST_STYLEGUIDE_REMOTE_TIMEOUT = 8
 CAST_STYLEGUIDE_GENERATE_RENDITIONS = False
 CAST_STYLEGUIDE_BODY_GALLERY_LIMIT = 2
 

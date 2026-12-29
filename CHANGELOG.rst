@@ -8,6 +8,9 @@ Unreleased
   and ``media_restore`` copied files there, and django-cast removed them; the media files are backed up
   every night with rclone. Needs a django-cast without these commands, because older versions of
   ``media_stale`` and ``media_replace`` ask for the alias. No migration.
+* The local development styleguide always shows django-cast's own demo media. django-cast no longer
+  downloads pictures, audio and transcripts from this site and wersdoerfer.de for it; the settings
+  for that are gone from ``config/settings/local.py``. Only local development is affected.
 * The list of episodes no longer fails when the media storage does not answer while the picture of its link preview
   is still missing. The preview then has no picture for a while.
 * Browsers keep the scripts, styles and fonts of the themes and the player that Vite names with a checksum for good
