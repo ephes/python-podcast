@@ -14,7 +14,7 @@ Unreleased
 * The four themes and django-cast bring fixes from a review: the filter menus of the React theme work in Safari, the
   slider and the chapters of the Web Components theme do too, the picture view of the Vue theme no longer cuts off
   pictures on a wide screen, and in the Svelte theme a link to a moment works while another episode plays. A cover
-  whose file is broken no longer stops a page. The page with the feeds names only formats that have episodes.
+  whose file is broken no longer stops a page. Embedded pages without a title get one. The page with the feeds names only formats that have episodes.
   No migration.
 * ``switch-to-git-sources`` takes the Git sources from the committed ``pyproject.toml``. It had pins of its own
   that were too old for this site.

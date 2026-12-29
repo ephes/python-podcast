@@ -68,13 +68,13 @@ override-dependencies = ["docutils>=0.23.1,<0.24"]
 
 [tool.uv.sources]
 # Vue theme redesign, pinned to a commit (not on PyPI).
-cast-vue = { git = "https://github.com/ephes/cast-vue", rev = "d2aab0466467df4660313cf90d79840aaa4daac0" }
+cast-vue = { git = "https://github.com/ephes/cast-vue", rev = "c86229c59da9751ccd42a2ffd7aa85c2ec00c58e" }
 # React theme, pinned to a commit (not on PyPI).
 cast-react = { git = "https://github.com/ephes/cast-react", rev = "b5e692eeaff2ae21910f3939b866ba9cad47e549" }
 # Web Components theme, pinned to a commit (not on PyPI).
-cast-webcomponents = { git = "https://github.com/ephes/cast-webcomponents", rev = "3fbc24d9ca72edc312bdd9f581abd9ab321a8af8" }
+cast-webcomponents = { git = "https://github.com/ephes/cast-webcomponents", rev = "39f02a0665fcb0be7168a811ae73fc008e43dac9" }
 # Svelte theme, pinned to a commit (not on PyPI).
-cast-svelte = { git = "https://github.com/ephes/cast-svelte", rev = "cc65fe19096ea09450170a9e8283dcc6a537a32f" }
+cast-svelte = { git = "https://github.com/ephes/cast-svelte", rev = "d2b337a32aca3a60cb3c2a1488a83c43b5ac3f5c" }
 # Git sources for deploys (rsync sends the working tree, so the deployed
 # pyproject must resolve server-side). Production and staging both use the
 # persistent player from cast-bootstrap5 main.
