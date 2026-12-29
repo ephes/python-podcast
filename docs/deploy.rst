@@ -293,6 +293,22 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-29 players after a broken connection, pp theme on phones, readable code
+------------------------------------------------------------------------------
+
+``ac2f401`` takes django-cast ``6546bb1e``, cast-bootstrap5 ``b5713dd0``, cast-react ``68872abf``, cast-vue ``6b7a0947`` and
+cast-webcomponents ``9b8879d5``, and keeps episodes in the pp theme within a phone's screen (``63f9c0a``). No migration.
+
+Deployed ``ac2f401`` on 2026-12-29 to staging (10:48) and then production (10:52) with ``just deploy-one python_podcast
+<host>``, production after a fresh database backup (Echoport run 9662).
+Verified on both hosts: the ten feeds have the same 69 GUIDs and files as before; list, episode, transcript, page 2, search
+and an episode with comments in all themes at 390 and 1280 px in Chromium and WebKit, without script errors or sideways
+scrolling, now also in the pp theme; an episode plays in every theme (206); "antworten" works after a link within the
+site; every list has a page title; the static files are those of the packages; no errors in the journal; ``just smoke``
+passes. No request failed while the site was deployed.
+Rollback: deploy ``8346b47`` with ``collectstatic --clear``; no database step.
+
+
 2026-12-29 players, comments after navigation and long words
 ------------------------------------------------------------
 
