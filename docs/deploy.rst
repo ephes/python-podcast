@@ -293,6 +293,17 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-29 card pictures and dependencies
+-----------------------------------------
+
+Deployed ``d4576cd`` on 2026-12-29 to staging (07:25) and then production (07:27) with ``just deploy-one python_podcast
+<host>``. The list of episodes stays up when the small picture of a play card cannot be made
+(``docs/enhanced_navigation.rst``), and dependencies are updated. No migration.
+Verified on both hosts: the list in all themes, the feed, the imprint and the privacy page have the same size as before, the
+cards still show their small pictures, the new packages are installed, web and worker are active with ``NRestarts=0``, no
+errors in the journal, and ``just smoke`` passes. The storage error was tested locally only.
+Rollback: deploy ``c1eb8d8`` the same way; no database step.
+
 2026-12-29 unused backup storage alias and styleguide settings
 --------------------------------------------------------------
 
