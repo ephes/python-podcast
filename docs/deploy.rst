@@ -293,6 +293,16 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-29 unused backup storage alias and styleguide settings
+--------------------------------------------------------------
+
+Deployed ``c1eb8d8`` on 2026-12-29 at 07:15 to production with ``just deploy-one python_podcast production``, after
+staging. It relocks django-cast from ``4344b18b`` to ``6efc7edb``, which has no ``media_backup`` and ``media_restore``
+commands and no remote media in the styleguide, and removes the storage alias ``backup``.
+Verified on both hosts: the alias, the commands and the settings are gone, ``media_stale`` and ``media_replace`` are still
+there, no open migration, ``just smoke`` passes, 20 pages and the feed have the same size as before, no errors in the journal.
+Rollback: deploy ``0897730`` the same way; no database step.
+
 2026-12-29 storage errors, cache of the Vite files, old documents, django-indieweb 849e57c
 ------------------------------------------------------------------------------------------
 
