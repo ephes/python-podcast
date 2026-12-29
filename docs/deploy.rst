@@ -293,6 +293,23 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-29 players, comments after navigation and long words
+------------------------------------------------------------
+
+``8346b47`` takes django-cast ``66c36137``, django-indieweb ``66a579d4``, cast-bootstrap5 ``4b813727``, cast-vue ``b47e225b``, cast-react
+``521d4ca5``, cast-svelte ``159f83b8`` and cast-webcomponents ``09bc058e``. It also has the comments, search and theme menu after navigation,
+the show-note links, the German account pages and the error mails of staging (``e1ca7b2`` to ``9165b4e``). No migration.
+
+Deployed ``8346b47`` on 2026-12-29 to staging (10:01) and then production (10:04) with ``just deploy-one python_podcast
+<host>``, production after a fresh database backup (Echoport run 9647).
+Verified on both hosts: the ten feeds have the same 69 GUIDs and files as before; list, episode, transcript, page 2, search
+and an episode with comments in all themes at 390 and 1280 px in Chromium and WebKit, without script errors or sideways
+scrolling (except the comments page in the pp theme at 390 px, as before); an episode plays in every theme (206); "antworten"
+points to its comment after a link within the site; the static files are those of the packages; no errors in the journal;
+``just smoke`` passes. No request failed while the site was deployed.
+Rollback: deploy ``8676e1a`` with ``collectstatic --clear`` (see the entry below); no database step.
+
+
 2026-12-29 gallery images at the post, fixes of django-cast and three themes
 ----------------------------------------------------------------------------
 
