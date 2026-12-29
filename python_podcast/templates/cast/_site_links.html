@@ -1,4 +1,5 @@
-{# About page, imprint and privacy for the footers of the themes: reachable from every page. #}
-<a href="{% url 'about' %}">{% if LANGUAGE_CODE|slice:":2" == "de" %}Über uns{% else %}About{% endif %}</a>
-<a href="{% url 'impressum' %}">Impressum</a>
-<a href="{% url 'dsgvo' %}">Datenschutz</a>
+{# About page, imprint and privacy for the footers of the themes: reachable from every page. A preview (?theme=…) stays one. #}
+{% firstof request.GET.theme request.GET.template_base_dir as preview %}
+<a href="{% url 'about' %}{% if preview %}?theme={{ preview|urlencode }}{% endif %}">{% if LANGUAGE_CODE|slice:":2" == "de" %}Über uns{% else %}About{% endif %}</a>
+<a href="{% url 'impressum' %}{% if preview %}?theme={{ preview|urlencode }}{% endif %}">Impressum</a>
+<a href="{% url 'dsgvo' %}{% if preview %}?theme={{ preview|urlencode }}{% endif %}">Datenschutz</a>

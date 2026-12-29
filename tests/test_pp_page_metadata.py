@@ -491,6 +491,23 @@ def test_about_page_has_a_description_in_the_app_themes(client, site_root, theme
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("theme", [*THEMES, "vue", "react", "svelte", "webcomponents"])
+@pytest.mark.parametrize("path", ["/impressum/", "/datenschutzerklaerung/"])
+def test_legal_pages_have_a_description_and_skip_no_heading_level(client, site_root, theme, path, monkeypatch):
+    # The test settings know no bundle of the Vue theme.
+    for name in ("generate_vite_asset", "generate_vite_asset_url", "generate_vite_ws_client"):
+        monkeypatch.setattr(DjangoViteAssetLoader, name, lambda *args, **kwargs: "")
+
+    soup, _content = parse(client.get(path, {"theme": theme}))
+
+    descriptions = [tag["content"] for tag in soup.head.select('meta[name="description"]')]
+    assert len(descriptions) == 1 and descriptions[0]
+    levels = [int(tag.name[1]) for tag in soup.main.select("h1, h2, h3, h4, h5, h6")]
+    assert levels[0] == 1 and levels.count(1) == 1
+    assert all(level <= before + 1 for before, level in zip(levels, levels[1:]))
+
+
+@pytest.mark.django_db
 def test_pp_filter_form_keeps_date_and_ordering_for_the_next_submit(client, site_root):
     show, owner = add_show(site_root)
     show.add_child(instance=Episode(title="Folge", slug="folge", owner=owner))

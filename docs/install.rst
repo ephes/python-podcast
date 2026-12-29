@@ -215,9 +215,12 @@ uses only fake SSH/SFTP/process boundaries and synthetic gzip data.
 Work on local package checkouts
 -------------------------------
 
-``django-cast``, ``cast-bootstrap5``, ``cast-vue`` (pinned to the redesign
-commit ``f71c75d``), ``cast-react`` (pinned to a redesign commit) and
-``django-indieweb`` are installed from Git by default. Two commands rewrite
+``django-cast``, ``cast-bootstrap5``, ``cast-vue``, ``cast-react``,
+``cast-webcomponents``, ``cast-svelte`` and ``django-indieweb`` are installed
+from Git by default. The four themes ``cast-vue``, ``cast-react``,
+``cast-webcomponents`` and ``cast-svelte`` are pinned to commits; the pins stand
+only in ``pyproject.toml``, and the way back to the Git sources reads them from
+its committed version. Two commands rewrite
 their entries in ``[tool.uv.sources]`` of ``pyproject.toml`` and then run
 ``uv sync``:
 

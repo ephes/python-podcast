@@ -14,9 +14,10 @@ import typer
 
 import commands
 
+# What the committed pyproject.toml says in these tests.
 GIT_SOURCES = {
-    "cast-vue": {"git": "https://github.com/ephes/cast-vue", "rev": "f71c75d56cb46be6b9c442f66097bb98de9dd49f"},
-    "cast-react": {"git": "https://github.com/ephes/cast-react", "tag": "v0.0.3"},
+    "cast-vue": {"git": "https://github.com/ephes/cast-vue", "rev": "abc"},
+    "cast-react": {"git": "https://github.com/ephes/cast-react", "tag": "v1"},
     "cast-webcomponents": {"git": "https://github.com/ephes/cast-webcomponents"},
     "cast-svelte": {"git": "https://github.com/ephes/cast-svelte"},
     "cast-bootstrap5": {"git": "https://github.com/ephes/cast-bootstrap5"},
@@ -75,6 +76,9 @@ def project(monkeypatch, tmp_path):
     for name in DEV_PACKAGES:
         (tmp_path / name).mkdir()
     monkeypatch.setattr(commands, "get_project_root", lambda: root)
+    monkeypatch.setattr(
+        commands, "_committed_git_sources", lambda root, packages: {n: GIT_SOURCES[n] for n in packages}
+    )
     return root
 
 
@@ -272,6 +276,7 @@ def test_dev_switch_without_local_checkouts_changes_nothing(monkeypatch, tmp_pat
 
 def test_source_switch_serializes_read_publication_and_sync(project, tmp_path):
     """Two real processes must not publish while the other's sync is running."""
+    import json
     import os
     import sys
     import time
@@ -286,6 +291,8 @@ import time
 from pathlib import Path
 import commands
 root, signals, mode = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+git_sources = json.loads(sys.argv[4])
+commands._committed_git_sources = lambda root, packages: git_sources
 commands.get_project_root = lambda: root
 update = commands._update_uv_sources
 
@@ -328,7 +335,7 @@ getattr(commands, 'switch_to_dev_environment' if mode == 'dev' else 'switch_to_g
     try:
         for mode in ("dev", "git"):
             child = subprocess.Popen(
-                [sys.executable, "-c", driver, str(project), str(signals), mode],
+                [sys.executable, "-c", driver, str(project), str(signals), mode, json.dumps(GIT_SOURCES)],
                 cwd=os.path.dirname(commands.__file__),
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
@@ -350,8 +357,6 @@ getattr(commands, 'switch_to_dev_environment' if mode == 'dev' else 'switch_to_g
         for child in children:
             stdout, stderr = child.communicate(timeout=10)
             assert child.returncode == 0, stdout + stderr
-        import json
-
         for mode, expected in (("dev", DEV_SOURCES), ("git", GIT_SOURCES)):
             result = json.loads((signals / (mode + "-result")).read_text())
             assert {key: result[key] for key in expected} == expected
@@ -383,3 +388,27 @@ def test_source_switch_lock_refuses_a_symlink(project, tmp_path):
     with pytest.raises(OSError):
         with commands._source_switch_lock(project):
             pass
+
+
+def test_git_sources_are_those_of_the_committed_pyproject(tmp_path):
+    """The pins stand only in pyproject.toml, so a switch back cannot bring old ones."""
+    committed = '[tool.uv.sources]\ncast-vue = { git = "https://example.invalid/cast-vue", rev = "abc" }\n'
+    (tmp_path / "pyproject.toml").write_text(committed)
+    git = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "core.hooksPath="]
+    for args in (["init", "-q"], ["add", "."], ["commit", "-qm", "Pin"]):
+        subprocess.run([*git, *args], cwd=tmp_path, check=True)
+    (tmp_path / "pyproject.toml").write_text('[tool.uv.sources]\ncast-vue = { path = "../cast-vue" }\n')
+
+    assert commands._committed_git_sources(tmp_path, ("cast-vue",)) == {
+        "cast-vue": {"git": "https://example.invalid/cast-vue", "rev": "abc"}
+    }
+    with pytest.raises(commands.SourceSwitchError):
+        commands._committed_git_sources(tmp_path, ("cast-vue", "cast-react"))
+
+
+def test_every_switched_package_has_a_git_source_in_this_repository():
+    root = commands.get_project_root()
+    sources = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["uv"]["sources"]
+    assert {name for name in DEV_PACKAGES if "git" not in sources.get(name, {})} == set()
+    for theme in ("cast-vue", "cast-react", "cast-webcomponents", "cast-svelte"):
+        assert len(sources[theme]["rev"]) == 40, theme

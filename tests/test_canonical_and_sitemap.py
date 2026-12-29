@@ -36,6 +36,7 @@ def site_root(db, settings, monkeypatch):
 
 
 THEMES = pytest.mark.parametrize("theme", ["pp", "bootstrap5"])
+THEMES_WITH_OWN_CANONICALS = pytest.mark.parametrize("theme", ["pp", "bootstrap5", "webcomponents"])
 
 
 @pytest.fixture
@@ -93,7 +94,7 @@ def test_episode_has_one_canonical(client, show):
         ({"page": "2", "gclid": "x", "utm_medium": "mail"}, "http://testserver/show/?page=2"),
     ],
 )
-@THEMES
+@THEMES_WITH_OWN_CANONICALS
 def test_list_follow_up_pages_are_their_own_canonical(client, show, query, expected):
     for num in range(12):  # three pages of five posts
         post = show.add_child(instance=Post(title=f"Beitrag {num}", slug=f"beitrag-{num}", owner=show.owner))
@@ -137,7 +138,7 @@ def test_episode_transcript_announces_the_podcast_feed_first(client, theme, epis
     assert alternates[0] == "http://testserver/show/feed/podcast/mp3/rss.xml"
 
 
-@THEMES
+@THEMES_WITH_OWN_CANONICALS
 def test_transcript_canonical_names_the_site_host_on_alias_domains(client, settings, theme, episode_with_transcript):
     settings.ALLOWED_HOSTS = ["testserver", "alias.example"]
 
@@ -147,7 +148,7 @@ def test_transcript_canonical_names_the_site_host_on_alias_domains(client, setti
     assert canonicals(client.get("/show/folge/", HTTP_HOST="alias.example")) == ["http://testserver/show/folge/"]
 
 
-@THEMES
+@THEMES_WITH_OWN_CANONICALS
 def test_transcript_without_episode_stays_out_of_the_index(client, theme, episode_with_transcript):
     _, transcript = episode_with_transcript
 
@@ -199,7 +200,7 @@ def test_sitemap_lists_only_indexable_live_pages(client, site_root, show):
     }
 
 
-@pytest.mark.parametrize("theme", ["bootstrap5"])
+@pytest.mark.parametrize("theme", ["bootstrap5", "webcomponents"])
 def test_subscribe_page_has_one_canonical_on_the_site_host(client, settings, show):
     # pp has no subscribe page of its own; django-cast renders it in plain.
     settings.ALLOWED_HOSTS = ["testserver", "alias.example"]

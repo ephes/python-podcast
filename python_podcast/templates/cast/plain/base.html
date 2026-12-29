@@ -1,0 +1,9 @@
+{% extends "cast/plain/base.html" %}
+
+{# About page, imprint and privacy at the end of the page, outside #paging-area. #}
+{% block javascript %}
+  <footer>
+    <nav aria-label="Footer">{% include "cast/_site_links.html" %}</nav>
+  </footer>
+  {{ block.super }}
+{% endblock javascript %}

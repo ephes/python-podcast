@@ -8,10 +8,15 @@ Unreleased
   this site instead of CloudFront (``/page-pictures/``), in the React, Vue, Svelte and Web Components themes. One
   poster was a photo of 3 MB. Videos have their size in the page, so that the text no longer moves. Relocks
   django-cast on develop for ``cast.page_pictures``. No migration and no change of the default theme.
-* The React theme gives headings, picture links and embedded frames in old posts proper levels and names for
-  screen readers.
+* ``switch-to-git-sources`` takes the Git sources from the committed ``pyproject.toml``. It had pins of its own
+  that were too old for this site.
 * The imprint has a description, headings without a skipped level, and names the address of the
   dispute platform without ``https://``.
+* The links to the about page, imprint and privacy keep the theme of a preview (``?theme=vue``), so an episode
+  plays on there too.
+* The ``plain`` theme links the about page, the imprint and the privacy page on every page.
+* The React theme gives headings, picture links and embedded frames in old posts proper levels and names for
+  screen readers.
 
 * Imprint, privacy and the about page are linked in the footer of every page in the Vue, React and Svelte
   themes too. Their redesigns had left no way there.

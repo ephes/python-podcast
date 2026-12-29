@@ -682,6 +682,24 @@ def _update_uv_sources(pyproject_path, sources):
     _write_text_atomically(pyproject_path, updated_text)
 
 
+def _committed_git_sources(project_root, packages):
+    """The Git sources of the packages in the committed ``pyproject.toml``: their pins stand only there."""
+    args = ["git", "show", "HEAD:./pyproject.toml"]
+    try:
+        shown = subprocess.run(args, cwd=project_root, capture_output=True, text=True, check=True).stdout
+        sources = tomllib.loads(shown)["tool"]["uv"]["sources"]
+        missing = [name for name in packages if "git" not in sources.get(name, {})]
+    except (OSError, subprocess.CalledProcessError, tomllib.TOMLDecodeError, KeyError) as error:
+        raise SourceSwitchError(
+            f"no sources in the committed pyproject.toml ({error}); pyproject.toml was left unchanged."
+        ) from error
+    if missing:
+        raise SourceSwitchError(
+            f"no committed Git source for {', '.join(missing)}; pyproject.toml was left unchanged."
+        )
+    return {name: sources[name] for name in packages}
+
+
 def _sync_environment(args, pyproject_path):
     """Run ``uv sync`` and fail when it fails; ``pyproject.toml`` is not rolled back."""
     try:
@@ -770,29 +788,28 @@ def switch_to_git_sources():
     """
     Switch back to git sources from local development mode.
 
-    Restores original git sources in pyproject.toml.
+    Restores the git sources of the committed pyproject.toml, with their pins.
     """
     project_root = get_project_root()
     pyproject_path = project_root / "pyproject.toml"
 
-    # Define default git sources
-    default_sources = {
-        "cast-vue": {"git": "https://github.com/ephes/cast-vue", "rev": "f71c75d56cb46be6b9c442f66097bb98de9dd49f"},
-        "cast-react": {"git": "https://github.com/ephes/cast-react", "tag": "v0.0.3"},
-        "cast-webcomponents": {"git": "https://github.com/ephes/cast-webcomponents"},
-        "cast-svelte": {"git": "https://github.com/ephes/cast-svelte"},
-        "cast-bootstrap5": {"git": "https://github.com/ephes/cast-bootstrap5"},
-        "django-cast": {"git": "https://github.com/ephes/django-cast", "branch": "develop"},
-        "django-indieweb": {"git": "https://github.com/ephes/django-indieweb", "branch": "develop"},
-    }
+    packages = (
+        "cast-vue",
+        "cast-react",
+        "cast-webcomponents",
+        "cast-svelte",
+        "cast-bootstrap5",
+        "django-cast",
+        "django-indieweb",
+    )
 
     print("Restoring git sources in pyproject.toml...")
-    for package_name, git_source in default_sources.items():
-        print(f"✓ {package_name} -> {git_source}")
-
     try:
         with _source_switch_lock(project_root):
-            _update_uv_sources(pyproject_path, default_sources)
+            sources = _committed_git_sources(project_root, packages)
+            _update_uv_sources(pyproject_path, sources)
+            for package_name, git_source in sources.items():
+                print(f"✓ {package_name} -> {git_source}")
             print("\nRunning uv sync to apply changes...")
             _sync_environment(["uv", "sync", "--reinstall"], pyproject_path)
             print("\nSwitched back to git sources!")

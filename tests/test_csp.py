@@ -117,6 +117,18 @@ def test_public_pages_have_no_inline_script_the_policy_reports(client, show, set
 
 
 def test_subscribe_button_gets_its_data_as_json(client, show, settings):
+    from datetime import timedelta
+
+    from cast.models import Audio, Episode
+    from wagtail.models import Collection
+
+    # The page names only feeds that list an episode.
+    collection = Collection.get_first_root_node() or Collection.add_root(name="Root")
+    audio = Audio(user=show.owner, collection=collection, title="Audio", duration=timedelta(seconds=60))
+    audio.mp3.name = "cast_audio/folge.mp3"
+    audio.m4a.name = "cast_audio/folge.m4a"
+    audio.save(duration=False, cache_file_sizes=False)
+    show.add_child(instance=Episode(title="Folge", slug="folge", owner=show.owner, podcast_audio=audio))
     settings.CAST_FOLLOW_LINKS = {"apple_podcasts": "https://podcasts.example/show"}
     show.title = 'Show </script> "eins"'
     show.template_base_dir = "bootstrap5"
@@ -128,7 +140,7 @@ def test_subscribe_button_gets_its_data_as_json(client, show, settings):
 
     assert data["title"] == 'Show </script> "eins"'
     assert data["description"] == "Über Python"
-    assert {feed["format"] for feed in data["feeds"]} == {"mp3", "aac", "ogg", "opus"}
+    assert {feed["format"] for feed in data["feeds"]} == {"mp3", "aac"}
     assert data["feeds"][0]["url"].startswith("http://testserver/show/feed/podcast/")
     assert data["feeds"][0]["directory-url-itunes"] == "https://podcasts.example/show"
     scripts = [script["src"] for script in page.find_all("script", src=re.compile("subscribe"))]

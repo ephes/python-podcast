@@ -11,14 +11,16 @@
 {% block nav_links %}
   {# The show itself, not "home": its redirect loads the page anew and ends the playing episode. #}
   {% url 'about' as about_url %}
-  <li><a href="/show/"{% if request.path == "/show/" %} aria-current="page"{% endif %}>Python Podcast</a></li>
-  <li><a href="{{ about_url }}"{% if request.path == about_url %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE|slice:":2" == "de" %}Über uns{% else %}About{% endif %}</a></li>
+  {% firstof request.GET.theme request.GET.template_base_dir as preview %}
+  <li><a href="/show/{% if preview %}?theme={{ preview|urlencode }}{% endif %}"{% if request.path == "/show/" %} aria-current="page"{% endif %}>Python Podcast</a></li>
+  <li><a href="{{ about_url }}{% if preview %}?theme={{ preview|urlencode }}{% endif %}"{% if request.path == about_url %} aria-current="page"{% endif %}>{% if LANGUAGE_CODE|slice:":2" == "de" %}Über uns{% else %}About{% endif %}</a></li>
   {% if request.user.is_authenticated %}<li><a href="{% url 'account_logout' %}">{% translate "Sign Out" %}</a></li>{% endif %}
 {% endblock nav_links %}
 
 {% block footer_links %}
   <nav aria-label="Footer">
-    <a href="{% url 'impressum' %}">Impressum</a>
-    <a href="{% url 'dsgvo' %}">Datenschutz</a>
+    {% firstof request.GET.theme request.GET.template_base_dir as preview %}
+    <a href="{% url 'impressum' %}{% if preview %}?theme={{ preview|urlencode }}{% endif %}">Impressum</a>
+    <a href="{% url 'dsgvo' %}{% if preview %}?theme={{ preview|urlencode }}{% endif %}">Datenschutz</a>
   </nav>
 {% endblock footer_links %}
