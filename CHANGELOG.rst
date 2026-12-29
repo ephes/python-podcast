@@ -4,6 +4,9 @@ Changelog
 Unreleased
 ----------
 
+* The images of a post's galleries are kept at the post (``Post.gallery_images``) instead of in a table of their own.
+  Pages look the same. Relocks django-cast on develop with migration ``cast.0106``, which copies the images. To go back,
+  run ``manage.py migrate cast 0105`` with the new code first.
 * The list of episodes no longer fails when the media storage does not answer while the small picture of a play card is
   still missing. The card then shows the picture of the player.
 * Updated dependencies. No migration.
