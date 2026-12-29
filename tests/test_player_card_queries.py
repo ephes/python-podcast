@@ -12,6 +12,7 @@ from cast.models.repository import PostQuerySnapshot
 from cast.models.repository.contexts import as_list_item
 from django.contrib.contenttypes.models import ContentType
 from django.core.cache import caches
+from django.db.models import prefetch_related_objects
 from django.template import Context, RequestContext, Template
 from django.test import RequestFactory, override_settings
 from wagtail.coreutils import get_supported_content_language_variant
@@ -55,12 +56,10 @@ def card_rows(db):
     collection = Collection.get_first_root_node() or Collection.add_root(name="Root")
     audio = Audio(user=user, collection=collection, title="Shared synthetic audio", duration=timedelta(seconds=60))
     audio.save(duration=False, cache_file_sizes=False)
-    transcript = Transcript(audio=audio, podlove="synthetic.json")
     # Preload audio metadata to isolate the post/cover read budget. No payload
     # builder, page lookup, image or rendition method is mocked.
-    loaded_audio = SimpleNamespace(
-        pk=audio.pk, title=audio.title, subtitle="", duration=audio.duration, chapters=[], transcript=transcript
-    )
+    Transcript(audio=audio, podlove="synthetic.json")  # stays on audio.transcript
+    prefetch_related_objects([audio], "chaptermarks")
     episodes = []
     for num in range(20):
         episodes.append(
@@ -75,7 +74,7 @@ def card_rows(db):
                 )
             )
         )
-    return blog, loaded_audio, episodes
+    return blog, audio, episodes
 
 
 def _listed(blog, episodes):
