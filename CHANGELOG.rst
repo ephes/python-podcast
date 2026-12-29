@@ -4,6 +4,9 @@ Changelog
 Unreleased
 ----------
 
+* Pictures whose size is listed in the database without a file are made again in the background. A transcript that was
+  made elsewhere is stored only for the recording it was made from. Fixes of the page "Post photos", which stays off
+  (``CAST_POST_PHOTOS``). Relocks django-cast to ``c015611e``. Migration ``cast.0112`` adds an empty column.
 * Takes the latest fixes of django-cast: an image size that is listed in the database without a file no longer leads to
   an error 500. The page "Post photos" of the CMS stays off (``CAST_POST_PHOTOS``). Relocks django-cast to
   ``c8c78b98``. Migration ``cast.0111`` adds an empty table.

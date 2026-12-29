@@ -923,7 +923,7 @@ wheels = [
 [[package]]
 name = "django-cast"
 version = "0.2.71"
-source = { git = "https://github.com/ephes/django-cast?branch=develop#c8c78b98d606952739932eb31bdc970c882d4dd5" }
+source = { git = "https://github.com/ephes/django-cast?branch=develop#c015611e91d71c2626626b82c493fb321323dd9c" }
 dependencies = [
     { name = "crispy-bootstrap4" },
     { name = "django" },
