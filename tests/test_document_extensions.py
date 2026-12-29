@@ -7,6 +7,7 @@ page there (HTML, SVG, XML, JavaScript) must not be uploadable.
 
 import pytest
 from django.conf import settings
+from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
@@ -141,3 +142,84 @@ def test_every_allowed_extension_has_a_fixed_content_type():
     assert set(settings.WAGTAILDOCS_EXTENSIONS) - set(UPLOAD_CONTENT_TYPES) == {"key"}
     active = {"text/html", "application/xhtml+xml", "image/svg+xml", "text/xml", "application/xml", "text/javascript"}
     assert not active & set(UPLOAD_CONTENT_TYPES.values())
+
+
+@pytest.fixture
+def legacy_document(root_collection):
+    # Stored before the allowlist: save() does not run the extension check.
+    return get_document_model().objects.create(
+        title="Old scan", collection=root_collection, file=SimpleUploadedFile("scan.tiff", b"II*\x00")
+    )
+
+
+@pytest.mark.django_db
+def test_existing_document_with_another_extension_keeps_title_edits(admin_client, legacy_document):
+    response = admin_client.post(
+        reverse("wagtaildocs:edit", args=[legacy_document.pk]),
+        {"title": "Renamed scan", "collection": legacy_document.collection_id, "tags": ""},
+    )
+
+    assert response.status_code == 302
+    legacy_document.refresh_from_db()
+    assert legacy_document.title == "Renamed scan"
+    assert legacy_document.file.name.endswith(".tiff")
+
+
+@pytest.mark.django_db
+def test_existing_document_cannot_be_replaced_by_an_html_file(admin_client, legacy_document):
+    response = admin_client.post(
+        reverse("wagtaildocs:edit", args=[legacy_document.pk]),
+        {
+            "title": "Old scan",
+            "collection": legacy_document.collection_id,
+            "tags": "",
+            "file": SimpleUploadedFile("evil.html", b"<script>alert(1)</script>", "text/html"),
+        },
+    )
+
+    assert response.status_code == 200
+    assert "file" in response.context["form"].errors
+    legacy_document.refresh_from_db()
+    assert legacy_document.file.name.endswith(".tiff")
+
+
+@pytest.mark.django_db
+def test_bulk_upload_does_not_complete_a_file_staged_with_another_extension(admin_client, admin_user, root_collection):
+    # Staged before the allowlist (or before an extension left it).
+    staged = UploadedFile.objects.create(
+        for_content_type=ContentType.objects.get_for_model(get_document_model()),
+        uploaded_by_user=admin_user,
+        file=SimpleUploadedFile("evil.html", b"<script>alert(1)</script>", "text/html"),
+    )
+
+    prefix = f"uploaded-document-{staged.pk}"
+    response = admin_client.post(
+        reverse("wagtaildocs:create_multiple_from_uploaded_document", args=[staged.pk]),
+        {f"{prefix}-title": "Evil", f"{prefix}-collection": root_collection.pk, f"{prefix}-tags": ""},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["success"] is False
+    assert "html" in response.json()["form"]
+    assert not get_document_model().objects.exists()
+    assert UploadedFile.objects.filter(pk=staged.pk).exists()
+
+
+@pytest.mark.django_db
+def test_bulk_upload_completes_a_staged_file_reduced_to_its_suffix(admin_client, admin_user, root_collection):
+    # Django's name cleaning stores "🎙.pdf" as ".pdf".
+    staged = UploadedFile.objects.create(
+        for_content_type=ContentType.objects.get_for_model(get_document_model()),
+        uploaded_by_user=admin_user,
+        file=SimpleUploadedFile("🎙.pdf", b"%PDF-1.4", "application/pdf"),
+    )
+    assert staged.file.name.rsplit("/", 1)[-1].startswith(".pdf")
+
+    prefix = f"uploaded-document-{staged.pk}"
+    response = admin_client.post(
+        reverse("wagtaildocs:create_multiple_from_uploaded_document", args=[staged.pk]),
+        {f"{prefix}-title": "Mic", f"{prefix}-collection": root_collection.pk, f"{prefix}-tags": ""},
+    )
+
+    assert response.json()["success"] is True
+    assert get_document_model().objects.get().title == "Mic"

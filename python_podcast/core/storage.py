@@ -31,11 +31,15 @@ UPLOAD_CONTENT_TYPES = {
 FALLBACK_CONTENT_TYPE = "application/octet-stream"
 
 
+def upload_extension(name):
+    """Last suffix of a stored name, lower case; ``.pdf`` counts as ``pdf``."""
+    basename = name.rsplit("/", 1)[-1]
+    return basename.rpartition(".")[2].lower() if "." in basename else ""
+
+
 def upload_content_type(name):
     """Content-Type for a document or staged upload, by its last suffix."""
-    basename = name.rsplit("/", 1)[-1]
-    extension = basename.rpartition(".")[2].lower() if "." in basename else ""
-    return UPLOAD_CONTENT_TYPES.get(extension, FALLBACK_CONTENT_TYPE)
+    return UPLOAD_CONTENT_TYPES.get(upload_extension(name), FALLBACK_CONTENT_TYPE)
 
 
 class CustomS3Boto3Storage(S3Boto3Storage):

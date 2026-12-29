@@ -2712,10 +2712,11 @@ site-level known-speaker setting. Bump the pinned ``django-cast`` commit, run
 Receiving webmentions
 ---------------------
 
-Only two django-indieweb views are routed (pinned at develop ``dc6365a``),
+Only two django-indieweb views are routed,
 both without authentication:
 
-* ``/indieweb/webmention/`` accepts ``POST`` (submit a mention), ``GET`` and
+* ``/indieweb/webmention/`` accepts ``POST`` (submit a mention; the same page as
+  source and target gets ``400``), ``GET`` and
   ``HEAD`` (a plain-text discovery response with the ``Link`` header) and
   ``OPTIONS`` (CORS preflight). Other methods get ``405``.
 * ``/indieweb/webmention/<status_token>/`` accepts ``GET``, ``HEAD`` and

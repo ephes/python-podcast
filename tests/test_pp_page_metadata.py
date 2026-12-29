@@ -444,6 +444,25 @@ def test_show_card_without_cover_falls_back_to_the_description(client, site_root
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("theme", THEMES)
+def test_show_list_survives_an_error_of_the_media_storage(client, site_root, theme, monkeypatch):
+    class StorageError(Exception):
+        """Like botocore's errors, no ``OSError``."""
+
+    def fail(*args, **kwargs):
+        raise StorageError("403")
+
+    cover = Image.objects.create(title="Cover", file=get_test_image_file(filename="cover.png"))
+    add_show(site_root, theme=theme, cover_image=cover)
+    monkeypatch.setattr(Image, "get_rendition", fail)
+
+    meta, json_ld = card(client.get("/show/"))
+
+    assert meta["twitter:card"] == "summary"
+    assert "og:image" not in meta and "image" not in json_ld[0]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("theme", THEMES)
 def test_blog_list_has_a_card_without_podcast_series(client, site_root, theme):
     owner = UserFactory()
     site_root.root_page.add_child(instance=Blog(title="Notizen", slug="notizen", template_base_dir=theme, owner=owner))

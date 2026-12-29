@@ -15,8 +15,11 @@ upload form lists the supported formats.
 
 Wagtail checks the extension case-insensitively and does not look at the file
 content. When the allowlist was introduced (December 2026) production held a
-single document, a ``.zip``, and no staged bulk upload, so every existing
-document stays editable.
+single document, a ``.zip``, and no staged bulk upload.
+A document stored with another extension stays in place and keeps being
+served. Its title, tags and collection stay editable: the document form base
+(below) skips the extension check while a document keeps its stored file. A
+new file for such a document must have an allowed extension.
 
 The stored ``Content-Type``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -37,10 +40,8 @@ image under ``original_images/`` and then deletes it. Other media (audio,
 images, renditions) keep the django-storages default. A name the storage had
 to reduce to a bare suffix and then rename on a collision (e.g. two uploads
 named ``🎙.pdf``) also ends up as ``application/octet-stream``: it downloads
-instead of opening inline, which is safe. Wagtail's extension check sees no
-extension in such a stored name (``.pdf`` or ``.pdf_<random>``), so the
-document's edit form accepts a change only together with a new file; give
-uploads a name with at least one ASCII letter or digit before the suffix.
+instead of opening inline, which is safe. Give uploads a name with at least
+one ASCII letter or digit before the suffix.
 
 Bulk uploads
 ~~~~~~~~~~~~
@@ -50,10 +51,21 @@ change. The bulk upload's edit forms carry no file field, and Django would
 answer the check's error on that missing field with a server error. The
 document form base (``WAGTAILDOCS_DOCUMENT_FORM_BASE``,
 ``python_podcast/core/document_forms.py``) drops that one error in forms
-without a file field: a staged file was checked when it was uploaded (an
-upload with a file error is rejected before it is staged), and an existing
-document's file is not changed there. A file is staged when another field of
-the upload fails, e.g. a submitted title over 255 characters.
+without a file field and in the edit form of an existing document when no new
+file is submitted: a staged file was checked when it was uploaded (an upload
+with a file error is rejected before it is staged), and an existing document's
+file is not changed there. A file is staged when another field of the upload
+fails, e.g. a submitted title over 255 characters.
+
+Wagtail copies a staged file into the document only after the edit form is
+valid, and that form has no file field. The form base therefore looks up the
+staged file of its upload (Wagtail names the form ``uploaded-document-<id>``)
+and checks its last suffix against the current allowlist, by the same rule as
+the ``Content-Type`` table (a name reduced to ``.pdf`` counts as ``pdf``): a
+file staged before the allowlist, or before an extension was removed from it,
+gets a form error and stays staged until it is deleted. A reduced name that
+was also renamed on a collision (``.pdf_<random>``) is rejected the same way;
+upload it again under a name with a letter or digit before the suffix.
 
 Adding a format
 ~~~~~~~~~~~~~~~
@@ -74,3 +86,17 @@ headers of ``SecurityMiddleware`` (``X-Content-Type-Options: nosniff``,
 ``Referrer-Policy``, ``Cross-Origin-Opener-Policy``) and its HTTPS redirect,
 but leave before the CSP middleware and carry no CSP header (see
 :doc:`csp`). ``tests/test_production_middleware.py`` checks the order.
+
+How long browsers keep static files
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Files with a checksum in their name are sent with
+``Cache-Control: max-age=315360000, public, immutable``, all others with 60
+seconds. Two kinds of names carry a checksum: those ``collectstatic`` gives
+every file (``app.0123456789ab.js``) and those Vite gives the files of the
+themes and of the player (``app-D1luG-s1.js``). The second kind matters because
+these scripts and styles load further files by Vite's name. WhiteNoise knows
+only the first kind, so ``WHITENOISE_IMMUTABLE_FILE_TEST`` in
+``config/settings/production.py`` names both; the second applies only in the
+directories of ``DJANGO_VITE``. ``tests/test_production_middleware.py`` compares
+it with the Vite manifests of the installed packages.

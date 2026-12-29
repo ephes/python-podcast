@@ -4,6 +4,13 @@ Changelog
 Unreleased
 ----------
 
+* The list of episodes no longer fails when the media storage does not answer while the picture of its link preview
+  is still missing. The preview then has no picture for a while.
+* Browsers keep the scripts, styles and fonts of the themes and the player that Vite names with a checksum for good
+  instead of 60 seconds (``docs/documents.rst``).
+* A document stored with a file extension that is no longer allowed keeps its title, tags and collection editable. A
+  file that waits in the bulk upload is checked again before it becomes a document.
+* A Webmention from a page to itself is refused. Relocks django-indieweb from ``7d5e999`` to ``849e57c``. No migration.
 * Phones get the cover of a post, the picture its text begins with and the posters of videos small and from
   this site instead of CloudFront (``/page-pictures/``), in the React, Vue, Svelte and Web Components themes. One
   poster was a photo of 3 MB. Videos have their size in the page, so that the text no longer moves. Relocks

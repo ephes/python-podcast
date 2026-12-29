@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import sentry_sdk
@@ -265,6 +266,16 @@ DJANGO_VITE = {
         "manifest_path": ROOT_DIR.path("staticfiles").path("cast").path("vite").path("manifest.json"),
     },
 }
+
+# Files with a checksum in their name may stay in browsers for good: those that
+# collectstatic names (app.0123456789ab.js) and those of Vite (app-D1luG-s1.js),
+# which scripts and styles load by Vite's name. This setting replaces WhiteNoise's
+# own test, which knows the first kind only (docs/documents.rst).
+_VITE_DIRECTORIES = "|".join(re.escape(app["static_url_prefix"]) for app in DJANGO_VITE.values())
+WHITENOISE_IMMUTABLE_FILE_TEST = (
+    r"\.[0-9a-f]{12}\.[^/.]+$"
+    rf"|^{re.escape(STATIC_URL)}(?:{_VITE_DIRECTORIES})[^/]+-[\w-]{{8}}\.(?:css|js|woff2)$"  # noqa F405
+)
 
 # Pages for guests from memory (docs/guest_pages.rst)
 # ------------------------------------------------------------------------------

@@ -69,8 +69,10 @@ Posts and episodes get their og/twitter card and JSON-LD from django-cast
   rounds crop edges (a pixel more is possible). The card names the actual
   size of the rendition. Wagtail creates the
   rendition on the first request after a deploy and stores it. Without a
-  cover (or with a missing cover file) the card has no image and
-  ``twitter:card`` is ``summary`` instead of ``summary_large_image``.
+  cover, or when the rendition cannot be made (a missing or broken file, an
+  error of the media storage), the card has no image and ``twitter:card`` is
+  ``summary`` instead of ``summary_large_image``. A failure is logged as a
+  warning and not tried again for a while.
 
 On a podcast's list, where the card names the show's own address (page 1,
 and filtered lists, which point there), one ``PodcastSeries`` JSON-LD block

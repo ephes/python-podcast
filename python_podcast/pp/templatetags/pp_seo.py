@@ -8,6 +8,7 @@ from typing import Any
 
 from cast.models import Blog
 from cast.models.pages import SOCIAL_COVER_RENDITION_SPEC
+from cast.renditions import get_rendition_or_none
 from cast.site_lookup import get_site_specific_unrestricted_page_or_404
 from django import template
 from django.conf import settings
@@ -15,7 +16,6 @@ from django.http import Http404
 from django.urls import reverse
 from django.utils.html import strip_tags
 from django.utils.safestring import mark_safe
-from wagtail.images.models import SourceImageIOError
 from wagtail.models import Site
 
 register = template.Library()
@@ -173,14 +173,15 @@ def _social_image(blog: Any, request: Any) -> dict[str, Any] | None:
     """The blog cover as the JPEG rendition django-cast uses for episode cards.
 
     The source may be WebP, which not every link preview shows. Wagtail creates
-    the rendition on the first request and stores it.
+    the rendition on the first request and stores it. The list works without
+    the preview, so a broken cover or an error of the media storage counts as
+    no cover.
     """
     cover_image = blog.cover_image
     if cover_image is None:
         return None
-    try:
-        rendition = cover_image.get_rendition(SOCIAL_COVER_RENDITION_SPEC)
-    except SourceImageIOError:
+    rendition = get_rendition_or_none(cover_image, SOCIAL_COVER_RENDITION_SPEC)
+    if rendition is None:
         return None
     return {
         "url": request.build_absolute_uri(rendition.url),
