@@ -293,6 +293,22 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-29 gallery images at the post, fixes of django-cast and three themes
+----------------------------------------------------------------------------
+
+``8676e1a`` relocks django-cast from ``6efc7edb`` to ``50a9fcaf``, cast-svelte to ``3dd8c54a``, cast-webcomponents to
+``7f66d6ae`` and cast-vue to ``5c811161``. Migration ``cast.0106`` adds ``Post.gallery_images`` and fills it from the old
+gallery table (this site has no galleries), ``cast.0107`` adds one empty column.
+
+Deployed ``8676e1a`` on 2026-12-29 at 08:39 to production with ``just deploy-one python_podcast production``, after
+staging and a fresh database backup (Echoport run 9642).
+Verified on both hosts: the same numbers of posts, images and renditions as before, the six feeds with 69 entries each and
+16 pages in all themes are the same as before, web and worker active, no errors in the journal. ``just smoke`` passes on
+production.
+Rollback: with the new code run ``manage.py migrate cast 0105``, then deploy ``d4576cd``. Most pages answer 500 between the
+two steps. ``collectstatic`` must run with ``--clear`` for that deploy: it keeps files that are newer than those of the
+package, so the Vue theme would otherwise look for the scripts of the newer version and answer 500 (seen on staging).
+
 2026-12-29 card pictures and dependencies
 -----------------------------------------
 
