@@ -8,6 +8,9 @@ Unreleased
   this site instead of CloudFront (``/page-pictures/``), in the React, Vue, Svelte and Web Components themes. One
   poster was a photo of 3 MB. Videos have their size in the page, so that the text no longer moves. Relocks
   django-cast on develop for ``cast.page_pictures``. No migration and no change of the default theme.
+* The Bootstrap 5 theme keeps long headings of the feed, newsletter and error pages within a phone's screen, and the
+  arrow keys no longer load pictures while the gallery is closed. Relocks cast-bootstrap5 from ``1348a87`` to
+  ``83fa8d3``. No migration.
 * The four themes and django-cast bring fixes from a review: the filter menus of the React theme work in Safari, the
   slider and the chapters of the Web Components theme do too, the picture view of the Vue theme no longer cuts off
   pictures on a wide screen, and in the Svelte theme a link to a moment works while another episode plays. A cover
