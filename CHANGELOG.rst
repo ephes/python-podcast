@@ -4,6 +4,13 @@ Changelog
 Unreleased
 ----------
 
+* Fixes of django-cast and the themes: the players go on with the next audio format when a file is missing or
+  damaged, and say so when none plays. Very long words and names no longer make pages wider than a phone. An image
+  without renditions and a media storage that does not answer no longer lead to an error 500. A refused comment is
+  explained next to the form. An empty list in the Bootstrap 5 theme says so. Wagtail offers the permissions for
+  audio, video and transcripts per group; nobody gets access by the update. Relocks django-cast to ``66c36137``,
+  django-indieweb to ``66a579d4``, cast-bootstrap5 to ``4b813727``, cast-vue to ``b47e225b``, cast-react to
+  ``521d4ca5``, cast-svelte to ``159f83b8`` and cast-webcomponents to ``09bc058e``. No migration.
 * Error mails of staging go only to the first of the ``ADMINS``; production is unchanged. No migration.
 * Bootstrap 5 theme, after following a link within the site: comments can be answered again and no longer reload the
   page, which stopped the player; the search button appears on lists and only there; copying the link and the gallery
