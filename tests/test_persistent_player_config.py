@@ -8,9 +8,10 @@ override publishes a payload + inert action (not an in-body live player) when on
 import json
 import re
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import pytest
+from django.core.cache import cache
 from django.template import Context, Template
 from django.test import override_settings
 from wagtail.images.models import SourceImageIOError
@@ -76,6 +77,9 @@ def test_vite_player_stylesheet_is_non_render_blocking():
 
 def test_player_payload_uses_small_rendition_for_initial_card():
     class CoverImage:
+        pk = 1
+        file = SimpleNamespace(name="cover.png")
+
         def get_rendition(self, spec):
             assert spec == CARD_POSTER_RENDITION_SPEC
             return SimpleNamespace(url="/media/cover.max-128x128.webp")
@@ -108,14 +112,21 @@ def _post(pk, **kwargs):
 
 
 @pytest.mark.parametrize("use_blog_cover", [False, True])
-@pytest.mark.parametrize("error", [FileNotFoundError, SourceImageIOError])
-def test_player_card_uses_cached_poster_when_original_is_missing(use_blog_cover, error):
+@pytest.mark.parametrize("error", [FileNotFoundError, SourceImageIOError, RuntimeError])
+def test_player_card_uses_stored_poster_when_small_rendition_fails(use_blog_cover, error):
     from django.template.loader import render_to_string
 
+    cache.clear()  # django-cast remembers a failure for a while.
+    attempts = []
+
     class CoverImage:
+        pk = 1
+        file = SimpleNamespace(name="broken.png")
+
         def get_rendition(self, spec):
             assert spec == CARD_POSTER_RENDITION_SPEC
-            raise error("original cover is missing")
+            attempts.append(spec)
+            raise error("no small rendition")
 
     post = _post(11)
     if use_blog_cover:
@@ -129,24 +140,13 @@ def test_player_card_uses_cached_poster_when_original_is_missing(use_blog_cover,
         return_value={"title": "Episode Alpha", "poster": poster},
     ):
         payload = cast_player_payload({"request": request}, SimpleNamespace(pk=7), post)
+        assert cast_player_payload({"request": request}, SimpleNamespace(pk=7), post) == payload
+    assert len(attempts) == 1
     html = render_to_string("cast/_persistent_play_action.html", {"payload": payload})
 
     assert payload["poster"] == payload["card_poster"] == poster
     assert f'src="{poster}"' in html
     assert json.loads(re.search(r"<script[^>]*>(.*?)</script>", html).group(1))["poster"] == poster
-
-
-def test_player_card_does_not_hide_unexpected_rendition_errors():
-    post = _post(11)
-    post.cover_image = SimpleNamespace(get_rendition=Mock(side_effect=RuntimeError("unexpected")))
-    with (
-        patch(
-            "python_podcast.pp.templatetags.pp_persistent_player.build_player_payload",
-            return_value={"poster": "https://media.example/cover.webp"},
-        ),
-        pytest.raises(RuntimeError, match="unexpected"),
-    ):
-        cast_player_payload({}, SimpleNamespace(pk=7), post)
 
 
 def _fake_payload(audio, post=None, request=None):

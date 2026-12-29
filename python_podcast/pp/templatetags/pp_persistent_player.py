@@ -16,6 +16,7 @@ from typing import Any
 from cast.models import Blog, Episode
 from cast.models.pages import PODLOVE_POSTER_RENDITION_SPEC
 from cast.player import build_player_payload
+from cast.renditions import get_rendition_or_none
 from django import template
 from django.conf import settings
 from django.db.models import Prefetch, prefetch_related_objects
@@ -23,7 +24,6 @@ from django.utils.html import json_script
 from django.utils.safestring import mark_safe
 from django_vite.core.asset_loader import DjangoViteAssetLoader
 from wagtail.images import get_image_model
-from wagtail.images.models import SourceImageIOError
 from wagtail.models import Page
 
 register = template.Library()
@@ -92,12 +92,11 @@ def _card_poster_url(post: Any, request: Any, fallback: str) -> str:
     if cover_image is None:
         return fallback
 
-    try:
-        poster_url = cover_image.get_rendition(CARD_POSTER_RENDITION_SPEC).url
-    except (FileNotFoundError, SourceImageIOError):
-        # A cached player poster can outlive the original needed for this
-        # optional smaller rendition.
+    rendition = get_rendition_or_none(cover_image, CARD_POSTER_RENDITION_SPEC)
+    if rendition is None:
+        # The stored player poster needs neither the original nor the storage.
         return fallback
+    poster_url = rendition.url
     if request is not None and hasattr(request, "build_absolute_uri"):
         poster_url = request.build_absolute_uri(poster_url)
     return poster_url

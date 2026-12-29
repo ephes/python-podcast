@@ -256,11 +256,11 @@ blog data. On overviews, the existing renditions for both sizes are loaded
 together. The blog of the page supplies the fallback artwork of its episodes.
 The player payload retains its 512 px poster. Compact cards request a separate
 128 px WebP rendition.
-If its original file is unavailable (``FileNotFoundError`` or Wagtail's
-``SourceImageIOError``), the card uses the player poster already present in the
-payload, which may be a cached rendition. This keeps the card renderable when
-only the smaller rendition cannot be generated. Other errors still propagate;
-this fallback does not repair or delete media files.
+If it cannot be made, because the original is missing or broken or the media
+storage does not answer, the card uses the player poster already present in the
+payload, which may be a stored rendition. django-cast's ``get_rendition_or_none``
+logs the error and tries again after ten minutes. This fallback does not repair
+or delete media files.
 
 Tests
 -----

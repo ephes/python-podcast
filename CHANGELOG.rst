@@ -4,6 +4,8 @@ Changelog
 Unreleased
 ----------
 
+* The list of episodes no longer fails when the media storage does not answer while the small picture of a play card is
+  still missing. The card then shows the picture of the player.
 * Remove the storage alias ``backup`` (``backups/media``). Only django-cast's commands ``media_backup``
   and ``media_restore`` copied files there, and django-cast removed them; the media files are backed up
   every night with rclone. Needs a django-cast without these commands, because older versions of

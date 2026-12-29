@@ -1,10 +1,19 @@
 import json
+from datetime import timedelta
 from urllib.parse import urlsplit
 
 import pytest
 from allauth.core.ratelimit import respond_429
 from bs4 import BeautifulSoup
-from cast.models import Blog, Episode, Podcast, Post, TemplateBaseDirectory
+from cast.models import (
+    Audio,
+    Blog,
+    Episode,
+    Podcast,
+    Post,
+    TemplateBaseDirectory,
+)
+from cast.models.pages import PODLOVE_POSTER_RENDITION_SPEC
 from django.template.loader import render_to_string
 from django.test import RequestFactory
 from django_vite.core.asset_loader import DjangoViteAssetLoader
@@ -459,6 +468,43 @@ def test_show_list_survives_an_error_of_the_media_storage(client, site_root, the
 
     assert meta["twitter:card"] == "summary"
     assert "og:image" not in meta and "image" not in json_ld[0]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("theme", THEMES)
+def test_show_list_survives_a_storage_error_of_a_card_picture(client, site_root, theme, settings, monkeypatch):
+    class StorageError(Exception):
+        """Like botocore's errors, no ``OSError``."""
+
+    def fail(*args, **kwargs):
+        raise StorageError("403")
+
+    settings.PYTHON_PODCAST_PERSISTENT_AUDIO_PLAYER = True
+    settings.CAST_AUDIO_PLAYER = "custom"
+    show, owner = add_show(site_root, theme=theme)
+    cover = Image.objects.create(title="Cover", file=get_test_image_file(filename="cover.png"))
+    poster = cover.get_rendition(PODLOVE_POSTER_RENDITION_SPEC)
+    audio = Audio(user=owner, title="Testfolge", duration=timedelta(seconds=60))
+    audio.save(duration=False, cache_file_sizes=False)
+    show.add_child(
+        instance=Episode(
+            title="Testfolge",
+            slug="testfolge",
+            owner=owner,
+            podcast_audio=audio,
+            cover_image=cover,
+            body=[("overview", [("audio", audio.pk)])],
+        )
+    )
+    # The poster of the player is stored, the small picture of the card is not.
+    monkeypatch.setattr(cover.file.storage.__class__, "_open", fail)
+
+    for _view in range(2):
+        response = client.get("/show/")
+
+        assert response.status_code == 200
+        soup, _content = parse(response)
+        assert [img["src"] for img in soup.select("img.cast-play-card__poster")] == [f"http://testserver{poster.url}"]
 
 
 @pytest.mark.django_db
