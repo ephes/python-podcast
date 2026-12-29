@@ -189,6 +189,16 @@
   }
 }
 
+/* The theme breaks long headings on phones only directly inside <main>. The
+   headings of the account pages sit in a grid column. */
+@media (max-width: 575.98px) {
+  .account-page > h1 {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 8;
+  }
+}
+
 /* Structured show-note accents live in this already-required stylesheet so
    enhanced navigation can render them without another render-blocking request. */
 .show-note-icon {

@@ -112,3 +112,19 @@ def test_existing_social_account_can_log_in_while_signup_closed(client, settings
     assert client.session["_auth_user_id"] == str(user.pk)
     assert get_user_model().objects.count() == 1
     assert SocialAccount.objects.count() == 1
+
+
+@pytest.mark.parametrize("opened", [True, False])
+def test_login_page_offers_an_account_only_while_signup_is_open(client, settings, opened):
+    settings.ACCOUNT_ALLOW_REGISTRATION = opened
+    html = client.get(reverse("account_login")).content.decode()
+    assert (reverse("account_signup") in html) is opened
+    assert html.count(reverse("account_reset_password")) == 1
+    assert "Forgot Password" not in html and "sign up" not in html
+
+
+def test_password_reset_pages_speak_german(client):
+    html = client.get(reverse("account_reset_password")).content.decode()
+    assert "Passwort vergessen? Nach dem Absenden" in html and "Forgotten your password" not in html
+    html = client.get(reverse("account_reset_password_done")).content.decode()
+    assert "Die Mail ist unterwegs." in html and "We have sent you" not in html
