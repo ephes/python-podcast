@@ -4,6 +4,20 @@ Changelog
 Unreleased
 ----------
 
+* Fixes of django-cast and the five themes. A comment that is being written survives a look at another page, and the
+  page goes on from a comment that was just sent. The title in the player bar leads back to the player on the page of
+  the episode without loading it again. Embedded videos keep their shape. The player fits phones that are 360 to 392
+  pixels wide.
+* Covers in lists and players are small WebP pictures instead of the originals. The first view of a page creates the
+  sizes that are missing.
+* The place a photo was taken at is also removed from XMP data and from the second picture of an HDR photo. Editors can
+  upload photos as iPhones store them (HEIC).
+* Feeds name documents and other links of the site with their full address, and list an episode and its alias once. No
+  GUID changes.
+* Relocks django-cast to ``d170b084``, django-indieweb to ``b50f2334``, cast-bootstrap5 to ``ec183350``, cast-react to
+  ``d2495bf9``, cast-svelte to ``78306dd5``, cast-vue to ``dfb4539b`` and cast-webcomponents to ``a1d48e50``.
+  Migrations ``cast.0108`` to ``cast.0110``: help texts, an empty column and an empty table. The conversion of videos
+  and the upload of audio to Voxhelm stay off.
 * Choosing a theme works from the preview of another one, too: the address to come back to no longer contains
   ``?theme=``, which won over the choice. Page and filters stay. No migration.
 * Switching off the pages from memory (``DJANGO_GUESTCACHE=False``) no longer breaks the forms of pages that visitors

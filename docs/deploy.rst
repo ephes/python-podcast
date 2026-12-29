@@ -293,8 +293,22 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-29 player bar stays in place (staging)
+----------------------------------------------
+
+``9b96d80`` opens chapters and transcript above the bar of the player instead of inside it and relocks django-cast from
+``6546bb1e`` to ``e4180f3c``: long transcripts scroll smoothly in Safari, "Text folgen" waits while the reader scrolls, and the
+buttons for the previous and next match are disabled without matches. No migration.
+
+Deployed ``9b96d80`` on 2026-12-29 at 12:42 to staging. It was not deployed to production on its own.
+Verified on staging with ``/show/python-315/`` in the Bootstrap 5 and pp themes at 390 and 1280 px in Chromium and WebKit: the
+bar is 166 to 175 px high, and the play button and the slider stay on the same pixel when a panel opens (344 px higher
+before). A scroll step in WebKit takes 0.2 ms (2.0 to 2.4 ms before). The transcript stays where the reader scrolled to.
+Rollback: deploy ``2174768`` with ``collectstatic --clear``; no database step.
+
+
 2026-12-29 players after a broken connection, pp theme on phones, readable code
-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
 
 ``2174768`` takes django-cast ``6546bb1e``, cast-bootstrap5 ``b5713dd0``, cast-react ``68872abf``, cast-vue ``6b7a0947`` and
 cast-webcomponents ``9b8879d5``, and keeps episodes in the pp theme within a phone's screen (``63f9c0a``). No migration.
