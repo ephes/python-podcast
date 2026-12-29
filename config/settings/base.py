@@ -417,6 +417,10 @@ CAST_FEED_ITUNES_SUMMARY = False
 # only. See backlog/2026-06-08-persistent-player-staging.md (in django-cast).
 PYTHON_PODCAST_PERSISTENT_AUDIO_PLAYER = env.bool("PYTHON_PODCAST_PERSISTENT_AUDIO_PLAYER", default=False)
 
+# "Post photos" of django-cast, a page of the CMS that makes a post of many photos,
+# and its button in galleries. Off until it has been tried on a phone.
+CAST_POST_PHOTOS = False
+
 CAST_FOLLOW_LINKS = {
     "mastodon": "https://fedi.python-podcast.de/@show",
     "linkedin": "https://www.linkedin.com/company/105560994/",

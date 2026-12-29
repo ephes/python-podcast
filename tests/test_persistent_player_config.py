@@ -82,7 +82,7 @@ def test_player_payload_uses_small_rendition_for_initial_card():
 
         def get_rendition(self, spec):
             assert spec == CARD_POSTER_RENDITION_SPEC
-            return SimpleNamespace(url="/media/cover.max-128x128.webp")
+            return SimpleNamespace(file="cover.max-128x128.webp", url="/media/cover.max-128x128.webp")
 
     post = SimpleNamespace(content_type_id=1, cover_image=CoverImage(), blog=None)
     post.specific = post

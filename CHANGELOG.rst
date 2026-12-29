@@ -4,6 +4,9 @@ Changelog
 Unreleased
 ----------
 
+* Takes the latest fixes of django-cast: an image size that is listed in the database without a file no longer leads to
+  an error 500. The page "Post photos" of the CMS stays off (``CAST_POST_PHOTOS``). Relocks django-cast to
+  ``c8c78b98``. Migration ``cast.0111`` adds an empty table.
 * Fixes of django-cast and the five themes. A comment that is being written survives a look at another page, and the
   page goes on from a comment that was just sent. The title in the player bar leads back to the player on the page of
   the episode without loading it again. Embedded videos keep their shape. The player fits phones that are 360 to 392
