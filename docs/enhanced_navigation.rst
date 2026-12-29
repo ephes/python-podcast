@@ -134,6 +134,8 @@ is taken over or removed, because only lists have the dialog it opens; this
 happens before the content is connected, since the dialog then looks for its
 button. The hidden ``next`` field of the theme menu gets the current address,
 also after pagination with htmx, so that choosing a theme stays on the page.
+``core.views.select_theme`` takes the preview of another theme (``?theme=``) out
+of this address, because it would win over the choice.
 
 Both themes paginate the list with htmx (``bootstrap5`` with ``hx-push-url``,
 ``pp`` with ``hx-replace-url``), which marks that history entry as htmx's. htmx

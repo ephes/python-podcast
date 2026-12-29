@@ -435,7 +435,19 @@ Deployed ``66cb2c0`` on 2026-12-28 to staging and then production with ``just de
 Verified on both hosts: web and worker are active with ``NRestarts=0``, the timers are active, the new script is in
 the static files, no errors in the journal and ``just smoke`` passes. The preview of drafts was tried with the same
 django-cast on the staging site of homepage in all five themes, not on this site.
-Rollback: deploy ``be66b1c`` the same way; no database step.
+Rollback: deploy ``be66b1c`` the same way; no database step. Every way back from ``66cb2c0`` or later to a version
+before ``66cb2c0`` also has to look at the queue, besides the steps in the newer entries above: the older worker does
+not know the task ``cast.rendition_tasks.create_draft_renditions`` and marks each one still in the queue as failed. So
+leave drafts and their previews alone for a moment, let the running worker finish, and deploy when this prints 0::
+
+    cd /home/python-podcast/site && sudo -u python-podcast .venv/bin/python manage.py shell \
+        --settings=config.settings.production -c "from django_tasks_db.models import DBTaskResult; \
+        print(DBTaskResult.objects.filter(task_path='cast.rendition_tasks.create_draft_renditions', \
+        status__in=['READY', 'RUNNING']).count())"
+
+(``config.settings.staging`` on staging.) Leave the other tasks in the queue alone; transcripts and mails are among them.
+If it cannot wait, deploy at once: the drafts are safe, the failed tasks stay in the list of results, and the older
+version makes the missing sizes itself when somebody opens the preview.
 
 2026-12-28 German wording of the Web Components theme
 -----------------------------------------------------

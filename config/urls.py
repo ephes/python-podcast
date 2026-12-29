@@ -67,6 +67,8 @@ urlpatterns = [
     # rest
     # path("docs/", include_docs_urls(title="API service", public=False)),
     # Cast
+    # Before django-cast's own view at the same address, which {% url 'cast:select-theme' %} names
+    path("select-theme/", core_views.select_theme),
     path("", include("cast.urls", namespace="cast")),
     # First pictures of a post for phones, from here instead of CloudFront
     path("page-pictures/", include("cast.picture_urls")),

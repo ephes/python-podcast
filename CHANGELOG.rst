@@ -4,6 +4,12 @@ Changelog
 Unreleased
 ----------
 
+* Choosing a theme works from the preview of another one, too: the address to come back to no longer contains
+  ``?theme=``, which won over the choice. Page and filters stay. No migration.
+* Switching off the pages from memory (``DJANGO_GUESTCACHE=False``) no longer breaks the forms of pages that visitors
+  have open. Guests can still choose a theme, and a comment form can be sent for a day (``docs/guest_pages.rst``).
+  No migration.
+* ``docs/deploy.rst`` says how to go back to a version whose worker does not know the image sizes of drafts.
 * The bar of the player stays in place when chapters or transcript open: the panel now opens above the bar, and only its
   lines scroll. Long transcripts scroll smoothly in Safari and no longer jump back to the current line while you scroll.
   The buttons for the previous and next match are disabled without matches. Relocks django-cast to ``e4180f3c``.

@@ -33,8 +33,14 @@ Switch it off
 
 Set ``DJANGO_GUESTCACHE=False`` in the environment of the site and restart the web unit, or deploy a version with
 ``default=False`` in ``config/settings/production.py``. A line added to ``.env`` by hand lasts only until the
-next deploy, which writes that file anew. The site then works as before the cache. The triggers stay
+next deploy, which writes that file anew. Every page is then rendered for its visitor. The triggers stay
 in the database and do no harm, also with older versions.
+
+The rules for forms stay as they are: guests need no CSRF token if the browser says that the form comes from this
+site, and a comment form can be sent for a day. Visitors still have pages without a token open at that moment, and
+with Django's own rules choosing a theme or sending a comment from them would end in an error 403 or an expired form.
+To take the package out for good, or to deploy a version from before the cache, switch the cache off first and
+wait a day.
 
 ``migrate`` creates and checks the triggers. While one is missing, the cache stays off and the journal says so
 (``guestcache: pages are not cached``).
