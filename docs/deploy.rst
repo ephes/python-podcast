@@ -2632,8 +2632,10 @@ failed is in Sentry and in the :ref:`error mail <error-mails>`. In your own log 
 Error Mails
 -----------
 
-On a server error, staging and production also mail the ``ADMINS``. The mail comes
-from ``python_podcast.core.error_mail.PrivateAdminEmailHandler``, which replaces
+On a server error, staging and production also mail the ``ADMINS``. Production mails
+everybody in the list in ``config/settings/base.py``, staging only the first
+(``config/settings/staging.py``). The mail comes from
+``python_podcast.core.error_mail.PrivateAdminEmailHandler``, which replaces
 Django's handler in ``LOGGING``. It contains the time, method, path, host, view and
 browser, and the type and traceback of the exception and its causes.
 

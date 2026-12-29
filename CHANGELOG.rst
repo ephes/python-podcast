@@ -4,6 +4,7 @@ Changelog
 Unreleased
 ----------
 
+* Error mails of staging go only to the first of the ``ADMINS``; production is unchanged. No migration.
 * Bootstrap 5 theme, after following a link within the site: comments can be answered again and no longer reload the
   page, which stopped the player; the search button appears on lists and only there; copying the link and the gallery
   work. In this and the pp theme, choosing a theme stays on the page instead of going back to the one opened first

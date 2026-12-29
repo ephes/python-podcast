@@ -2,10 +2,16 @@
 
 Identical to production except that staging
 (``python-podcast.staging.django-cast.com``) links to itself in Wagtail's
-emails and also previews anonymous comment self-editing/deletion.
+emails, mails its errors to the first of the ``ADMINS`` only and also previews
+anonymous comment self-editing/deletion.
 """
 
+from .production import ADMINS as PRODUCTION_ADMINS
 from .production import *  # noqa: F401,F403
+
+# Errors on staging concern only the operator, the first of the ADMINS in base.py.
+ADMINS = PRODUCTION_ADMINS[:1]
+MANAGERS = ADMINS
 
 WAGTAILADMIN_BASE_URL = "https://python-podcast.staging.django-cast.com"
 

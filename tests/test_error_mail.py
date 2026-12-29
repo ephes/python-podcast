@@ -82,9 +82,9 @@ print(json.dumps([[m.subject, m.body, [str(a[0]) for a in m.alternatives], m.to]
 """
 
 
-def test_production_error_mail_helps_debugging_without_personal_data(tmp_path):
+def probe_mail(tmp_path, settings_module):
     env = {"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("HOME", "")}
-    env.update(DUMMY_PRODUCTION_ENV)
+    env.update(DUMMY_PRODUCTION_ENV, DJANGO_SETTINGS_MODULE=settings_module)
     env["DJANGO_CACHE_LOCATION"] = str(tmp_path)
     result = subprocess.run(
         [sys.executable, "-c", PROBE, json.dumps(PRIVATE)],
@@ -97,16 +97,29 @@ def test_production_error_mail_helps_debugging_without_personal_data(tmp_path):
     )
     assert result.returncode == 0, result.stderr
 
-    [[subject, body, alternatives, recipients]] = json.loads(result.stdout.strip().splitlines()[-1])
+    [message] = json.loads(result.stdout.strip().splitlines()[-1])
+    return message
+
+
+def test_production_error_mail_helps_debugging_without_personal_data(tmp_path, settings):
+    subject, body, alternatives, recipients = probe_mail(tmp_path, "config.settings.production")
+
     content = "\n".join([subject, body, *alternatives])
     assert [name for name, value in PRIVATE.items() if value in content] == []
 
-    assert recipients
+    assert recipients == [address for _, address in settings.ADMINS]
     assert subject == "[Python Podcast]ERROR: Internal Server Error: /robots.txt"
     assert "Request: POST /robots.txt\n" in body
     assert "Browser: Probe Browser\n" in body
     assert "in failing_view" in body
     assert body.index("builtins.KeyError") < body.index("builtins.ValueError")
+
+
+def test_staging_error_mail_goes_to_the_operator_only(tmp_path, settings):
+    *_, recipients = probe_mail(tmp_path, "config.settings.staging")
+
+    assert recipients == [address for name, address in settings.ADMINS if name.startswith("Jochen")]
+    assert len(recipients) < len(settings.ADMINS)
 
 
 @pytest.fixture
