@@ -352,7 +352,7 @@ dependencies = [
 [[package]]
 name = "cast-react"
 version = "0.0.13"
-source = { git = "https://github.com/ephes/cast-react?rev=116202e5da20ade7976beaaa0c7ca1040010945e#116202e5da20ade7976beaaa0c7ca1040010945e" }
+source = { git = "https://github.com/ephes/cast-react?rev=b5e692eeaff2ae21910f3939b866ba9cad47e549#b5e692eeaff2ae21910f3939b866ba9cad47e549" }
 dependencies = [
     { name = "django-cast" },
     { name = "django-vite" },
@@ -2031,7 +2031,7 @@ requires-dist = [
     { name = "argon2-cffi" },
     { name = "boto3" },
     { name = "cast-bootstrap5", git = "https://github.com/ephes/cast-bootstrap5" },
-    { name = "cast-react", git = "https://github.com/ephes/cast-react?rev=116202e5da20ade7976beaaa0c7ca1040010945e" },
+    { name = "cast-react", git = "https://github.com/ephes/cast-react?rev=b5e692eeaff2ae21910f3939b866ba9cad47e549" },
     { name = "cast-svelte", git = "https://github.com/ephes/cast-svelte?rev=cc65fe19096ea09450170a9e8283dcc6a537a32f" },
     { name = "cast-vue", git = "https://github.com/ephes/cast-vue?rev=d9fe31937d68d902a4b1c05f19d0261e328ac085" },
     { name = "cast-webcomponents", git = "https://github.com/ephes/cast-webcomponents?rev=3fbc24d9ca72edc312bdd9f581abd9ab321a8af8" },
