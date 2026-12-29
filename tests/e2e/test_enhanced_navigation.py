@@ -31,7 +31,14 @@ SETTLE_MS = NAV_TIMEOUT_MS + 600
 
 
 def _page_html(
-    marker: str, script: str, *, links: dict[str, str] | None = None, title_lang: str = "", head: str = ""
+    marker: str,
+    script: str,
+    *,
+    links: dict[str, str] | None = None,
+    title_lang: str = "",
+    head: str = "",
+    chrome: str = "",
+    content: str = "",
 ) -> bytes:
     anchors = "".join(f'<a id="{link_id}" href="{href}">{link_id}</a>' for link_id, href in (links or {}).items())
     title_attributes = f' lang="{title_lang}"' if title_lang else ""
@@ -39,12 +46,12 @@ def _page_html(
 <html><head><meta name="cast-navigation-assets" content="fixture-v1">
 <meta charset="utf-8"><title{title_attributes}>{marker}</title>{head}</head>
 <body>
-<div id="cast-persistent-player" data-cast-nav-timeout-ms="{NAV_TIMEOUT_MS}">
+{chrome}<div id="cast-persistent-player" data-cast-nav-timeout-ms="{NAV_TIMEOUT_MS}">
   <audio id="fixture-audio" src="/audio.wav" loop></audio>
 </div>
 <div id="paging-area">
   <h1>{marker}</h1>
-  <p id="marker">{marker}</p>
+  <p id="marker">{marker}</p>{content}
   {anchors}
   <a id="relative-page-2" href="?page=2">page 2</a>
   <div style="height: 1400px"></div>
@@ -62,6 +69,28 @@ def _feed_alternates(prefix: str) -> str:
         f'<link rel="alternate" type="application/rss+xml" title="mp3" href="{prefix}mp3.xml">'
         f'<link rel="alternate" type="application/atom+xml" title="atom" href="{prefix}atom.xml">'
     )
+
+
+# The dialog finds its button when it is connected, as cast-bootstrap5's does.
+SEARCH_DIALOG = """
+<search-dialog hidden>dialog</search-dialog>"""
+SEARCH_DIALOG_SCRIPT = """
+customElements.define('search-dialog', class extends HTMLElement {
+  connectedCallback() {
+    const trigger = document.querySelector('[data-cast-search-trigger]');
+    if (trigger) trigger.addEventListener('click', () => { this.hidden = false; });
+  }
+});
+"""
+
+
+def _navigation_bar(path: str, *, search: bool) -> str:
+    """The parts of the bootstrap5 bar that depend on the page: search button and theme menu."""
+    trigger = '<li><button type="button" data-cast-search-trigger>search</button></li>' if search else ""
+    return f"""<ul class="cast-nav-actions">{trigger}<li><form action="/select-theme/">
+  <input type="hidden" name="template_base_dir" value="bootstrap5">
+  <input type="hidden" name="next" value="{path}"></form></li></ul>
+"""
 
 
 def _silent_wav(seconds: int = 30, rate: int = 8000) -> bytes:
@@ -162,6 +191,17 @@ def _make_handler(site: _Site, *, foreign: bool):
                 self._send(_page_html("EN PAGE", site.script, links=LINKS, title_lang="en"))
             elif path.startswith("/listen/"):
                 self._send(_page_html("LISTEN PAGE", site.script, links=LINKS, head=_feed_alternates(path)))
+            elif path.startswith("/bar/"):
+                search = path == "/bar/list"
+                self._send(
+                    _page_html(
+                        path.removeprefix("/bar/").upper() + " PAGE",
+                        site.script,
+                        links={"to-list": "/bar/list?date=2026", "to-episode": "/bar/episode"},
+                        chrome=_navigation_bar(self.path, search=search),
+                        content=SEARCH_DIALOG if search else "",
+                    )
+                )
             elif path == "/untitled":
                 self._send(_page_html("UNTITLED", site.script, links=LINKS).replace(b"<title>UNTITLED</title>", b""))
             elif path.startswith("/page/") or path == "/old":
@@ -343,6 +383,51 @@ def test_feed_alternates_follow_the_destination(nav, site):
     nav.wait_for_function("() => document.title === 'B PAGE'")
     assert _same_document(nav)
     assert _feed_alternates_in_head(nav) == []
+
+
+def _return_address(page) -> str:
+    return page.locator('input[name="next"]').input_value()
+
+
+def test_theme_menu_returns_to_the_shown_page(nav, site):
+    nav.goto(site.base + "/bar/episode")
+    nav.evaluate("() => { window.__TOKEN = 'same-document'; }")
+    assert _return_address(nav) == "/bar/episode"
+    nav.locator("#to-list").click()
+    nav.wait_for_function("() => document.title === 'LIST PAGE'")
+    assert _same_document(nav)
+    assert _return_address(nav) == "/bar/list?date=2026"
+    nav.go_back()
+    nav.wait_for_function("() => document.title === 'EPISODE PAGE'")
+    assert _same_document(nav)
+    assert _return_address(nav) == "/bar/episode"
+
+
+def test_theme_menu_returns_to_the_paginated_list(nav, site):
+    # The fixture page of the pagination has no bar of its own.
+    nav.evaluate(
+        "bar => document.body.insertAdjacentHTML('afterbegin', bar)", _navigation_bar("/page/a", search=False)
+    )
+    _paginate_with_htmx(nav, site, "hx-push-url")
+    nav.wait_for_function("() => document.querySelector('input[name=next]').value === '/page/a?page=2'")
+
+
+def test_search_button_belongs_to_pages_with_a_search_dialog(nav, site):
+    nav.goto(site.base + "/bar/episode")
+    nav.evaluate(SEARCH_DIALOG_SCRIPT + "window.__TOKEN = 'same-document';")
+    button = nav.locator("[data-cast-search-trigger]")
+    assert button.count() == 0
+    for _round in range(2):
+        nav.locator("#to-list").click()
+        nav.wait_for_function("() => document.title === 'LIST PAGE'")
+        assert button.count() == 1
+        button.click()
+        assert nav.locator("search-dialog").is_visible()
+
+        nav.locator("#to-episode").click()
+        nav.wait_for_function("() => document.title === 'EPISODE PAGE'")
+        assert button.count() == 0
+    assert _same_document(nav)
 
 
 # ---- final-origin guard -------------------------------------------------------

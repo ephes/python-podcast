@@ -1,26 +1,26 @@
 {{ form.non_field_errors }}
 <form method="get">
   <p>
-    <label for="id_search">Search:</label>
+    <label for="id_search">Suchen:</label>
     {{ form.search }}
   </p>
   <p>
-    <label>Date:</label>
+    <label for="id_date_0">Datum:</label>
     <input type="date" name="date_after" value="{{ form.date.value.0|default_if_none:"" }}" placeholder="YYYY/MM/DD" id="id_date_0">
-    -<input type="date" name="date_before" value="{{ form.date.value.1|default_if_none:"" }}" placeholder="YYYY/MM/DD" id="id_date_1">
+    -<input type="date" name="date_before" value="{{ form.date.value.1|default_if_none:"" }}" placeholder="YYYY/MM/DD" id="id_date_1" aria-label="Datum bis">
   </p>
   <p>
     {{ form.date_facets.errors }}
-    <label for="id_date_facets">Date Facets:</label>
+    <label for="id_date_facets">Zeitraum:</label>
     {{ form.date_facets }}
   </p>
   <p>
-    <label for="id_o">Ordering:</label>
+    <label for="id_o">Sortierung:</label>
     <select name="o" id="id_o">
       <option value="">---------</option>
-      <option value="visible_date"{% if "visible_date" in form.o.value %} selected{% endif %}>Date</option>
-      <option value="-visible_date"{% if "-visible_date" in form.o.value %} selected{% endif %}>Date (descending)</option>
+      <option value="visible_date"{% if "visible_date" in form.o.value %} selected{% endif %}>Datum</option>
+      <option value="-visible_date"{% if "-visible_date" in form.o.value %} selected{% endif %}>Datum (absteigend)</option>
     </select>
   </p>
-  <button type="submit">Filter</button>
+  <button type="submit">Filtern</button>
 </form>

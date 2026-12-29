@@ -736,3 +736,43 @@ def test_posts_sharing_one_audio_each_load_their_own_payload(page, staging_site)
         assert states[other] not in ("playing", "paused")
 
     assert errors == []
+
+
+@pytest.mark.e2e
+def test_comments_search_and_copy_button_work_after_navigation(page, staging_site):
+    """Navigation swaps content only, so what the pages need has to be loaded already."""
+    from cast.comments import get_model
+
+    base = staging_site["base"]
+    page.goto(base + staging_site["podcast_url"])
+    page.wait_for_function("() => !!window.__castPersistentAudioDebug")
+    page.evaluate("() => { window.__E2E_TOKEN = 'same-document'; }")
+    page.click(f"a[href='{staging_site['episode_a_url']}']")
+    page.wait_for_url(f"{base}{staging_site['episode_a_url']}")
+
+    form = page.locator("form.js-comments-form")
+
+    def comment(text):
+        form.locator("[name=name]").fill("Jörg")
+        form.locator("[name=email]").fill("joerg@example.org")
+        form.locator("[name=comment]").fill(text)
+        form.locator("[name=post]").click()
+        expect(page.locator(".comment-text", has_text=text)).to_be_visible()
+
+    comment("Schöne Folge")
+    page.locator(".comment-reply-link").first.click()
+    comment("Finde ich auch")
+    assert page.evaluate("() => window.__E2E_TOKEN") == "same-document", "posting must not reload the page"
+    parents = dict(get_model().objects.values_list("comment", "parent__comment"))
+    assert parents == {"Schöne Folge": None, "Finde ich auch": "Schöne Folge"}
+
+    if staging_site["theme"] == "bootstrap5":
+        page.evaluate("""() => Object.defineProperty(navigator, "clipboard", {
+            value: { writeText: async text => { window.__copied = text; } } })""")
+        page.locator("[data-cast-copy-link]").click()
+        page.wait_for_function("path => (window.__copied || '').endsWith(path)", arg=staging_site["episode_a_url"])
+        page.locator(".return-to-blog").click()
+        page.wait_for_url(f"{base}{staging_site['podcast_url']}")
+        page.locator("[data-cast-search-trigger]").click()
+        expect(page.locator("cast-search-modal input[name=search]")).to_be_focused()
+        assert page.evaluate("() => window.__E2E_TOKEN") == "same-document"

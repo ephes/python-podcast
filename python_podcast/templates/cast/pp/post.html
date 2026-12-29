@@ -10,7 +10,7 @@
   {% load comments %}
 {% endif %}
 
-{# The pp base template loads the comments stylesheet on every page, so #}
+{# The pp base template loads the comments assets on every page, so #}
 {# comment-enabled posts share its navigation asset set. #}
 
 {% block robots %}
@@ -39,7 +39,7 @@
     {% render_comment_form for page %}
   {% endif %}
 
-  <p><a href="{{ blog_url }}">Return to blog</a></p>
+  <p><a href="{{ blog_url }}">Zurück zur Übersicht</a></p>
 {% endblock %}
 
 {% block javascript %}

@@ -23,7 +23,7 @@ async function main() {
   paging.parentNode = {insertBefore() { swapped++; assert.equal(window.location.href, 'https://podcast.invalid/page/b'); }};
   paging.nextSibling = null;
   const document = {
-    querySelector: () => ({content: 'fixture-v1'}),
+    querySelector: selector => selector.startsWith('meta') ? {content: 'fixture-v1'} : null,
     readyState: 'complete', body: {addEventListener() {}},
     getElementById: id => id === 'cast-persistent-player' ? region : paging,
     querySelectorAll: () => [], importNode: node => node,
@@ -69,7 +69,7 @@ async function main() {
   const deferred = mode !== 'oversize' && !utf8 && !pendingCancel;
   const retired = mode === 'fragment';
   const context = {window, document, URL, AbortController: superseded ? undefined : AbortController, TextDecoder,
-    DOMParser: class {parseFromString(text) { parsed++; parsedText = text; return {getElementById: () => paging, querySelector: () => ({content: mode === 'assets' ? 'other-v2' : 'fixture-v1'})}; }},
+    DOMParser: class {parseFromString(text) { parsed++; parsedText = text; return {getElementById: () => paging, querySelector: selector => selector.startsWith('meta') ? {content: mode === 'assets' ? 'other-v2' : 'fixture-v1'} : null}; }},
     fetch: (url, options) => {
       if (url.endsWith('/stall')) {
         secondSignal = options.signal;

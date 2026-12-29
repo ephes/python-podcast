@@ -4,6 +4,12 @@ Changelog
 Unreleased
 ----------
 
+* Bootstrap 5 theme, after following a link within the site: comments can be answered again and no longer reload the
+  page, which stopped the player; the search button appears on lists and only there; copying the link and the gallery
+  work. In this and the pp theme, choosing a theme stays on the page instead of going back to the one opened first
+  (``docs/enhanced_navigation.rst``). No migration.
+* The pp theme loads the script of the comments, so that "antworten" works. Its filters, its pagination and its
+  theme menu are in German, and a search without results says so.
 * The images of a post's galleries are kept at the post (``Post.gallery_images``) instead of in a table of their own.
   Pages look the same. Relocks django-cast on develop with migration ``cast.0106``, which copies the images. To go back,
   run ``manage.py migrate cast 0105`` with the new code first.

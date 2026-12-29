@@ -41,6 +41,12 @@
     <style>{% include "cast/_persistent_player_critical.min.css" %}</style>
     <link rel="stylesheet" href="{% static 'css/persistent-player-dock.min.css' %}"
           media="print" onload="this.media='all'">
+    {% if not comments_are_enabled %}
+      {# Enhanced navigation can swap in a page with comments from here. That #}
+      {# page brings this stylesheet itself when it is loaded in full. #}
+      <link rel="stylesheet" href="{% static 'fluent_comments/css/ajaxcomments.css' %}"
+            media="print" onload="this.media='all'">
+    {% endif %}
   {% endif %}
 {% endblock css %}
 
@@ -49,7 +55,7 @@
 {% endblock headerscript %}
 
 {% block additionalheaders %}
-  {% block navigation_assets %}<meta name="cast-navigation-assets" content="bootstrap5-v1">{% endblock navigation_assets %}
+  {% block navigation_assets %}<meta name="cast-navigation-assets" content="bootstrap5-v2">{% endblock navigation_assets %}
   <link rel="icon" href="{% static 'images/favicons/favicon.ico' %}">
   {% comment %}
     Mastodon identity verification as a head rel=me link, so the (empty)
@@ -65,7 +71,7 @@
   <nav class="navbar navbar-expand-lg navbar-sticky">
     <div class="container-fluid">
       <a class="navbar-brand" href="{% url 'home' %}">Python Podcast</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="{% translate 'Toggle navigation' %}">
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="navbarSupportedContent">
@@ -109,6 +115,17 @@
     {# persistent-player manager / enhanced navigation. #}
     {% vite_hmr_client app="cast" %}
     {% pp_vite_asset_deferred_css 'src/audio/custom-player.ts' 'cast' %}
+    {# Enhanced navigation swaps content only, so every page needs the scripts #}
+    {# of all others: search, copy buttons, gallery and comments. The browser #}
+    {# runs a module once even if the page itself includes it again; the #}
+    {# comment script is a classic one, so pages that bring it are left out. #}
+    {% vite_hmr_client app="cast-bootstrap5" %}
+    {% vite_asset 'src/search/cast-search-modal.ts' app="cast-bootstrap5" %}
+    {% vite_asset 'src/content/post-content-enhancements.ts' app="cast-bootstrap5" %}
+    {% vite_asset 'src/gallery/image-gallery-bs5.ts' app="cast-bootstrap5" %}
+    {% if not comments_are_enabled %}
+      <script defer src="{% static 'fluent_comments/js/ajaxcomments.js' %}"></script>
+    {% endif %}
     <script src="{% static 'js/persistent-player.min.js' %}" defer></script>
   {% endif %}
   <script defer src="{% static 'js/paging-transition.js' %}"></script>

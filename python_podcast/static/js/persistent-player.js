@@ -1011,6 +1011,19 @@
 
   function rememberDisplayedUrl() {
     displayedUrl = window.location.href;
+    syncThemeReturnAddress();
+  }
+
+  // The theme menu stands outside the swap target and sends the address to come
+  // back to. Without this, choosing a theme returned to the page loaded first.
+  function syncThemeReturnAddress() {
+    var themes = document.querySelectorAll('form [name="template_base_dir"]');
+    Array.prototype.forEach.call(themes, function (field) {
+      var next = field.form && field.form.querySelector('input[name="next"]');
+      if (next) {
+        next.value = window.location.pathname + window.location.search;
+      }
+    });
   }
 
   // Clear the old deadline and relinquish ownership before abort dispatches
@@ -1133,6 +1146,24 @@
     var incoming = doc.head.querySelectorAll(FEED_ALTERNATES);
     for (var j = 0; j < incoming.length; j++) {
       head.appendChild(document.importNode(incoming[j], false));
+    }
+  }
+
+  // bootstrap5 has the search button in the navigation bar, outside the swap
+  // target, but only on lists: their content holds the dialog it opens. The
+  // dialog looks for its button when it is connected, so call this before.
+  function syncSearchTrigger(doc) {
+    var actions = document.querySelector(".cast-nav-actions");
+    if (!actions) {
+      return;
+    }
+    var stale = actions.querySelector("[data-cast-search-trigger]");
+    if (stale) {
+      actions.removeChild(stale.closest("li"));
+    }
+    var incoming = doc.querySelector(".cast-nav-actions [data-cast-search-trigger]");
+    if (incoming) {
+      actions.insertBefore(document.importNode(incoming.closest("li"), true), actions.firstChild);
     }
   }
 
@@ -1278,6 +1309,7 @@
           window.history.replaceState(window.history.state, "", finalUrl);
         }
         rememberDisplayedUrl();
+        syncSearchTrigger(doc);
         // Set the destination base before any connectedCallback or media load.
         // Retire htmx-owned polling/extensions/listeners: a synchronous "delete"
         // swap runs htmx's element cleanup (htmx:beforeCleanupElement) before

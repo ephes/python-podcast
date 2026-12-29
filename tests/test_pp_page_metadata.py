@@ -27,7 +27,7 @@ from python_podcast.users.tests.factories import UserFactory
 THEMES = ["pp", "bootstrap5"]
 # The plain base has no text-only title and no content block: the flat pages
 # and the 429 page fall back to the site default (bootstrap5 here).
-NAVIGATION_ASSETS = {"pp": "pp-v2", "bootstrap5": "bootstrap5-v1", "plain": "bootstrap5-v1"}
+NAVIGATION_ASSETS = {"pp": "pp-v3", "bootstrap5": "bootstrap5-v2", "plain": "bootstrap5-v2"}
 # Leftovers of the theme skeleton that must not reach any page.
 PLACEHOLDERS = ["Title of my Site", "Description of my site", "The header", "The footer", "Implement in your own"]
 
@@ -133,7 +133,7 @@ def test_pp_header_footer_and_description(client, site_root):
             "Datenschutz": "/datenschutzerklaerung/",
         }
         assert len(soup.select("footer")) == 1
-        assert [tag["content"] for tag in soup.select('meta[name="cast-navigation-assets"]')] == ["pp-v2"]
+        assert [tag["content"] for tag in soup.select('meta[name="cast-navigation-assets"]')] == ["pp-v3"]
 
 
 def feed_alternates(response):
@@ -340,7 +340,7 @@ def test_flat_pages_fall_back_to_a_usable_site_theme(client, site_root):
     TemplateBaseDirectory.objects.update_or_create(site=site_root, defaults={"name": "plain"})
     soup, content = parse(client.get("/impressum/"))
     assert_page_chrome(soup, content, "Impressum (python-podcast)")
-    assert [tag["content"] for tag in soup.select('meta[name="cast-navigation-assets"]')] == ["bootstrap5-v1"]
+    assert [tag["content"] for tag in soup.select('meta[name="cast-navigation-assets"]')] == ["bootstrap5-v2"]
 
 
 @pytest.mark.django_db
@@ -570,6 +570,43 @@ def test_legal_pages_have_a_description_and_skip_no_heading_level(client, site_r
     levels = [int(tag.name[1]) for tag in soup.main.select("h1, h2, h3, h4, h5, h6")]
     assert levels[0] == 1 and levels.count(1) == 1
     assert all(level <= before + 1 for before, level in zip(levels, levels[1:]))
+
+
+@pytest.mark.django_db
+def test_pp_list_and_episode_speak_german(client, site_root):
+    show, owner = add_show(site_root)
+    for number in range(12):
+        show.add_child(instance=Episode(title=f"Folge {number}", slug=f"folge-{number}", owner=owner))
+
+    soup, _ = parse(client.get("/show/"))
+    labels = [label.get_text(strip=True) for label in soup.select('form[method="get"] label')]
+    assert labels == ["Suchen:", "Datum:", "Zeitraum:", "Sortierung:"]
+    assert soup.select_one('form[method="get"] button').get_text(strip=True) == "Filtern"
+    navigation = soup.select(".cast-page-navigation")
+    assert [tag["aria-label"] for tag in navigation] == ["Seitennavigation oben", "Seitennavigation unten"]
+    items = [item.get_text(strip=True) for item in navigation[0].select("li")]
+    assert (items[0], items[-1]) == ("Zurück", "Weiter")
+    assert soup.select_one('form[action$="/select-theme/"] input[type="submit"]')["value"] == "Auswählen"
+
+    soup, _ = parse(client.get("/show/folge-1/"))
+    assert "Zurück zur Übersicht" in [link.get_text(strip=True) for link in soup.select("main a")]
+
+
+@pytest.mark.django_db
+def test_pp_list_says_when_nothing_was_found(client, site_root):
+    show, owner = add_show(site_root)
+    show.add_child(instance=Episode(title="Folge", slug="folge", owner=owner))
+    message = "Keine Folgen oder Beiträge gefunden."
+
+    assert message not in client.get("/show/").content.decode()
+    assert message in client.get("/show/", {"search": "gibtsnicht"}).content.decode()
+
+
+@pytest.mark.django_db
+def test_bootstrap5_menu_button_has_a_german_name(client, site_root):
+    add_show(site_root, theme="bootstrap5")
+    soup, _ = parse(client.get("/show/"))
+    assert soup.select_one(".navbar-toggler")["aria-label"] == "Navigation ein-/ausblenden"
 
 
 @pytest.mark.django_db

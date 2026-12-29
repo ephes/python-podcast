@@ -30,15 +30,17 @@
 
 {% block main %}
   {% include "./_blog_header.html" %}
-  {% include "./pagination.html" with pagination_label="Page navigation (top)" %}
+  {% include "./pagination.html" with pagination_label="Seitennavigation oben" %}
   {% for post in posts %}
     {% include "./post_body.html" with render_detail=False page=post %}
+  {% empty %}
+    <p>Keine Folgen oder Beiträge gefunden.</p>
   {% endfor %}
 {% endblock main %}
 
 {% block footer %}
   <div class="pp-list-footer">
-    {% include "./pagination.html" with pagination_label="Page navigation (bottom)" %}
+    {% include "./pagination.html" with pagination_label="Seitennavigation unten" %}
   </div>
 {% endblock footer %}
 

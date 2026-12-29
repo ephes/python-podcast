@@ -14,10 +14,15 @@ MARKER = re.compile(rb'<meta name="cast-navigation-assets" content="([^"]+)">')
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("comments_enabled", [True, False])
-def test_pp_pages_share_marker_and_comment_stylesheet(client, settings, monkeypatch, comments_enabled):
+@pytest.mark.parametrize(("theme", "marker"), [("pp", b"pp-v3"), ("bootstrap5", b"bootstrap5-v2")])
+def test_pages_share_marker_and_the_assets_of_all_pages(
+    client, settings, monkeypatch, theme, marker, comments_enabled
+):
     from django_vite.core.asset_loader import DjangoViteAssetLoader
 
-    monkeypatch.setattr(DjangoViteAssetLoader, "generate_vite_asset", lambda *a, **kw: "")
+    settings.PYTHON_PODCAST_PERSISTENT_AUDIO_PLAYER = True
+    settings.CAST_AUDIO_PLAYER = "custom"
+    monkeypatch.setattr(DjangoViteAssetLoader, "generate_vite_asset", lambda _self, path, *a, **kw: f"[{path}]")
     monkeypatch.setattr(DjangoViteAssetLoader, "generate_vite_ws_client", lambda *a, **kw: "")
     settings.CAST_COMMENTS_ENABLED = True
     Locale.objects.get_or_create(language_code=get_supported_content_language_variant(settings.LANGUAGE_CODE))
@@ -30,7 +35,7 @@ def test_pp_pages_share_marker_and_comment_stylesheet(client, settings, monkeypa
             title="Synthetic marker show",
             slug="marker-show",
             owner=owner,
-            template_base_dir="pp",
+            template_base_dir=theme,
             comments_enabled=True,
         )
     )
@@ -45,9 +50,18 @@ def test_pp_pages_share_marker_and_comment_stylesheet(client, settings, monkeypa
     assert list_page.status_code == detail.status_code == 200
     (list_marker,) = MARKER.findall(list_page.content)
     (post_marker,) = MARKER.findall(detail.content)
-    # Every pp page loads the comments stylesheet, so comment-enabled posts keep
-    # the shared marker: enhanced navigation (and the persistent player) survives
-    # navigating to and from them, and swapped-in comments are still styled.
+    # Every page loads what any page needs, so comment-enabled posts keep the
+    # shared marker: enhanced navigation (and the persistent player) survives
+    # navigating to and from them, and swapped-in content still works.
     for response in (list_page, detail):
         assert b"fluent_comments/css/ajaxcomments.css" in response.content
-    assert post_marker == list_marker == b"pp-v2"
+        # Twice would send every comment twice.
+        assert response.content.count(b"fluent_comments/js/ajaxcomments.js") == 1
+        if theme == "bootstrap5":
+            for module in (
+                b"search/cast-search-modal",
+                b"content/post-content-enhancements",
+                b"gallery/image-gallery",
+            ):
+                assert module in response.content
+    assert post_marker == list_marker == marker

@@ -7,9 +7,9 @@
 <!DOCTYPE html>
 <html lang="{% pp_site_language %}">
   <head>
-    {# pp-v2: every pp page loads the comments stylesheet, so comment-enabled posts #}
+    {# pp-v3: every pp page loads the comments assets, so comment-enabled posts #}
     {# share the asset set and enhanced navigation keeps the persistent player. #}
-    {% block navigation_assets %}<meta name="cast-navigation-assets" content="pp-v2">{% endblock navigation_assets %}
+    {% block navigation_assets %}<meta name="cast-navigation-assets" content="pp-v3">{% endblock navigation_assets %}
     {% block meta %}
       <meta charset="utf-8">
       <meta http-equiv="x-ua-compatible" content="ie=edge">
@@ -90,6 +90,7 @@
     {% block javascript %}
       <script src="{% static 'cast/js/htmx.min.js' %}"></script>
       <script src="{% static 'cast/js/paging-view-transition-fix.js' %}"></script>
+      <script defer src="{% static 'fluent_comments/js/ajaxcomments.js' %}"></script>
       {% if persistent_audio_player and audio_player_mode == "custom" %}
         {# Define the custom-player web components on every page (not just #}
         {# episode pages) so the persistent player works across the whole site, #}

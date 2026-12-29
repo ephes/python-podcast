@@ -1,5 +1,5 @@
 {% if is_paginated %}
-  <nav aria-label="{{ pagination_label|default:'Page navigation' }}" class="cast-page-navigation">
+  <nav aria-label="{{ pagination_label|default:'Seitennavigation' }}" class="cast-page-navigation">
     <ul class="cast-pagination">
       {% if has_previous %}
         <!-- previous page -->
@@ -12,14 +12,14 @@
             href="?page={{ previous_page_number }}{{ parameters }}"
             class="cast-page-link"
           >
-            Previous
+            Zurück
           </a>
         </li>
       {% else %}
         <!-- we are already on the first page -->
         <li class="cast-page-item disabled">
           <span class="cast-page-link-disabled">
-            Previous
+            Zurück
           </span>
         </li>
       {% endif %}
@@ -60,14 +60,14 @@
             href="?page={{ next_page_number }}{{ parameters }}"
             class="cast-page-link"
           >
-            Next
+            Weiter
           </a>
         </li>
       {% else %}
         <!-- we are already on the last page -->
         <li class="cast-page-item disabled">
           <span class="cast-page-link-disabled">
-            Next
+            Weiter
           </span>
         </li>
       {% endif %}

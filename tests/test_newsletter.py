@@ -179,7 +179,7 @@ def test_signup_confirmation_and_unsubscribe_in_the_pp_layout(client, site, show
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
     # pp layout: the theme's navigation-assets marker, one main landmark, no indexing.
-    assert soup.select_one('meta[name="cast-navigation-assets"]')["content"] == "pp-v2"
+    assert soup.select_one('meta[name="cast-navigation-assets"]')["content"] == "pp-v3"
     assert len(soup.select("main")) == 1
     assert soup.select_one("main section.cast-newsletter form")["action"] == confirm_path
     assert [tag["content"] for tag in soup.head.select('meta[name="robots"]')] == ["noindex"]
@@ -195,7 +195,7 @@ def test_signup_confirmation_and_unsubscribe_in_the_pp_layout(client, site, show
     response = client.get(unsubscribe_path)
     assert response.status_code == 200
     soup = BeautifulSoup(response.content, "html.parser")
-    assert soup.select_one('meta[name="cast-navigation-assets"]')["content"] == "pp-v2"
+    assert soup.select_one('meta[name="cast-navigation-assets"]')["content"] == "pp-v3"
     assert soup.select_one("main section.cast-newsletter form")["action"] == unsubscribe_path
 
     assert client.post(unsubscribe_path).status_code == 200

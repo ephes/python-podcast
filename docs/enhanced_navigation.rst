@@ -93,12 +93,15 @@ Required asset compatibility
 Both documents must advertise the same nonempty ``cast-navigation-assets`` meta
 value. The pp and bootstrap5 base templates declare separate asset sets. A page
 that needs extra CSS or modules must override ``navigation_assets`` with a new
-value; pages sharing those requirements use the same value. The pp base
-template loads the comments stylesheet on every page (asset set ``pp-v2``), so
-comment-enabled posts share the marker and navigating to or from them keeps the
-persistent player. The pp theme loads no comment JavaScript (``ajaxcomments.js``
-is only used by other themes), so no comment script is lost when a post's content
-is swapped in. Bump the value when
+value; pages sharing those requirements use the same value. Because only the
+content is swapped, a page that shares the marker must load what the content of
+every other page needs. Both base templates therefore load the stylesheet and
+the script of the comments on every page, and bootstrap5 also the scripts of the
+search dialog, the copy buttons and the gallery (asset sets ``pp-v3`` and
+``bootstrap5-v2``). Modules may be included twice, the browser runs them once.
+``ajaxcomments.js`` is a classic script and must not run twice, or every comment
+is sent twice: the bootstrap5 base leaves it to the pages that bring it
+themselves (``comments_are_enabled``). Bump the value when
 changing required assets. Missing or different markers cause a native load
 before any partial swap or history update. Enhanced navigation does not import
 head assets. Full loads restart playback.
@@ -124,6 +127,13 @@ the old ones are removed, the destination's are appended, so a flat page
 carries no feed links and a show page its own. The rest of the head
 (canonical, description, robots) stays as loaded; crawlers and feed readers
 read the server's HTML.
+
+Two things in the navigation bar, outside the swap target, follow the
+destination as well. The search button of bootstrap5 (in ``.cast-nav-actions``)
+is taken over or removed, because only lists have the dialog it opens; this
+happens before the content is connected, since the dialog then looks for its
+button. The hidden ``next`` field of the theme menu gets the current address,
+also after pagination with htmx, so that choosing a theme stays on the page.
 
 Both themes paginate the list with htmx (``bootstrap5`` with ``hx-push-url``,
 ``pp`` with ``hx-replace-url``), which marks that history entry as htmx's. htmx
