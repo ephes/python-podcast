@@ -4,6 +4,10 @@ Changelog
 Unreleased
 ----------
 
+* The local development styleguide always shows django-cast's own demo media. django-cast no longer
+  downloads pictures, audio and transcripts from this site and wersdoerfer.de for it; the settings
+  for that are gone from ``config/settings/local.py``. Only local development is affected.
+
 * The React theme gets the cover of a post, the picture its text begins with and the posters of its
   videos from this site instead of CloudFront (``/cast-react/``), which saves a phone about half a second. Headings, picture links and embedded
   frames in old posts have proper levels and names for screen readers.
