@@ -293,6 +293,22 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-29 storage errors, cache of the Vite files, old documents, django-indieweb 849e57c
+------------------------------------------------------------------------------------------
+
+``0897730`` keeps the list of episodes up when the picture of its link preview cannot be made (``docs/seo.rst``), lets
+browsers keep the files Vite names with a checksum, keeps documents with an old extension editable
+(``docs/documents.rst``) and updates django-indieweb from ``7d5e999`` to ``849e57c``. No migration.
+
+Deployed ``0897730`` on 2026-12-29 to staging (06:58) and then production (07:07) with ``just deploy-one python_podcast
+<host>``. Staging also got the ``X-Robots-Tag: noindex`` header from ops-control. ``main`` already had later commits, among them
+a newer django-cast; they are not part of this deploy.
+Verified on both hosts: the list in all themes, the feed, the imprint and the privacy page answer 200 and load the same static
+files as before; a Vite file has ``max-age=315360000, public, immutable`` and one without a checksum still 60 seconds. Web and worker
+are active with ``NRestarts=0``, no errors in the journal, and ``just smoke production`` passes. On staging, a Webmention
+from a page to itself gets 400. The storage error and the documents were tested locally only.
+Rollback: deploy ``9568e86`` the same way; no database step.
+
 2026-12-29 heights of pictures, viewer and fields of the four themes
 --------------------------------------------------------------------
 
