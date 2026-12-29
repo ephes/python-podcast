@@ -7,6 +7,12 @@ Unreleased
 * The images of a post's galleries are kept at the post (``Post.gallery_images``) instead of in a table of their own.
   Pages look the same. Relocks django-cast on develop with migration ``cast.0106``, which copies the images. To go back,
   run ``manage.py migrate cast 0105`` with the new code first.
+* Fixes of django-cast: paging in the audio and video choosers, a question before unsaved choices in the transcript
+  editor are lost, blank lines between chapter marks, feeds that link only transcripts that exist and give links in
+  descriptions a complete address, and filters by tags with umlauts. Episode covers that cannot be made no longer
+  break the overview of the Svelte and Web Components themes. Relocks django-cast from ``6efc7edb`` to ``50a9fcaf``,
+  cast-svelte to ``3dd8c54a``, cast-webcomponents to ``7f66d6ae`` and cast-vue to ``5c811161``. Migration
+  ``cast.0107`` adds one empty column.
 * The list of episodes no longer fails when the media storage does not answer while the small picture of a play card is
   still missing. The card then shows the picture of the player.
 * Updated dependencies. No migration.
