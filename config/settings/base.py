@@ -368,12 +368,6 @@ STORAGES = {
     "default": {"BACKEND": "python_podcast.core.storage.CustomS3Boto3Storage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
     "production": {"BACKEND": "python_podcast.core.storage.CustomS3Boto3Storage"},
-    "backup": {
-        "BACKEND": "django.core.files.storage.FileSystemStorage",
-        "OPTIONS": {
-            "location": ROOT_DIR.path("backups").path("media"),
-        },
-    },
     # Published transcript artifacts (Podlove/WebVTT/DOTe) are intentionally
     # public for this podcast: feeds link to Django transcript endpoints and the
     # underlying objects already live in the public media bucket.

@@ -4,6 +4,10 @@ Changelog
 Unreleased
 ----------
 
+* Remove the storage alias ``backup`` (``backups/media``). Only django-cast's commands ``media_backup``
+  and ``media_restore`` copied files there, and django-cast removed them; the media files are backed up
+  every night with rclone. Needs a django-cast without these commands, because older versions of
+  ``media_stale`` and ``media_replace`` ask for the alias. No migration.
 * The list of episodes no longer fails when the media storage does not answer while the picture of its link preview
   is still missing. The preview then has no picture for a while.
 * Browsers keep the scripts, styles and fonts of the themes and the player that Vite names with a checksum for good
