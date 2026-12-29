@@ -293,6 +293,21 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-29 image sizes made again in the background (staging)
+-------------------------------------------------------------
+
+``b5965d4`` relocks django-cast from ``c8c78b98`` to ``c015611e``: image sizes that are listed without a file are made again in the
+background, and the editor API stores a finished transcript only for the recording it was made from. Migration ``cast.0112``
+adds an empty column. The page "Post photos" of the CMS stays off (``CAST_POST_PHOTOS``).
+
+Deployed ``b5965d4`` on 2026-12-29 at 22:46 to staging with ``just deploy-one python_podcast staging``, after a dump of the
+database. Not deployed to production yet.
+Verified on staging: the ten feeds have the same 69 GUIDs and files as before. In the five themes at 390 and 1280 px in Chromium
+and WebKit search and filter work, an episode plays and goes on after a link within the site, and the transcript opens. No
+errors in the journal, ``just smoke`` passes. No request failed while the site was deployed.
+Rollback: deploy ``20897c9``; the empty column can stay.
+
+
 2026-12-29 image sizes without a file (staging)
 -----------------------------------------------
 
