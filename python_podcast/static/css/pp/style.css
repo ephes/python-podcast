@@ -15,6 +15,16 @@
 
 body {
     font-family: 'Mona-Sans', sans-serif;
+    /* Long links in comments and show notes would make the page wider than a phone. */
+    overflow-wrap: break-word;
+}
+
+article :is(img, iframe) {
+    max-width: 100%;
+}
+
+article img {
+    height: auto;
 }
 
 

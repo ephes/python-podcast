@@ -151,8 +151,8 @@ GitHub Actions (``.github/workflows/ci.yml``) runs on every push and pull reques
   uploads in memory.
 * ``dock-transitions``: isolated Playwright tests of deferred dock updates in
   Chromium, plus enhanced-navigation redirects and deadlines, for source and
-  minified JS, without Django or a database. Other
-  Playwright e2e tests run locally with ``just test-e2e``.
+  minified JS, and the width of pp episodes on a phone, without Django or a
+  database. Other Playwright e2e tests run locally with ``just test-e2e``.
 
 Before pushing playback changes, run ``just test-core-media`` locally. This
 five-minute gate explicitly selects the real custom-player and persistent

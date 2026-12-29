@@ -293,7 +293,7 @@ repository has no separate JavaScript test runner; these tests use the
 Playwright harness of the other browser tests, need no database content and run
 in CI in the ``dock-transitions`` job. The exact isolated local command is::
 
-    uv run --locked pytest -p no:django -p no:sugar -o addopts='' -m e2e tests/e2e/test_dock_transitions.py tests/e2e/test_enhanced_navigation.py
+    uv run --locked pytest -p no:django -p no:sugar -o addopts='' -m e2e tests/e2e/test_dock_transitions.py tests/e2e/test_enhanced_navigation.py tests/e2e/test_pp_phone_width.py
 
 CI runs Chromium. Add ``--browser webkit`` (after ``playwright install webkit``)
 to check Safari's engine after changing history handling. Known failures there:

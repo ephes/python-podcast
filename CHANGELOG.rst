@@ -4,6 +4,10 @@ Changelog
 Unreleased
 ----------
 
+* Episodes in the pp theme are no longer wider than a phone. Long links in comments and show notes break, and images and
+  embedded videos shrink to the screen. No migration.
+* Highlighted code in the Bootstrap 5 theme has a contrast of at least 4.5:1. Relocks cast-bootstrap5 to ``b5713dd0``.
+  No migration.
 * Fixes of django-cast and the themes: the players go on with the next audio format when a file is missing or
   damaged, and say so when none plays. Very long words and names no longer make pages wider than a phone. An image
   without renditions and a media storage that does not answer no longer lead to an error 500. A refused comment is
