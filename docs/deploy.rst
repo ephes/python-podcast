@@ -293,6 +293,26 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-29 fixes of django-cast and the five themes, small covers (staging)
+---------------------------------------------------------------------------
+
+``e6b042d`` takes django-cast ``d170b084``, django-indieweb ``b50f2334``, cast-bootstrap5 ``ec183350``, cast-react ``d2495bf9``,
+cast-svelte ``78306dd5``, cast-vue ``dfb4539b`` and cast-webcomponents ``a1d48e50``, and has the theme choice and the forms of
+``ad569a2``. Migrations ``cast.0108`` (help texts), ``cast.0109`` (one empty column) and ``cast.0110`` (one empty table). The
+conversion of videos, the upload of audio to Voxhelm and the upload page with one file field stay off.
+
+Deployed ``e6b042d`` on 2026-12-29 at 20:07 to staging with ``just deploy-one python_podcast staging``, after a dump of the
+database. Not deployed to production yet.
+Verified on staging: the ten feeds have the same 69 GUIDs and files as before; list, episode, transcript, page 2, search and
+an episode with comments in all themes at 390 and 1280 px in Chromium and WebKit, without script errors or sideways
+scrolling. In the five themes an episode plays, goes on after a link within the site, and chapters and transcript open; the
+title in the bar leads to the episode (the bar of the Bootstrap 5 theme has no such link). Lighthouse on phones gives 100 for
+performance, accessibility and best practices. The number of image sizes is the same as before, the static files are those of
+the packages, no errors in the journal, ``just smoke`` passes. No request failed while the site was deployed.
+Rollback: deploy ``9b96d80`` with ``collectstatic --clear``. The migrations can stay: the column and the table are empty.
+Before turning on the conversion of videos or the upload to Voxhelm, read the way back in the release notes of django-cast.
+
+
 2026-12-29 player bar stays in place (staging)
 ----------------------------------------------
 
