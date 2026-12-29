@@ -4,6 +4,11 @@ Changelog
 Unreleased
 ----------
 
+* Remove the storage alias ``backup`` (``backups/media``). Only django-cast's commands ``media_backup``
+  and ``media_restore`` copied files there, and django-cast removed them; the media files are backed up
+  every night with rclone. Needs a django-cast without these commands, because older versions of
+  ``media_stale`` and ``media_replace`` ask for the alias. No migration.
+
 * The React theme gets the cover of a post, the picture its text begins with and the posters of its
   videos from this site instead of CloudFront (``/cast-react/``), which saves a phone about half a second. Headings, picture links and embedded
   frames in old posts have proper levels and names for screen readers.
