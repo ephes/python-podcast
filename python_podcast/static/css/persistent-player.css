@@ -250,6 +250,9 @@
   --cast-dock-radius: 1.1rem;
   --cast-dock-gap: 0.9rem;
   --cast-dock-max: 46rem; /* centred floating width on wide viewports */
+  /* Tallest an open transcript/chapters panel gets above the bar. The last term
+     keeps it on screen in landscape on a phone. */
+  --cast-dock-panel-max: min(42vh, 22rem, calc(100dvh - var(--cast-dock-height, 8.5rem) - 2.5rem));
 }
 
 /* As on the play card, keep derived colours on the themed subtree root. */
@@ -262,12 +265,18 @@
 }
 
 /* Reserve real space so the fixed dock never hides content. --cast-dock-height
-   tracks the dock's actual rendered height (the manager keeps it current with a
-   ResizeObserver), so even an expanded transcript/chapters sheet (~42vh) leaves
-   the last paragraphs, footer, and pagination reachable below the content. */
+   tracks the bar's actual rendered height (the manager keeps it current with a
+   ResizeObserver). An open transcript/chapters panel sits above the bar and is
+   not part of that height, so it adds its own share: the last paragraphs, footer,
+   and pagination stay reachable below the content. */
 body.cast-dock-open {
   padding-bottom: calc(var(--cast-dock-height, 8.5rem) + 1.5rem);
   scroll-padding-bottom: calc(var(--cast-dock-height, 8.5rem) + 1.5rem);
+}
+
+body.cast-dock-open:has(.cast-persistent:not([data-cast-min]) .cast-panel.is-open) {
+  padding-bottom: calc(var(--cast-dock-height, 8.5rem) + var(--cast-dock-panel-max) + 2rem);
+  scroll-padding-bottom: calc(var(--cast-dock-height, 8.5rem) + var(--cast-dock-panel-max) + 2rem);
 }
 
 .cast-persistent {
@@ -290,6 +299,7 @@ body.cast-dock-open {
 
 /* The centred floating card. */
 .cast-dock__inner {
+  position: relative; /* anchor for the panel that opens above the bar */
   pointer-events: auto;
   box-sizing: border-box;
   width: 100%;
@@ -490,14 +500,90 @@ body.cast-dock-open {
   }
 }
 
-/* Keep the transcript/chapters panels usable but scrollable inside the dock. */
 .cast-persistent .cast-player__panels {
   margin-top: 0.35rem;
 }
 
+/* The transcript/chapters panel sits on top of the bar. It is out of the bar's
+   flow, so the play button and the slider stay where they are. */
 .cast-persistent .cast-panel__body {
-  max-height: min(42vh, 22rem);
-  overflow-y: auto;
+  position: absolute;
+  right: -1px; /* over the bar's own border */
+  bottom: 100%;
+  left: -1px;
+  box-sizing: content-box; /* the limit below is the space inside the border */
+  width: auto;
+  max-height: var(--cast-dock-panel-max);
+  overflow: hidden;
+  background: var(--cast-dock-surface);
+  border: 1px solid var(--cast-dock-line);
+  border-radius: var(--cast-dock-radius) var(--cast-dock-radius) 0 0;
+  /* Upwards only: the panel must not throw a shadow on the bar. */
+  box-shadow: 0 -14px 32px -16px color-mix(in srgb, #000 45%, transparent);
+}
+
+.cast-persistent:not([data-cast-min]) .cast-dock__inner:has(.cast-panel.is-open) {
+  border-top-color: transparent;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/* One scroll area: the search row stays in place above the lines. */
+.cast-persistent .cast-panel.is-open .cast-panel__body,
+.cast-persistent .cast-panel__clip {
+  display: flex;
+  flex-direction: column;
+}
+
+.cast-persistent .cast-panel__clip {
+  max-height: var(--cast-dock-panel-max);
+}
+
+.cast-persistent .cast-panel__scroll {
+  flex: 0 1 auto;
+  max-height: none;
+}
+
+/* Hardly any room above the bar (a desktop window at 400 % zoom): the search row
+   alone would fill the panel. The whole panel scrolls, the lines keep a height
+   that can be read. */
+@media (max-height: 19rem) {
+  .cast-persistent .cast-panel.is-open .cast-panel__body {
+    overflow-y: auto;
+  }
+
+  .cast-persistent .cast-panel__clip {
+    max-height: none;
+  }
+
+  .cast-persistent .cast-panel__scroll {
+    flex: none;
+    max-height: 5rem;
+  }
+}
+
+/* The panel above replaces the card that the player draws for the transcript. */
+.cast-persistent .cast-panel__reveal {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cast-persistent .cast-panel__body {
+    opacity: 0;
+    transition: opacity 0.22s ease, display 0.34s allow-discrete;
+  }
+
+  .cast-persistent .cast-panel.is-open .cast-panel__body {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .cast-persistent .cast-panel.is-open .cast-panel__body {
+      opacity: 0;
+    }
+  }
 }
 
 /* ==========================================================================

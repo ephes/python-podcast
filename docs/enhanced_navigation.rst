@@ -168,6 +168,17 @@ remembers the address of the displayed page for this comparison and updates it
 when htmx paginates or restores. When the entry belongs to the displayed page,
 nothing is loaded and the browser only scrolls.
 
+Chapters and transcript in the dock
+-----------------------------------
+
+The panels open on top of the bar, outside its flow. The bar keeps its height, so
+the play button and the slider stay under the finger. ``--cast-dock-panel-max``
+in ``persistent-player.css`` limits the height of a panel; only its lines scroll,
+the search row stays. ``--cast-dock-height`` is the height of the bar alone. The
+page reserves both at its end while a panel is open, so the footer and the
+pagination stay reachable. In a very low window (up to 19rem, for example a desktop
+window at 400 % zoom) the whole panel scrolls instead, search row included.
+
 Playback actions and deferred transitions
 -----------------------------------------
 

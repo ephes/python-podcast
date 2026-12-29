@@ -4,6 +4,10 @@ Changelog
 Unreleased
 ----------
 
+* The bar of the player stays in place when chapters or transcript open: the panel now opens above the bar, and only its
+  lines scroll. Long transcripts scroll smoothly in Safari and no longer jump back to the current line while you scroll.
+  The buttons for the previous and next match are disabled without matches. Relocks django-cast to ``e4180f3c``.
+  No migration.
 * The players tell a broken connection from the end of a recording: they say so, keep the position and go on from there.
   Safari reports both as the end. The React player goes on with the next audio format when a file is missing.
   Lists of posts have a page title in the Bootstrap 4 and plain themes, and the confirmation before an audio is deleted

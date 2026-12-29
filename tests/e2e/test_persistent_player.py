@@ -244,6 +244,14 @@ def _assert_settled_transcript_fetches(page, requests, expected):
     assert requests == expected
 
 
+def _wait_for_animations(page):
+    """Wait for the finite animations of the dock (entrance, opening and closing a panel)."""
+    page.wait_for_function("""() => !document.documentElement.matches(":active-view-transition")
+            && document.querySelector(".cast-dock__inner").getAnimations({ subtree: true })
+                .every((animation) => animation.playState === "finished"
+                    || animation.effect.getTiming().iterations === Infinity)""")
+
+
 @pytest.mark.e2e
 def test_persistent_player_survives_navigation(page, staging_site):
     errors = []
@@ -504,7 +512,7 @@ def test_play_card_mirror_and_dock_space_reservation(page, paginated_site):
         arg=active_payload_id,
     )
 
-    # --- Open the transcript sheet: the reservation grows with the dock -----
+    # --- Open the transcript panel: the reservation grows by its share ------
     pad_before = page.evaluate("() => parseFloat(getComputedStyle(document.body).paddingBottom)")
     page.locator("#cast-persistent-player cast-transcript .cast-panel__toggle").click()
     expect(page.locator("#cast-persistent-player .cast-transcript__cue").first).to_be_visible()
@@ -513,7 +521,7 @@ def test_play_card_mirror_and_dock_space_reservation(page, paginated_site):
     )
 
     # Scrolled to the very bottom, the last pagination control sits fully above
-    # the dock's top edge — nothing is occluded even with the sheet open.
+    # the panel's top edge — nothing is occluded even with the panel open.
     # behavior:'instant' bypasses Bootstrap's `:root { scroll-behavior: smooth }`
     # (a plain scrollTo would still be animating when we measure).
     page.evaluate(
@@ -523,7 +531,7 @@ def test_play_card_mirror_and_dock_space_reservation(page, paginated_site):
     geometry = page.evaluate(
         "() => { const links = Array.from(document.querySelectorAll('a[href*=\"?page=\"]'));"
         " const last = links[links.length - 1];"
-        " const dock = document.querySelector('.cast-dock__inner');"
+        " const dock = document.querySelector('.cast-dock__inner .cast-panel.is-open .cast-panel__body');"
         " if (!last || !dock) return { ok: false, missing: links.length };"
         " const lr = last.getBoundingClientRect(); const dr = dock.getBoundingClientRect();"
         " return { ok: lr.bottom <= dr.top + 1, linkBottom: lr.bottom, dockTop: dr.top,"
@@ -577,6 +585,94 @@ def test_play_card_mirror_and_dock_space_reservation(page, paginated_site):
     assert page.evaluate("() => window.__castPersistentAudioDebug.hostCount()") == 0
 
     assert errors == [], f"console errors: {errors}"
+
+
+@pytest.mark.e2e
+@pytest.mark.parametrize(
+    ("width", "height"), [(390, 844), (1280, 800), (844, 390)], ids=["phone", "desktop", "phone-landscape"]
+)
+def test_bar_stays_in_place_when_panels_open(page, staging_site, width, height):
+    """Chapters and transcript open above the bar; play button and slider never move."""
+    page.set_viewport_size({"width": width, "height": height})
+    page.goto(staging_site["base"] + staging_site["episode_a_url"])
+    page.wait_for_function("() => !!window.__castPersistentAudioDebug")
+    page.locator("[data-cast-play]").first.click()
+    dock = page.locator("#cast-persistent-player")
+    expect(dock.locator(".cast-player__transport")).to_be_visible()
+    _wait_for_animations(page)
+
+    def controls():
+        return [dock.locator(selector).bounding_box() for selector in (".cast-player__play", ".cast-player__seek")]
+
+    closed = controls()
+    bar = dock.locator(".cast-dock__inner").bounding_box()
+    # Open, switch over to the other panel, close: the bar is the same throughout.
+    for name, opens in (("chapters", True), ("transcript", True), ("chapters", True), ("chapters", False)):
+        toggle = dock.locator(f".cast-{name} .cast-panel__toggle")
+        toggle.click()
+        expect(toggle).to_have_attribute("aria-expanded", "true" if opens else "false")
+        assert controls() == closed, f"during the animation of {name}"
+        _wait_for_animations(page)
+        assert controls() == closed, name
+        assert dock.locator(".cast-dock__inner").bounding_box() == bar, name
+        panel = dock.locator(f".cast-{name} .cast-panel__body")
+        if opens:
+            box = panel.bounding_box()
+            assert box["y"] >= 0, f"{name} must stay on the screen"
+            assert box["y"] + box["height"] <= bar["y"] + 1, f"{name} must not cover the bar"
+            assert box["height"] > 80, name
+        else:
+            expect(panel).to_be_hidden()
+
+
+@pytest.mark.e2e
+def test_only_the_lines_scroll_in_an_open_panel(page, staging_site):
+    """The search row stays visible while the transcript scrolls, and the last line is reachable."""
+    page.set_viewport_size({"width": 390, "height": 600})
+    page.goto(staging_site["base"] + staging_site["episode_a_url"])
+    page.wait_for_function("() => !!window.__castPersistentAudioDebug")
+    page.locator("[data-cast-play]").first.click()
+    transcript = page.locator("#cast-persistent-player .cast-transcript")
+    transcript.locator(".cast-panel__toggle").click()
+    lines = transcript.locator(".cast-transcript__cue")
+    expect(lines.first).to_be_visible()
+    page.evaluate("() => window.__castPersistentAudioDebug.getActiveAudio().pause()")
+    _wait_for_animations(page)
+    search = transcript.locator(".cast-transcript__search-input")
+    before = search.bounding_box()
+    region = transcript.locator(".cast-panel__scroll")
+    region.evaluate("(region) => { region.scrollTop = region.scrollHeight; }")
+    assert region.evaluate("(region) => region.scrollTop") > 0
+    assert search.bounding_box() == before
+    region_box, last = region.bounding_box(), lines.last.bounding_box()
+    assert last["y"] + last["height"] <= region_box["y"] + region_box["height"]
+
+
+@pytest.mark.e2e
+def test_open_panel_stays_usable_at_400_percent_zoom(page, staging_site):
+    """1280 x 1024 at 400 %: the panel scrolls as a whole, search row and lines are reachable."""
+    page.set_viewport_size({"width": 320, "height": 256})
+    page.goto(staging_site["base"] + staging_site["episode_a_url"])
+    page.wait_for_function("() => !!window.__castPersistentAudioDebug")
+    page.locator("[data-cast-play]").first.click()
+    transcript = page.locator("#cast-persistent-player .cast-transcript")
+    transcript.locator(".cast-panel__toggle").click()
+    expect(transcript.locator(".cast-transcript__cue").first).to_be_visible()
+    page.evaluate("() => window.__castPersistentAudioDebug.getActiveAudio().pause()")
+    _wait_for_animations(page)
+    body = transcript.locator(".cast-panel__body")
+    reach = """(part) => {
+        const body = part.closest(".cast-panel__body");
+        body.scrollTop = 0;
+        const top = part.getBoundingClientRect().top - body.getBoundingClientRect().top;
+        body.scrollTop = top;
+        const box = part.getBoundingClientRect(), frame = body.getBoundingClientRect();
+        return Math.min(box.bottom, frame.bottom) - Math.max(box.top, frame.top);
+    }"""
+    search = transcript.locator(".cast-transcript__search-input")
+    assert search.evaluate(reach) >= search.bounding_box()["height"] - 1
+    assert transcript.locator(".cast-panel__scroll").evaluate(reach) >= 40
+    assert body.bounding_box()["y"] >= 0
 
 
 @pytest.mark.e2e

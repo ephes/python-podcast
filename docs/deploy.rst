@@ -296,10 +296,10 @@ audios filled, problems after) in the deploy record below.
 2026-12-29 players after a broken connection, pp theme on phones, readable code
 ------------------------------------------------------------------------------
 
-``ac2f401`` takes django-cast ``6546bb1e``, cast-bootstrap5 ``b5713dd0``, cast-react ``68872abf``, cast-vue ``6b7a0947`` and
+``2174768`` takes django-cast ``6546bb1e``, cast-bootstrap5 ``b5713dd0``, cast-react ``68872abf``, cast-vue ``6b7a0947`` and
 cast-webcomponents ``9b8879d5``, and keeps episodes in the pp theme within a phone's screen (``63f9c0a``). No migration.
 
-Deployed ``ac2f401`` on 2026-12-29 to staging (10:48) and then production (10:52) with ``just deploy-one python_podcast
+Deployed ``2174768`` on 2026-12-29 to staging (10:48) and then production (10:52) with ``just deploy-one python_podcast
 <host>``, production after a fresh database backup (Echoport run 9662).
 Verified on both hosts: the ten feeds have the same 69 GUIDs and files as before; list, episode, transcript, page 2, search
 and an episode with comments in all themes at 390 and 1280 px in Chromium and WebKit, without script errors or sideways

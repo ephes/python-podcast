@@ -178,10 +178,11 @@
   }
 
   // ---- dock space reservation ----------------------------------------------
-  // The dock is fixed to the bottom edge and grows when the transcript/chapters
-  // panels open (up to ~42vh), so a static body padding cannot keep the page
-  // content reachable. --cast-dock-height tracks the dock's real height; the CSS
-  // reserves padding-bottom/scroll-padding-bottom from it, so the footer and the
+  // The dock is fixed to the bottom edge and its height depends on the width, the
+  // titles and the minimized state, so a static body padding cannot keep the page
+  // content reachable. --cast-dock-height tracks the bar's real height; the CSS
+  // reserves padding-bottom/scroll-padding-bottom from it and adds the share of an
+  // open transcript/chapters panel, which sits above the bar. The footer and the
   // pagination controls always scroll clear of the dock.
 
   function releaseDockSpace() {
