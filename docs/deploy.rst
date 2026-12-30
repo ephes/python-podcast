@@ -293,6 +293,28 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-30 newest month first in the filter
+-------------------------------------------
+
+The filter by month begins with the newest month again in the Web Components theme, which had turned the list around once more
+since django-cast sorts the months itself. In the Bootstrap 5 theme the search window does so, too, when it was opened on a list
+of a single month. cast-webcomponents ``a1d48e50`` to ``b5476db3``, cast-bootstrap5 ``ec183350`` to ``8db43bf8``. No migration.
+
+Deployed on 2026-12-30 with ``just deploy-one python_podcast <host>``:
+
+* 11:48 to staging: ``9ce88b4`` of the main branch, with the conversion service.
+* 11:51 to production: ``b5965d4`` with nothing but the two themes changed (``pyproject.toml`` and ``uv.lock``), django-cast stays at
+  ``c015611e``. The main branch was not deployed there. The commit is local (``55e643d``): to build it again, check out ``b5965d4``, set the
+  revision of cast-webcomponents in ``pyproject.toml`` and run
+  ``uv lock --upgrade-package cast-webcomponents --upgrade-package cast-bootstrap5``; ``uv.lock`` then has to name
+  ``8db43bf8`` for cast-bootstrap5, not a later commit.
+
+Verified on both hosts in Chromium and WebKit: order of the months in the five themes and in the search window, pages as before, the
+ten feeds have the same 69 GUIDs and files, an episode plays, no errors in the journal, ``just smoke`` passes. All 539 requests
+during the two deploys were answered with 200, the slowest after 7.5 seconds on staging and 4 on production.
+Rollback: deploy ``b5965d4`` to production, ``2b47f63`` to staging; no database step.
+
+
 2026-12-30 production: the versions of 2026-12-29 together
 ----------------------------------------------------------
 
@@ -308,7 +330,7 @@ scrolling. An episode plays in every theme and goes on after a link within the s
 errors in the journal, ``just smoke`` passes. All 245 requests during the deploy were answered with 200, the slowest after 4.3
 seconds.
 Known: in the Web Components theme the filter lists the oldest month first, since django-cast sorts the months itself. The
-filter works.
+filter works. Repaired the same day, see above.
 Rollback: deploy ``2174768``; no database step. The earlier version was tried on a local copy with ``cast.0112``: public pages,
 feeds, and editing, publishing and deleting in the CMS. Do not migrate back while the newer version serves pages.
 
