@@ -2817,6 +2817,38 @@ window too.
 The operator procedure and staging verification are recorded in ops-control's
 ``runbooks/python-podcast-database-maintenance.md``.
 
+Conversion Service
+------------------
+
+Mediahelm, a separate service, can make the image sizes and convert the videos, so that this host does not compute them
+("Converting on Another Machine" in the documentation of django-cast). It is on only if both variables are set:
+
+* ``CAST_MEDIAHELM_API_BASE``: the address of the service
+* ``CAST_MEDIAHELM_API_KEY``: the key of this site. Production, staging and every copy need a key of their own. With the
+  same key, a copy of the database would fetch and delete the jobs of the original.
+
+ops-control always writes both and leaves them empty until ``python_podcast_mediahelm_enabled`` is ``true`` for the host. Empty or
+missing, the site makes image sizes itself, and videos stay as they were uploaded. ``manage.py check`` names what is wrong
+with the values. The database worker (``python-podcast-db-worker``, "Transcript Worker" below) sends and fetches the files; no other queue
+or worker is needed. No page waits for the service.
+
+* **Turn it on** after the version that reads the variables has been deployed, web process and worker together.
+* **While the service cannot be reached**, uploads and publishing work, and jobs wait. Visitors see the original, or a
+  preview or grey area for an HEIC, and the uploaded video. The worker logs ``Images and videos wait for the service``.
+* **Videos that exist already** are converted only after ``manage.py convert_videos``. Do not run it on
+  staging: it takes all old videos, the nightly copy of the production database forgets the converted versions, and their
+  files stay in the media bucket, which production uses, too.
+* **Turn it off** with the switch and a deploy. Sizes that are missing then are made by the worker of the site after the
+  first view of a page.
+* **This version needs migrations** ``cast.0113`` **and** ``cast.0114``: without their columns every page of a blog answers with
+  an error 500. As long as production is on an earlier version, that also concerns the nightly copy of its database on staging.
+  ops-control migrates the copy before the site starts (second ``ExecStart`` of ``python-podcast-restore-scrub.service``).
+* **Back to a version before this one** (django-cast ``c015611e``): deploy it and leave the database as it is. It runs with both
+  migrations, stores and deletes media, shows the uploaded videos again and makes missing sizes itself. Its worker
+  marks tasks named ``cast.conversion.look_after_jobs`` as failed, which does no harm. Do **not** run ``migrate cast 0112``
+  while this version serves the site. If the tables have to go, too, stop the site and its worker first, migrate with this
+  version, then deploy the earlier one. That deletes the list of open jobs.
+
 Transcript Worker
 -----------------
 

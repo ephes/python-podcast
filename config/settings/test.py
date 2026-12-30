@@ -77,6 +77,12 @@ STORAGES = {
 }
 MEDIA_URL = "/media/"
 
+# CONVERSION SERVICE
+# ------------------------------------------------------------------------------
+# Tests must never send a file to the service, whatever the environment or .env says.
+CAST_MEDIAHELM_API_BASE = ""
+CAST_MEDIAHELM_API_KEY = ""
+
 # Django Vite: the React theme ships its built manifest, so pages in that theme
 # render in tests without a Vite build.
 DJANGO_VITE = {

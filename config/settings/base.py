@@ -171,6 +171,11 @@ CAST_NEWSLETTER_TASK_BACKEND = "cast_transcripts"
 # The image sizes of a published episode and of a replaced image, so publishing and
 # saving do not wait for them.
 CAST_RENDITION_TASK_BACKEND = "cast_transcripts"
+# With an address and a key, a separate service (Mediahelm) makes the image sizes and converts
+# videos, and this worker only sends and fetches the files. Both empty: the site makes image
+# sizes itself, and videos stay as they were uploaded (docs/deploy.rst, "Conversion Service").
+CAST_MEDIAHELM_API_BASE = env("CAST_MEDIAHELM_API_BASE", default="")
+CAST_MEDIAHELM_API_KEY = env("CAST_MEDIAHELM_API_KEY", default="")
 
 # GENERAL
 # ------------------------------------------------------------------------------
