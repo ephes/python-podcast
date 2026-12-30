@@ -4,6 +4,9 @@ Changelog
 Unreleased
 ----------
 
+* The filter by month begins with the newest month again in the Web Components theme. In the Bootstrap 5 theme it does so
+  too in the search window when that was opened on a list of a single month. Relocks cast-webcomponents to ``b5476db3``
+  and cast-bootstrap5 to ``8db43bf8``. No migration.
 * A separate service can make the image sizes and convert videos, so that the web server does not compute them. It is off
   until ``CAST_MEDIAHELM_API_BASE`` and ``CAST_MEDIAHELM_API_KEY`` are set (``docs/deploy.rst``, "Conversion Service");
   without them nothing changes. If the recording of an episode is replaced, the CMS asks whether its transcript and

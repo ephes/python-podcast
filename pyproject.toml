@@ -72,7 +72,7 @@ cast-vue = { git = "https://github.com/ephes/cast-vue", rev = "dfb4539bcbbb90049
 # React theme, pinned to a commit (not on PyPI).
 cast-react = { git = "https://github.com/ephes/cast-react", rev = "d2495bf9f88b2baf552c59fc3cdbfa6b23a0d6e9" }
 # Web Components theme, pinned to a commit (not on PyPI).
-cast-webcomponents = { git = "https://github.com/ephes/cast-webcomponents", rev = "a1d48e500cb9eed82bd99eb319e5841eeb552f5b" }
+cast-webcomponents = { git = "https://github.com/ephes/cast-webcomponents", rev = "b5476db3b44075a45870fd8e217cfb1d3ee8234f" }
 # Svelte theme, pinned to a commit (not on PyPI).
 cast-svelte = { git = "https://github.com/ephes/cast-svelte", rev = "78306dd59da94e34602a0774926de41e6aa2df33" }
 # Git sources for deploys (rsync sends the working tree, so the deployed
