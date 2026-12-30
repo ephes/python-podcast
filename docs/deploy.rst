@@ -293,6 +293,26 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-30 production: the versions of 2026-12-29 together
+----------------------------------------------------------
+
+``b5965d4`` brings everything that was tried on staging since ``2174768`` to production, see the entries below: django-cast
+``6546bb1e`` to ``c015611e`` and the five themes of ``e6b042d``. Migrations ``cast.0108`` to ``cast.0112`` (help texts, two
+empty columns, two empty tables). "Post photos", the conversion of videos, Mediahelm and the upload of audio to Voxhelm are off.
+
+Deployed ``b5965d4`` on 2026-12-30 at 11:25 to production with ``just deploy-one python_podcast production``, after a fresh
+database backup (Echoport run 9760), which was read back completely. The later commit ``2b47f63`` was not deployed there.
+Verified on production: the ten feeds have the same 69 GUIDs and files as before; list, episode, transcript, page 2, search and
+an episode with comments in the five themes at 390 and 1280 px in Chromium and WebKit, without script errors or sideways
+scrolling. An episode plays in every theme and goes on after a link within the site. No new files in the media bucket, no
+errors in the journal, ``just smoke`` passes. All 245 requests during the deploy were answered with 200, the slowest after 4.3
+seconds.
+Known: in the Web Components theme the filter lists the oldest month first, since django-cast sorts the months itself. The
+filter works.
+Rollback: deploy ``2174768``; no database step. The earlier version was tried on a local copy with ``cast.0112``: public pages,
+feeds, and editing, publishing and deleting in the CMS. Do not migrate back while the newer version serves pages.
+
+
 2026-12-29 image sizes made again in the background (staging)
 -------------------------------------------------------------
 
@@ -301,7 +321,7 @@ background, and the editor API stores a finished transcript only for the recordi
 adds an empty column. The page "Post photos" of the CMS stays off (``CAST_POST_PHOTOS``).
 
 Deployed ``b5965d4`` on 2026-12-29 at 22:46 to staging with ``just deploy-one python_podcast staging``, after a dump of the
-database. Not deployed to production yet.
+database. In production since 2026-12-30.
 Verified on staging: the ten feeds have the same 69 GUIDs and files as before. In the five themes at 390 and 1280 px in Chromium
 and WebKit search and filter work, an episode plays and goes on after a link within the site, and the transcript opens. No
 errors in the journal, ``just smoke`` passes. No request failed while the site was deployed.
@@ -316,7 +336,7 @@ longer leads to an error 500. Migration ``cast.0111`` adds an empty table for th
 off (``CAST_POST_PHOTOS``).
 
 Deployed ``20897c9`` on 2026-12-29 at 21:25 to staging with ``just deploy-one python_podcast staging``, after a dump of the
-database. Not deployed to production yet.
+database. In production since 2026-12-30.
 Verified on staging: the ten feeds have the same 69 GUIDs and files as before. In the five themes at 390 and 1280 px in Chromium
 and WebKit search and filter work, an episode plays and goes on after a link within the site, and the transcript opens. The
 number of image sizes is the same as before, the static files are those of the packages, no errors in the journal,
@@ -333,7 +353,7 @@ cast-svelte ``78306dd5``, cast-vue ``dfb4539b`` and cast-webcomponents ``a1d48e5
 conversion of videos, the upload of audio to Voxhelm and the upload page with one file field stay off.
 
 Deployed ``e6b042d`` on 2026-12-29 at 20:07 to staging with ``just deploy-one python_podcast staging``, after a dump of the
-database. Not deployed to production yet.
+database. In production since 2026-12-30.
 Verified on staging: the ten feeds have the same 69 GUIDs and files as before; list, episode, transcript, page 2, search and
 an episode with comments in all themes at 390 and 1280 px in Chromium and WebKit, without script errors or sideways
 scrolling. In the five themes an episode plays, goes on after a link within the site, and chapters and transcript open; the
