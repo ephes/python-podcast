@@ -293,6 +293,26 @@ read failure is reported as a feed problem with a nonzero exit status.
 Record the run (problems before,
 audios filled, problems after) in the deploy record below.
 
+2026-12-30 many photos in "Post photos" (staging)
+-------------------------------------------------
+
+The page "Post photos" of the CMS stays off here, so nothing changes for editors yet. If it is switched on one day, a click on
+"Publish" or "Save as draft" no longer gets lost in Safari while photos are still uploading.
+
+Deployed on 2026-12-30 at 15:51 to staging with ``just deploy-one python_podcast staging``: ``546c8ba``, before ``9ce88b4``. django-cast ``001b0e0f``
+to ``d2da579f``, no migration. The conversion service stays on. The web server and the worker there now also run with
+``MALLOC_MMAP_THRESHOLD_=131072``, which gives the memory of large photos back (ops-control,
+``docs/HOMEPAGE_PYTHON_PODCAST_ECHOPORT.md``, "Memory of Photos"). Production was not touched.
+
+Tried in a test VM with the settings of staging, but with the page switched on, and 30 invented photos of 12 megapixels
+(JPEG and HEIC) in one post: all 20 taps in WebKit and all 20 clicks in Chromium arrived, and the published post had its 30 photos once and in the right order.
+
+Verified on staging, without an upload: 168 page views in Chromium and WebKit on phone and desktop width, feeds with the same GUIDs, an episode plays in the five themes,
+``/cms/photos/`` leads to the login, no errors in the journal, no new files in the media bucket, ``just smoke`` passes. All 357
+requests during the deploy were answered with 200, the slowest after 8.7 seconds.
+Rollback: deploy ``9ce88b4`` to staging; no database step.
+
+
 2026-12-30 newest month first in the filter
 -------------------------------------------
 
